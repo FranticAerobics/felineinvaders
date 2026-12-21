@@ -12,7 +12,7 @@ VARIANTS = {
     # the pixel-perfect flat logo, lines fattened a little into tubes
     "sreday": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=3.5, side=(0, 0), colour_clear=0),
     # the 3D picture itself: its own outline, tube width and colours
-    "sreday-puffy": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=102, colour_gain=1.2),
+    "sreday-puffy": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }
 NAME = sys.argv[1] if len(sys.argv) > 1 else "sreday"
 V = VARIANTS[NAME]
@@ -72,6 +72,9 @@ np.save(OUT / "edge_distance.npy", np.sqrt(raw * cv2.GaussianBlur(raw, (0, 0), 1
 ld = cv2.distanceTransform(lines, cv2.DIST_L2, 5) / UP
 ld1 = cv2.resize(ld, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32)
 np.save(OUT / "line_distance.npy", ld1)
+# how far outside the lines each pixel is: lets the tubes press a soft groove into the pillow
+lo = cv2.distanceTransform(1 - lines, cv2.DIST_L2, 5) / UP
+np.save(OUT / "line_outside.npy", cv2.resize(lo, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32))
 ys, xs = np.nonzero(sil1)
 shape = {"x0": int(xs.min()), "x1": int(xs.max()) + 1, "y0": int(ys.min()), "y1": int(ys.max()) + 1,
          "tube_r": round(float(np.percentile(ld[ld > 0], 97)) * 0.92, 2)}

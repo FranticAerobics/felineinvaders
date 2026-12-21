@@ -12,8 +12,14 @@ NAME = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "sreday"
 OUT = ROOT / "models" / NAME
 HDRI = ROOT / "tools" / "hdri" / "studio_small_09_2k.hdr"
 SIZE = 2.0          # sticker width in Blender units
-PUFF = 0.105        # half the pillow's thickness at its fullest
-PUFF_EDGE = 0.20    # how far in from the edge the pillow keeps rising
+LOOKS = {
+    # puff: half the pillow's thickness; edge: how far in from the rim it keeps rising;
+    # dent: how deep the tubes press into the pillow; look: which materials and lights
+    "sreday": dict(puff=0.105, edge=0.20, dent=0.0, look="matte"),
+    "sreday-puffy": dict(puff=0.17, edge=0.40, dent=0.014, look="rubber-metal"),
+}
+
+LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -27,13 +33,20 @@ K = SIZE / PXW                                    # Blender units per logo pixel
 TUBE_H = TUBE_R_PX * K                            # as high as half their width: a half-round tube
 CX, CY = (bbox["x0"] + bbox["x1"]) / 2, (bbox["y0"] + bbox["y1"]) / 2
 
-def puff_height(x, y):
-    px = np.clip(x / K + CX, 0, DIST.shape[1] - 1.001); py = np.clip(-y / K + CY, 0, DIST.shape[0] - 1.001)
+LOUT = np.load(OUT / "line_outside.npy") if DENT else None
+
+def sample(img, x, y):
+    px = np.clip(x / K + CX, 0, img.shape[1] - 1.001); py = np.clip(-y / K + CY, 0, img.shape[0] - 1.001)
     x0 = px.astype(int); y0 = py.astype(int); fx = px - x0; fy = py - y0
-    d = (DIST[y0, x0] * (1 - fx) * (1 - fy) + DIST[y0, x0 + 1] * fx * (1 - fy)
-         + DIST[y0 + 1, x0] * (1 - fx) * fy + DIST[y0 + 1, x0 + 1] * fx * fy) * K
-    t = np.clip(d / PUFF_EDGE, 0, 1)
-    return PUFF * np.sqrt(1 - (1 - t) ** 2.4) ** 0.9
+    return (img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x0 + 1] * fx * (1 - fy)
+            + img[y0 + 1, x0] * (1 - fx) * fy + img[y0 + 1, x0 + 1] * fx * fy)
+
+def puff_height(x, y):
+    t = np.clip(sample(DIST, x, y) * K / PUFF_EDGE, 0, 1)
+    h = PUFF * np.sqrt(1 - (1 - t) ** 2.4) ** 0.9
+    if DENT:   # a soft groove under and around every tube, like stitching pulled into a cushion
+        h = h - DENT * np.exp(-(sample(LOUT, x, y) / 16.0) ** 2) * t
+    return h
 
 def import_svg(name):
     before = set(bpy.data.objects)
@@ -93,6 +106,10 @@ m = base.modifiers.new("soft", "SMOOTH"); m.factor = 0.8; m.iterations = 12
 apply_all(base)
 move_z(base, lambda x, y, z: np.clip(z / (T0 / 2), -1, 1) * puff_height(x, y))
 for p in base.data.polygons: p.use_smooth = True
+n = len(base.data.vertices); co = np.empty(n * 3, dtype=np.float32); base.data.vertices.foreach_get("co", co)
+co = co.reshape(n, 3); li = np.empty(len(base.data.loops), dtype=np.int32); base.data.loops.foreach_get("vertex_index", li)
+uv = base.data.uv_layers.new(name="gradient")          # gradient.png laid across the sticker, top-left origin
+uv.data.foreach_set("uv", np.stack([co[li, 0] / SIZE + 0.5, co[li, 1] / SIZE + 0.5], axis=1).ravel())
 
 # lines: round tubes grown straight from the logo's pixels, laid onto the pillow
 LD = np.load(OUT / "line_distance.npy")
@@ -119,22 +136,32 @@ def material(name, build):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; build(nt, nt.nodes["Principled BSDF"]); return m
 
+RUBBER = LOOK["look"] == "rubber-metal"
+
 def base_mat(nt, bsdf):
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(str(OUT / "gradient.png")); tex.extension = "EXTEND"
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
-    mp = nt.nodes.new("ShaderNodeMapping")      # world x,y -> 0..1 across the sticker
-    mp.inputs["Location"].default_value = (0.5, 0.5, 0)
-    mp.inputs["Scale"].default_value = (1 / SIZE, 1 / SIZE, 1)
-    nt.links.new(geo.outputs["Position"], mp.inputs["Vector"])
-    nt.links.new(mp.outputs["Vector"], tex.inputs["Vector"])
+    tex.image.pack()
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.6
-    bsdf.inputs["Specular IOR Level"].default_value = 0.25   # less grey sheen, truer colour
+    if RUBBER:   # soft-touch rubber: broad soft highlight, a thin satin coat, a fine grain
+        bsdf.inputs["Roughness"].default_value = 0.42
+        bsdf.inputs["Specular IOR Level"].default_value = 0.5
+        bsdf.inputs["Coat Weight"].default_value = 0.25; bsdf.inputs["Coat Roughness"].default_value = 0.35
+        noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 900
+        bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.04
+        nt.links.new(noise.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    else:
+        bsdf.inputs["Roughness"].default_value = 0.6
+        bsdf.inputs["Specular IOR Level"].default_value = 0.25   # less grey sheen, truer colour
 
 def line_mat(nt, bsdf):
-    bsdf.inputs["Base Color"].default_value = (0.92, 0.92, 0.92, 1)
-    bsdf.inputs["Roughness"].default_value = 0.5
+    if RUBBER:   # white metal: pearl-white lacquer over metal, crisp reflections
+        bsdf.inputs["Base Color"].default_value = (0.95, 0.95, 0.97, 1)
+        bsdf.inputs["Metallic"].default_value = 0.75; bsdf.inputs["Roughness"].default_value = 0.26
+        bsdf.inputs["Coat Weight"].default_value = 0.6; bsdf.inputs["Coat Roughness"].default_value = 0.08
+    else:
+        bsdf.inputs["Base Color"].default_value = (0.92, 0.92, 0.92, 1)
+        bsdf.inputs["Roughness"].default_value = 0.5
 
 base.data.materials.append(material("sticker", base_mat))
 lines.data.materials.append(material("lines", line_mat))
@@ -149,7 +176,8 @@ floor.data.materials.append(fm); floor.hide_render = True
 
 world = bpy.data.worlds.new("studio"); scene.world = world; world.use_nodes = True
 wn = world.node_tree
-env = wn.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(str(HDRI))
+env = wn.nodes.new("ShaderNodeTexEnvironment")
+env.image = bpy.data.images.load(str(HDRI.with_name("studio_small_08_2k.hdr") if RUBBER else HDRI))
 bg = wn.nodes["Background"]; bg.inputs["Strength"].default_value = 0.3
 wn.links.new(env.outputs["Color"], bg.inputs["Color"])
 
@@ -158,10 +186,24 @@ def aim(ob, target=Vector((0, 0, 0))):
     r = f.cross(Vector((0, 1, 0))).normalized(); u = r.cross(f)
     ob.rotation_euler = Matrix((r, u, -f)).transposed().to_euler()
 
-bpy.ops.object.light_add(type="AREA", location=(-2.2, 2.4, 3.0))   # soft key from the top left
-key = bpy.context.object; key.data.energy = 210; key.data.size = 2.2; aim(key)
-bpy.ops.object.light_add(type="AREA", location=(2.5, -1.5, 3.5))   # gentle fill
-fill = bpy.context.object; fill.data.energy = 18; fill.data.size = 4; aim(fill)
+def lamp(name, loc, energy, size, colour=(1, 1, 1)):
+    bpy.ops.object.light_add(type="AREA", location=loc)
+    l = bpy.context.object; l.name = name; l.data.energy = energy; l.data.size = size; l.data.color = colour; aim(l)
+    l.visible_camera = False
+
+if RUBBER:
+    g = np.asarray(bpy.data.images.load(str(OUT / "gradient.png")).pixels[:]).reshape(256, 256, 4)
+    blue, plum = g[-1, 0, :3], g[0, -1, :3]            # the sticker's own two colours (image rows run bottom-up)
+    vivid = lambda c: tuple(np.clip((c - c.min() * 0.75) / (c.max() - c.min() * 0.75), 0, 1))
+    lamp("key", (-2.4, 2.6, 3.2), 150, 2.6, (1.0, 0.97, 0.93))      # big warm softbox, top left
+    lamp("rim-plum", (3.2, -1.2, 1.0), 110, 1.6, vivid(plum))       # low coloured rims in the brand's own hues
+    lamp("rim-blue", (-3.0, -2.2, 0.9), 80, 1.6, vivid(blue))
+    lamp("top", (0.3, 0.2, 5.0), 110, 5.0)                           # a wide soft ceiling: what the metal mirrors, so it reads white
+    lamp("strip", (0.4, 3.4, 1.4), 55, 0.9)                        # a strip light for long highlights on the metal
+    bpy.context.object.data.shape = "RECTANGLE"; bpy.context.object.data.size = 3.5; bpy.context.object.data.size_y = 0.35
+else:
+    lamp("key", (-2.2, 2.4, 3.0), 210, 2.2)      # soft key from the top left
+    lamp("fill", (2.5, -1.5, 3.5), 18, 4)        # gentle fill
 
 bpy.ops.object.camera_add(location=(1.0, -1.1, 8.5))
 cam = bpy.context.object; scene.camera = cam; cam.data.lens = 138; aim(cam)
@@ -186,4 +228,8 @@ bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
 for ob in (base, lines): ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}.glb"), use_selection=True, export_apply=True)
+for ob, ratio in ((base, 0.10), (lines, 0.14)):          # a light copy for the turnable web viewer
+    m = ob.modifiers.new("web", "DECIMATE"); m.ratio = ratio
+bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}-web.glb"), use_selection=True, export_apply=True)
+for ob in (base, lines): ob.modifiers.remove(ob.modifiers["web"])
 print("DONE", base.dimensions[:], lines.dimensions[:])
