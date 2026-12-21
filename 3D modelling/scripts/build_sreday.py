@@ -16,7 +16,9 @@ LOOKS = {
     # puff: half the pillow's thickness; edge: how far in from the rim it keeps rising;
     # dent: how deep the tubes press into the pillow; look: which materials and lights
     "sreday": dict(puff=0.105, edge=0.20, dent=0.0, look="matte"),
-    "sreday-puffy": dict(puff=0.17, edge=0.40, dent=0.014, look="rubber-metal"),
+    # tube: how far the lettering stands out, in tube half-widths (1 = half-round)
+    "sreday-from-picture": dict(puff=0.17, edge=0.40, dent=0.014, look="rubber-metal"),
+    "sreday-puffy": dict(puff=0.221, edge=0.40, dent=0.016, tube=2.0, look="rubber-metal"),
 }
 
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
@@ -30,10 +32,10 @@ TUBE_R_PX = bbox["tube_r"]            # half the tube width in logo pixels, meas
 DIST = np.load(OUT / "edge_distance.npy")
 PXW = max(bbox["x1"] - bbox["x0"], bbox["y1"] - bbox["y0"])
 K = SIZE / PXW                                    # Blender units per logo pixel
-TUBE_H = TUBE_R_PX * K                            # as high as half their width: a half-round tube
+TUBE_H = TUBE_R_PX * K * LOOK.get("tube", 1.0)     # 1 = as high as half their width: a half-round tube
 CX, CY = (bbox["x0"] + bbox["x1"]) / 2, (bbox["y0"] + bbox["y1"]) / 2
 
-LOUT = np.load(OUT / "line_outside.npy") if DENT else None
+LSOFT = np.load(OUT / "line_soft.npy") if DENT else None
 
 def sample(img, x, y):
     px = np.clip(x / K + CX, 0, img.shape[1] - 1.001); py = np.clip(-y / K + CY, 0, img.shape[0] - 1.001)
@@ -41,11 +43,11 @@ def sample(img, x, y):
     return (img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x0 + 1] * fx * (1 - fy)
             + img[y0 + 1, x0] * (1 - fx) * fy + img[y0 + 1, x0 + 1] * fx * fy)
 
-def puff_height(x, y):
+def puff_height(x, y, front=True):
     t = np.clip(sample(DIST, x, y) * K / PUFF_EDGE, 0, 1)
     h = PUFF * np.sqrt(1 - (1 - t) ** 2.4) ** 0.9
-    if DENT:   # a soft groove under and around every tube, like stitching pulled into a cushion
-        h = h - DENT * np.exp(-(sample(LOUT, x, y) / 16.0) ** 2) * t
+    if DENT and front:   # one soft hollow under each letter (front only; the back stays a plain smooth pillow)
+        h = h - DENT * sample(LSOFT, x, y) * t
     return h
 
 def import_svg(name):
@@ -104,7 +106,7 @@ slab(base, T0, 0)
 m = base.modifiers.new("remesh", "REMESH"); m.mode = "VOXEL"; m.voxel_size = 0.004; m.use_smooth_shade = True
 m = base.modifiers.new("soft", "SMOOTH"); m.factor = 0.8; m.iterations = 12
 apply_all(base)
-move_z(base, lambda x, y, z: np.clip(z / (T0 / 2), -1, 1) * puff_height(x, y))
+move_z(base, lambda x, y, z: np.clip(z / (T0 / 2), -1, 1) * np.where(z > 0, puff_height(x, y), puff_height(x, y, front=False)))
 for p in base.data.polygons: p.use_smooth = True
 n = len(base.data.vertices); co = np.empty(n * 3, dtype=np.float32); base.data.vertices.foreach_get("co", co)
 co = co.reshape(n, 3); li = np.empty(len(base.data.loops), dtype=np.int32); base.data.loops.foreach_get("vertex_index", li)
@@ -120,7 +122,7 @@ near[:, 1:] |= near[:, :-1].copy(); near[:, :-1] |= near[:, 1:].copy()
 idx = -np.ones(LD.shape, dtype=np.int64); ys, xs = np.nonzero(near); idx[ys, xs] = np.arange(len(ys))
 vx = (xs - CX) * K; vy = -(ys - CY) * K
 t = np.clip(LD[ys, xs] / TUBE_R_PX, 0, 1)
-vz = puff_height(vx, vy) - 0.0015 + TUBE_H * np.sqrt(1 - (1 - t) ** 2)
+vz = puff_height(vx, vy) - 0.0015 + TUBE_H * (1 - (1 - t) ** 4.5) ** (1 / 4.5)   # steep sides, broad softly rounded top
 q = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], axis=-1).reshape(-1, 4)
 q = q[(q >= 0).all(axis=1)]
 me = bpy.data.meshes.new("lines")
@@ -144,9 +146,9 @@ def base_mat(nt, bsdf):
     tex.image.pack()
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     if RUBBER:   # soft-touch rubber: broad soft highlight, a thin satin coat, a fine grain
-        bsdf.inputs["Roughness"].default_value = 0.42
+        bsdf.inputs["Roughness"].default_value = 0.5
         bsdf.inputs["Specular IOR Level"].default_value = 0.5
-        bsdf.inputs["Coat Weight"].default_value = 0.25; bsdf.inputs["Coat Roughness"].default_value = 0.35
+        bsdf.inputs["Coat Weight"].default_value = 0.08; bsdf.inputs["Coat Roughness"].default_value = 0.4
         noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 900
         bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.04
         nt.links.new(noise.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -205,7 +207,7 @@ else:
     lamp("key", (-2.2, 2.4, 3.0), 210, 2.2)      # soft key from the top left
     lamp("fill", (2.5, -1.5, 3.5), 18, 4)        # gentle fill
 
-bpy.ops.object.camera_add(location=(1.0, -1.1, 8.5))
+bpy.ops.object.camera_add(location=(0, 0, 8.5) if RUBBER else (1.0, -1.1, 8.5))   # rubber look: straight on, to compare with the flat logo
 cam = bpy.context.object; scene.camera = cam; cam.data.lens = 138; aim(cam)
 
 scene.render.engine = "CYCLES"

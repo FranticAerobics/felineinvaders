@@ -47,6 +47,7 @@ Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 
 | Name | Built from | Outline |
 |---|---|---|
 | `sreday` | the flat pixel-perfect logo | the logo's own outline |
-| `sreday-puffy` | the 3D target picture: its lettering, tube width and colours | scalloped: the lettering plus an even margin |
+| `sreday-puffy` | the same flat logo, so the front matches the real sticker; thick rubber pillow, smooth back, tall white-metal lettering | the logo's own outline |
+| `sreday-from-picture` | the 3D target picture: its lettering, tube width and colours (kept for reference) | scalloped: the lettering plus an even margin |
 
 Angles and PDF for either: `Blender -b models/<name>/<name>.blend --python scripts/render_angles.py`, then `tools/venv/bin/python scripts/angles_pdf.py <name>`.
