@@ -15,7 +15,7 @@ VARIANTS = {
     # "margin_grow": widen the sticker's own outline by this many logo pixels, so the lettering sits on the pillow's flat top;
     # "round": fillet the notches between the outline's lobes with this radius, so the pillow has no creases
     "sreday-puffy": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=1.0, side=(0, 0), colour_clear=0,
-                         pad=190, margin_grow=140, round=110, fine=True),
+                         pad=190, margin_grow=0, round=110, fine=True),
     # traced from the 3D picture itself: its own lettering, a rebuilt scalloped outline, its colours (kept for reference)
     "sreday-from-picture": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }
@@ -57,9 +57,9 @@ if V.get("margin"):
     sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 3 * UP) > 0.5).astype(np.uint8)
     cs, _ = cv2.findContours(sil, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)             # no hole in the middle
     sil = cv2.drawContours(np.zeros_like(sil), cs, -1, 1, cv2.FILLED)
-if V.get("margin_grow"):
+if V.get("margin_grow") or V.get("round"):
     small = cv2.resize(sil, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
-    small = cv2.dilate(small, ell(V["margin_grow"] * UP // 4))
+    if V.get("margin_grow"): small = cv2.dilate(small, ell(V["margin_grow"] * UP // 4))
     small = cv2.morphologyEx(cv2.copyMakeBorder(small, 200, 200, 200, 200, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, ell(V["round"] * UP // 4))[200:-200, 200:-200]
     sil = cv2.resize(small, (lines.shape[1], lines.shape[0]), interpolation=cv2.INTER_LINEAR)
     sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 3 * UP) > 0.5).astype(np.uint8)

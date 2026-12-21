@@ -37,6 +37,9 @@ TUBE_H = TUBE_R_PX * K * LOOK.get("tube", 1.0)     # 1 = as high as half their w
 CX, CY = (bbox["x0"] + bbox["x1"]) / 2, (bbox["y0"] + bbox["y1"]) / 2
 
 LSOFT = np.load(OUT / "line_soft.npy") if DENT else None
+if LOOK.get("flat"):   # no bending on letters: the shoulder ends before the lettering starts, whatever the margin
+    PUFF_EDGE = min(PUFF_EDGE, float(DIST[np.load(OUT / "line_distance.npy") > 0].min()) * K / 0.82)
+    print("shoulder", round(PUFF_EDGE, 3))
 
 def sample(img, x, y):
     px = np.clip(x / K + CX, 0, img.shape[1] - 1.001); py = np.clip(-y / K + CY, 0, img.shape[0] - 1.001)
