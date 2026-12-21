@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SREday sticker in 3D</title>
+<meta name="claude:search" content="A turnable 3D model of the SREday sticker logo: a rubbery purple pillow with white metal lettering. Drag to turn it, pinch or scroll to zoom. Below it, studio renders of the same model from several angles on a white page.">
+<style>
+body{margin:0;background:#fff;color:#4b4f7a;font:500 15px/1.4 system-ui,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+h1,#stage,#hint{grid-column:1/-1} h1{font-size:20px;margin:0 0 8px;font-weight:600}
+#stage{position:relative;height:min(78vh,900px,112vw);min-height:320px;min-width:0;overflow:hidden;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing} canvas{position:absolute;inset:0;width:100%;height:100%}
+#hint{text-align:center;margin:0 0 18px}
+figure{margin:0} img{display:block;width:100%;height:auto}
+figcaption{text-align:center;padding:2px 0 14px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body><main><h1>SREday sticker in 3D</h1>
+<div id="stage" aria-label="Turnable 3D model of the SREday sticker"></div>
+<p id="hint">Loading the model…</p>
+<figure><img src="0-main.jpg" alt="SREday sticker in 3D, studio render" loading="lazy"><figcaption>Front, studio render</figcaption></figure>
+<figure><img src="2-from-the-left.jpg" alt="SREday sticker in 3D, from the left" loading="lazy"><figcaption>From the left</figcaption></figure>
+<figure><img src="3-from-the-right.jpg" alt="SREday sticker in 3D, from the right" loading="lazy"><figcaption>From the right</figcaption></figure>
+<figure><img src="4-from-below.jpg" alt="SREday sticker in 3D, from below" loading="lazy"><figcaption>From below</figcaption></figure>
+<figure><img src="5-corner.jpg" alt="SREday sticker in 3D, corner" loading="lazy"><figcaption>Corner</figcaption></figure>
+<figure><img src="6-edge-on.jpg" alt="SREday sticker in 3D, edge on" loading="lazy"><figcaption>Edge on</figcaption></figure>
+<figure><img src="7-close-up.jpg" alt="SREday sticker in 3D, close-up" loading="lazy"><figcaption>Close-up</figcaption></figure>
+</main>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const stage = document.getElementById("stage"), hint = document.getElementById("hint");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(0.9, 0.3, 5.2);
+
+const key = new THREE.DirectionalLight(0xfff6ea, 1.6); key.position.set(-3, 4, 4); scene.add(key);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minDistance = 2.2; controls.maxDistance = 9;
+controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+controls.addEventListener("start", () => { controls.autoRotate = false; });
+
+new GLTFLoader().load("sticker.glb", (gltf) => {
+  const model = gltf.scene;
+  model.rotation.x = Math.PI / 2;                 // lay-flat model, stood up to face the viewer
+  scene.add(model);
+  // rim lights in the sticker's own two colours, read from its texture
+  let done = false;
+  model.traverse((o) => {
+    if (done || !o.isMesh || !o.material.map) return; done = true;
+    const img = o.material.map.image, c = document.createElement("canvas"); c.width = c.height = 8;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
+    const px = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return new THREE.Color(d[0] / 255, d[1] / 255, d[2] / 255); };
+    const vivid = (col) => { const h = {}; col.getHSL(h); return new THREE.Color().setHSL(h.h, 0.9, 0.6); };
+    const a = new THREE.PointLight(vivid(px(7, 0)), 40); a.position.set(3.2, -1.4, 1.6); scene.add(a);
+    const b = new THREE.PointLight(vivid(px(0, 7)), 30); b.position.set(-3.2, -2, 1.4); scene.add(b);
+  });
+  hint.textContent = "Drag to turn · pinch or scroll to zoom";
+}, undefined, () => { hint.textContent = "The 3D model could not load here; the renders below show it."; });
+
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.position.setLength(4.3 * Math.max(1, h / w)); camera.updateProjectionMatrix();
+}
+new ResizeObserver(size).observe(stage); size();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script></body></html>
