@@ -12,7 +12,10 @@ VARIANTS = {
     # the pixel-perfect flat logo, lines fattened a little into tubes
     "sreday": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=3.5, side=(0, 0), colour_clear=0),
     # the same flat logo, so the front view matches the real sticker line for line; the puffy look comes from the build
-    "sreday-puffy": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=1.0, side=(0, 0), colour_clear=0),
+    # "margin_grow": widen the sticker's own outline by this many logo pixels, so the lettering sits on the pillow's flat top;
+    # "round": fillet the notches between the outline's lobes with this radius, so the pillow has no creases
+    "sreday-puffy": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=1.0, side=(0, 0), colour_clear=0,
+                         pad=190, margin_grow=140, round=110, fine=True),
     # traced from the 3D picture itself: its own lettering, a rebuilt scalloped outline, its colours (kept for reference)
     "sreday-from-picture": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }
@@ -23,6 +26,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 UP = 3  # trace at 3x for smooth curves
 
 rgba = np.array(Image.open(ROOT / "reference" / V["src"]).convert("RGBA"))
+if V.get("pad"):   # room around the picture for a wider margin
+    rgba = np.pad(rgba, ((V["pad"],) * 2, (V["pad"],) * 2, (0, 0)))
 H, W = rgba.shape[:2]
 big = cv2.resize(rgba, None, fx=UP, fy=UP, interpolation=cv2.INTER_CUBIC)
 sil = ((big[..., 3] > 127) & (big[..., :3].max(axis=2) > V.get("dark", -1))).astype(np.uint8)   # "dark": skip a drop shadow
@@ -52,6 +57,12 @@ if V.get("margin"):
     sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 3 * UP) > 0.5).astype(np.uint8)
     cs, _ = cv2.findContours(sil, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)             # no hole in the middle
     sil = cv2.drawContours(np.zeros_like(sil), cs, -1, 1, cv2.FILLED)
+if V.get("margin_grow"):
+    small = cv2.resize(sil, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    small = cv2.dilate(small, ell(V["margin_grow"] * UP // 4))
+    small = cv2.morphologyEx(cv2.copyMakeBorder(small, 200, 200, 200, 200, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, ell(V["round"] * UP // 4))[200:-200, 200:-200]
+    sil = cv2.resize(small, (lines.shape[1], lines.shape[0]), interpolation=cv2.INTER_LINEAR)
+    sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 3 * UP) > 0.5).astype(np.uint8)
 # soften the pixel steps so the traced edges come out smooth
 lines = (cv2.GaussianBlur(lines.astype(np.float32), (0, 0), 1.2 * UP) > 0.5).astype(np.uint8)
 sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 1.5 * UP) > 0.5).astype(np.uint8)
@@ -74,6 +85,10 @@ np.save(OUT / "edge_distance.npy", np.sqrt(raw * cv2.GaussianBlur(raw, (0, 0), 1
 ld = cv2.distanceTransform(lines, cv2.DIST_L2, 5) / UP
 ld1 = cv2.resize(ld, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32)
 np.save(OUT / "line_distance.npy", ld1)
+if V.get("fine"):   # the same map at double resolution and exact distances: clean walls on tall lettering
+    ldp = cv2.GaussianBlur(cv2.distanceTransform(lines, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) / UP, (0, 0), 0.5 * UP)
+    ldp[lines == 0] = 0
+    np.save(OUT / "line_distance_fine.npy", cv2.resize(ldp, (W * 2, H * 2), interpolation=cv2.INTER_AREA).astype(np.float32))
 # how far outside the lines each pixel is: lets the tubes press a soft groove into the pillow
 lo = cv2.distanceTransform(1 - lines, cv2.DIST_L2, 5) / UP
 np.save(OUT / "line_outside.npy", cv2.resize(lo, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32))

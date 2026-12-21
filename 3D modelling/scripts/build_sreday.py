@@ -18,7 +18,8 @@ LOOKS = {
     "sreday": dict(puff=0.105, edge=0.20, dent=0.0, look="matte"),
     # tube: how far the lettering stands out, in tube half-widths (1 = half-round)
     "sreday-from-picture": dict(puff=0.17, edge=0.40, dent=0.014, look="rubber-metal"),
-    "sreday-puffy": dict(puff=0.221, edge=0.40, dent=0.016, tube=2.0, look="rubber-metal"),
+    # flat: the lettering stands on the pillow's level top and never bends over its shoulder (the trace keeps the margin wide enough)
+    "sreday-puffy": dict(puff=0.221, edge=0.27, dent=0.0, tube=4.0, flat=True, look="rubber-metal"),
 }
 
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
@@ -107,22 +108,28 @@ m = base.modifiers.new("remesh", "REMESH"); m.mode = "VOXEL"; m.voxel_size = 0.0
 m = base.modifiers.new("soft", "SMOOTH"); m.factor = 0.8; m.iterations = 12
 apply_all(base)
 move_z(base, lambda x, y, z: np.clip(z / (T0 / 2), -1, 1) * np.where(z > 0, puff_height(x, y), puff_height(x, y, front=False)))
+if LOOK.get("flat"):   # a second skin over the finished pillow: even faces round the rim, no seam, no pits
+    m = base.modifiers.new("skin", "REMESH"); m.mode = "VOXEL"; m.voxel_size = 0.005; m.use_smooth_shade = True
+    m = base.modifiers.new("soft", "SMOOTH"); m.factor = 0.6; m.iterations = 30
+    apply_all(base)
 for p in base.data.polygons: p.use_smooth = True
 n = len(base.data.vertices); co = np.empty(n * 3, dtype=np.float32); base.data.vertices.foreach_get("co", co)
 co = co.reshape(n, 3); li = np.empty(len(base.data.loops), dtype=np.int32); base.data.loops.foreach_get("vertex_index", li)
 uv = base.data.uv_layers.new(name="gradient")          # gradient.png laid across the sticker, top-left origin
-uv.data.foreach_set("uv", np.stack([co[li, 0] / SIZE + 0.5, co[li, 1] / SIZE + 0.5], axis=1).ravel())
+uv.data.foreach_set("uv", np.stack([(co[li, 0] / K + CX) / DIST.shape[1], 1 - (CY - co[li, 1] / K) / DIST.shape[0]], axis=1).ravel())
 
 # lines: round tubes grown straight from the logo's pixels, laid onto the pillow
-LD = np.load(OUT / "line_distance.npy")
+FINE = (OUT / "line_distance_fine.npy").exists() and LOOK.get("flat")
+F = 2 if FINE else 1                       # lettering pixels per logo pixel
+LD = np.load(OUT / ("line_distance_fine.npy" if FINE else "line_distance.npy"))
 inside = LD > 0
 near = inside.copy()                       # one pixel of margin, tucked under the surface
 near[1:, :] |= inside[:-1, :]; near[:-1, :] |= inside[1:, :]
 near[:, 1:] |= near[:, :-1].copy(); near[:, :-1] |= near[:, 1:].copy()
 idx = -np.ones(LD.shape, dtype=np.int64); ys, xs = np.nonzero(near); idx[ys, xs] = np.arange(len(ys))
-vx = (xs - CX) * K; vy = -(ys - CY) * K
+vx = ((xs + 0.5) / F - 0.5 - CX) * K; vy = -((ys + 0.5) / F - 0.5 - CY) * K
 t = np.clip(LD[ys, xs] / TUBE_R_PX, 0, 1)
-vz = puff_height(vx, vy) - 0.0015 + TUBE_H * (1 - (1 - t) ** 4.5) ** (1 / 4.5)   # steep sides, broad softly rounded top
+vz = (PUFF - 0.004 if LOOK.get("flat") else puff_height(vx, vy) - 0.0015) + TUBE_H * (1 - (1 - t) ** 4.5) ** (1 / 4.5)   # steep sides, broad softly rounded top
 q = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], axis=-1).reshape(-1, 4)
 q = q[(q >= 0).all(axis=1)]
 me = bpy.data.meshes.new("lines")
@@ -230,7 +237,7 @@ bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
 for ob in (base, lines): ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}.glb"), use_selection=True, export_apply=True)
-for ob, ratio in ((base, 0.10), (lines, 0.14)):          # a light copy for the turnable web viewer
+for ob, ratio in ((base, 0.10), (lines, 0.14 / F ** 2 * 1.5)):          # a light copy for the turnable web viewer
     m = ob.modifiers.new("web", "DECIMATE"); m.ratio = ratio
 bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}-web.glb"), use_selection=True, export_apply=True)
 for ob in (base, lines): ob.modifiers.remove(ob.modifiers["web"])
