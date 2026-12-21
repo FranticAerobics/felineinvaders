@@ -3,3 +3,5 @@ tools/
 *.blend1
 __pycache__/
 *.glb
+*.npy
+*.blend

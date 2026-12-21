@@ -17,10 +17,10 @@ Open `models/sreday/sreday.blend` in Blender to look around and tweak by hand.
 | Path | What |
 |---|---|
 | `reference/sreday-logo-flat.webp` | The pixel-perfect logo. The shapes and colours come from this file only. |
-| `reference/sreday-logo-3d-target.webp` | The look to reach: puffy sticker, raised white lines. |
+| `reference/sreday-logo-3d-target*` | The look to reach: puffy pillow, round white tubes. |
 | `scripts/trace_logo.py` | Traces the sticker outline and the white lines, and reads the gradient colours off the logo. |
 | `scripts/build_sreday.py` | Builds the solid model, lights it, renders it. The numbers at the top set thickness and line height. |
-| `models/sreday/` | Outlines (`.svg`), gradient, the `.blend`, the latest `render.png`. A `.glb` is exported too (not committed, about 50 MB). |
+| `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
 | `tools/` | Everything `fetch-tools.sh` downloads. Not committed. |
 
 ## The kit

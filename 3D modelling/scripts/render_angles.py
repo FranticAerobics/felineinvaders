@@ -10,7 +10,10 @@ OUT = Path(bpy.data.filepath).parent / "angles"
 OUT.mkdir(exist_ok=True)
 sc = bpy.context.scene; cam = sc.camera
 # plain white studio: big floor, and the camera sees white behind it
-bpy.data.objects["floor"].scale = (25, 25, 1)
+floor = bpy.data.objects["floor"]; floor.scale = (25, 25, 1); floor.hide_render = False
+sc.render.film_transparent = False
+fb = floor.data.materials[0].node_tree.nodes["Principled BSDF"]      # keep the floor white, shadows soft
+fb.inputs["Emission Color"].default_value = (1, 1, 1, 1); fb.inputs["Emission Strength"].default_value = 0.62
 nt = sc.world.node_tree; out = nt.nodes["World Output"]; bg = nt.nodes["Background"]
 white = nt.nodes.new("ShaderNodeBackground"); white.inputs["Color"].default_value = (1, 1, 1, 1)
 lp = nt.nodes.new("ShaderNodeLightPath"); mix = nt.nodes.new("ShaderNodeMixShader")
@@ -19,7 +22,7 @@ nt.links.new(bg.outputs[0], mix.inputs[1]); nt.links.new(white.outputs[0], mix.i
 nt.links.new(mix.outputs[0], out.inputs["Surface"])
 sc.cycles.samples = 128
 sc.render.resolution_x = sc.render.resolution_y = 1400
-TARGET = Vector((0, 0, 0.06))
+TARGET = Vector((0, 0, 0))
 
 # name, tilt away from straight-on (deg), direction the camera leans to (deg, 0 = right, 90 = top), distance, lens
 VIEWS = [
