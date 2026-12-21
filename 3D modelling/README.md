@@ -6,8 +6,8 @@ Free, open-source kit for turning flat artwork into 3D with Blender, plus the fi
 
 ```
 ./fetch-tools.sh                                   # once per machine; safe to run again
-tools/venv/bin/python scripts/trace_logo.py        # flat logo -> vector outlines
-/Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py   # outlines -> 3D model + render
+tools/venv/bin/python scripts/trace_logo.py sreday-puffy        # picture -> outlines and shape maps (or: sreday)
+/Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- sreday-puffy   # -> 3D model + render
 ```
 
 Open `models/sreday/sreday.blend` in Blender to look around and tweak by hand.
@@ -41,3 +41,12 @@ All free, no account needed.
 | Python: Pillow, NumPy, OpenCV, scikit-image, Shapely, svgpathtools, trimesh, fontTools | tracing and mesh work | BSD / MIT / Apache |
 
 Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 MB, no job for it yet).
+
+## Two versions of the sticker
+
+| Name | Built from | Outline |
+|---|---|---|
+| `sreday` | the flat pixel-perfect logo | the logo's own outline |
+| `sreday-puffy` | the 3D target picture: its lettering, tube width and colours | scalloped: the lettering plus an even margin |
+
+Angles and PDF for either: `Blender -b models/<name>/<name>.blend --python scripts/render_angles.py`, then `tools/venv/bin/python scripts/angles_pdf.py <name>`.

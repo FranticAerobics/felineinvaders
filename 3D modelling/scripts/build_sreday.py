@@ -1,29 +1,30 @@
 """Step 2: build the puffy 3D sticker from the traced outlines and render it.
-Run:  /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py
-Out:  models/sreday/sreday.blend, sreday.glb, render.png
+Run:  /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- [sreday | sreday-puffy]
+Out:  models/<name>/<name>.blend, <name>.glb, render.png
 """
-import bpy, bmesh, json, math
+import bpy, bmesh, json, math, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Vector, Matrix
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "models" / "sreday"
+NAME = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "sreday"
+OUT = ROOT / "models" / NAME
 HDRI = ROOT / "tools" / "hdri" / "studio_small_09_2k.hdr"
 SIZE = 2.0          # sticker width in Blender units
 PUFF = 0.105        # half the pillow's thickness at its fullest
 PUFF_EDGE = 0.20    # how far in from the edge the pillow keeps rising
-TUBE_H = 0.0125     # how far the white tubes stand out
-TUBE_R_PX = 10.5    # half the tube width in logo pixels (trace_logo.py prints it)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # ---- the pillow shape: height from distance to the sticker's edge ----------
-bbox = json.load(open(OUT / "bbox.json"))
+bbox = json.load(open(OUT / "shape.json"))
+TUBE_R_PX = bbox["tube_r"]            # half the tube width in logo pixels, measured by trace_logo.py
 DIST = np.load(OUT / "edge_distance.npy")
 PXW = max(bbox["x1"] - bbox["x0"], bbox["y1"] - bbox["y0"])
 K = SIZE / PXW                                    # Blender units per logo pixel
+TUBE_H = TUBE_R_PX * K                            # as high as half their width: a half-round tube
 CX, CY = (bbox["x0"] + bbox["x1"]) / 2, (bbox["y0"] + bbox["y1"]) / 2
 
 def puff_height(x, y):
@@ -179,10 +180,10 @@ scene.render.resolution_x = scene.render.resolution_y = 2000
 scene.view_settings.view_transform = "Standard"
 scene.render.filepath = str(OUT / "render.png")
 
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "sreday.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{NAME}.blend"))
 bpy.ops.render.render(write_still=True)
 
 bpy.ops.object.select_all(action="DESELECT")
 for ob in (base, lines): ob.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(OUT / "sreday.glb"), use_selection=True, export_apply=True)
+bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}.glb"), use_selection=True, export_apply=True)
 print("DONE", base.dimensions[:], lines.dimensions[:])

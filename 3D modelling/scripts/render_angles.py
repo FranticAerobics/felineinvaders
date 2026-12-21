@@ -1,6 +1,6 @@
 """Render the built sticker from several angles.
-Run:  /Applications/Blender.app/Contents/MacOS/Blender -b models/sreday/sreday.blend --python scripts/render_angles.py
-Then: tools/venv/bin/python scripts/angles_pdf.py
+Run:  /Applications/Blender.app/Contents/MacOS/Blender -b models/<name>/<name>.blend --python scripts/render_angles.py
+Then: tools/venv/bin/python scripts/angles_pdf.py <name>
 """
 import bpy, math
 from pathlib import Path
