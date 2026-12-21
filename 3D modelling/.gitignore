@@ -1,0 +1,5 @@
+# Downloaded by fetch-tools.sh; never committed (size and licences)
+tools/
+*.blend1
+__pycache__/
+*.glb

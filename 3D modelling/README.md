@@ -1,0 +1,43 @@
+# 3D modelling
+
+Free, open-source kit for turning flat artwork into 3D with Blender, plus the first model built with it: the SREday sticker.
+
+## Start
+
+```
+./fetch-tools.sh                                   # once per machine; safe to run again
+tools/venv/bin/python scripts/trace_logo.py        # flat logo -> vector outlines
+/Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py   # outlines -> 3D model + render
+```
+
+Open `models/sreday/sreday.blend` in Blender to look around and tweak by hand.
+
+## What is here
+
+| Path | What |
+|---|---|
+| `reference/sreday-logo-flat.webp` | The pixel-perfect logo. The shapes and colours come from this file only. |
+| `reference/sreday-logo-3d-target.webp` | The look to reach: puffy sticker, raised white lines. |
+| `scripts/trace_logo.py` | Traces the sticker outline and the white lines, and reads the gradient colours off the logo. |
+| `scripts/build_sreday.py` | Builds the solid model, lights it, renders it. The numbers at the top set thickness and line height. |
+| `models/sreday/` | Outlines (`.svg`), gradient, the `.blend`, the latest `render.png`. A `.glb` is exported too (not committed, about 50 MB). |
+| `tools/` | Everything `fetch-tools.sh` downloads. Not committed. |
+
+## The kit
+
+All free, no account needed.
+
+| Tool | For | Licence |
+|---|---|---|
+| Blender 5.3 | modelling and rendering | GPL |
+| potrace | bitmap to vector | GPL |
+| Inkscape | cleaning vectors by hand | GPL |
+| Blender extensions: LoopTools, Bool Tool, Booltron, Extra Curve Objects, Extra Mesh Objects, Curve Tools, Simplify Curves+, F2, Edit Mesh Tools, Material Utilities, ambientCG Material Importer, Enhanced SVG, Export Curve as SVG, 3D Print Toolbox, Tissue | modelling helpers | GPL |
+| Built in, switched on: SVG import, Node Wrangler | | GPL |
+| mcp-for-blender (`tools/addons`) | lets Claude drive an open Blender window | GPL |
+| Poly Haven add-on (`tools/addons`) | asset browser | GPL |
+| 4 Poly Haven studio HDRIs, 2K | lighting | CC0 |
+| 3 ambientCG materials (2 plastic, 1 rubber), 2K | surfaces | CC0 |
+| Python: Pillow, NumPy, OpenCV, scikit-image, Shapely, svgpathtools, trimesh, fontTools | tracing and mesh work | BSD / MIT / Apache |
+
+Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 MB, no job for it yet).
