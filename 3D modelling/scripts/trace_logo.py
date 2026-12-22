@@ -2,7 +2,7 @@
 Run:  tools/venv/bin/python scripts/trace_logo.py [sreday | sreday-puffy]
 Out:  models/<name>/silhouette.svg, lines.svg, gradient.png, shape.json, *.npy
 """
-import json, subprocess, sys
+import json, shutil, subprocess, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
@@ -24,6 +24,8 @@ V = VARIANTS[NAME]
 OUT = ROOT / "models" / NAME
 OUT.mkdir(parents=True, exist_ok=True)
 UP = 3  # trace at 3x for smooth curves
+# potrace: the one on the PATH (Mac, Homebrew), or the copy under tools/ (Windows)
+POTRACE = shutil.which("potrace") or str(next((ROOT / "tools" / "potrace").rglob("potrace.exe")))
 
 rgba = np.array(Image.open(ROOT / "reference" / V["src"]).convert("RGBA"))
 if V.get("pad"):   # room around the picture for a wider margin
@@ -70,7 +72,7 @@ sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 1.5 * UP) > 0.5).astype(
 def trace(mask, name, turd):
     pbm = OUT / f"{name}.pbm"
     Image.fromarray(((1 - mask) * 255).astype(np.uint8)).convert("1").save(pbm)
-    subprocess.run(["potrace", "-s", "-t", str(turd), "-a", "1.2", "-O", "0.4",
+    subprocess.run([POTRACE, "-s", "-t", str(turd), "-a", "1.2", "-O", "0.4",
                     "-o", str(OUT / f"{name}.svg"), str(pbm)], check=True)
     pbm.unlink()
 

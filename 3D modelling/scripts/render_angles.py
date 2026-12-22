@@ -3,24 +3,29 @@ Run:  /Applications/Blender.app/Contents/MacOS/Blender -b models/<name>/<name>.b
 Then: tools/venv/bin/python scripts/angles_pdf.py <name>
 """
 import bpy, math
+import numpy as np
 from pathlib import Path
 from mathutils import Vector, Matrix
 
 OUT = Path(bpy.data.filepath).parent / "angles"
 OUT.mkdir(exist_ok=True)
 sc = bpy.context.scene; cam = sc.camera
-# plain white studio: big floor, and the camera sees white behind it
+# clear background, and a floor that only catches the shadow: on a white page every view is the same
+# clean white, with no horizon line in the low ones (angles_pdf.py lays them on white)
 floor = bpy.data.objects["floor"]; floor.scale = (25, 25, 1); floor.hide_render = False
-sc.render.film_transparent = False
-fb = floor.data.materials[0].node_tree.nodes["Principled BSDF"]      # keep the floor white, shadows soft
-fb.inputs["Emission Color"].default_value = (1, 1, 1, 1); fb.inputs["Emission Strength"].default_value = 0.62
-nt = sc.world.node_tree; out = nt.nodes["World Output"]; bg = nt.nodes["Background"]
-white = nt.nodes.new("ShaderNodeBackground"); white.inputs["Color"].default_value = (1, 1, 1, 1)
-lp = nt.nodes.new("ShaderNodeLightPath"); mix = nt.nodes.new("ShaderNodeMixShader")
-nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
-nt.links.new(bg.outputs[0], mix.inputs[1]); nt.links.new(white.outputs[0], mix.inputs[2])
-nt.links.new(mix.outputs[0], out.inputs["Surface"])
-sc.cycles.samples = 128
+floor.is_shadow_catcher = True
+sc.render.film_transparent = True
+SAMPLES = 320; sc.cycles.samples = SAMPLES
+SHADOW, SHADOW_FLOOR = 0.5, 0.15     # how much of the caught shadow stays, and the faint wash that is dropped altogether
+prefs = bpy.context.preferences.addons["cycles"].preferences      # the graphics card is a setting of the machine, not of the file
+for kind in ("OPTIX", "METAL", "CUDA"):
+    try:
+        prefs.compute_device_type = kind; prefs.get_devices()
+        if not any(d.type == kind for d in prefs.devices): continue
+        for d in prefs.devices: d.use = d.type == kind
+        sc.cycles.device = "GPU"; print("GPU:", kind); break
+    except Exception as e:
+        print("GPU", kind, "not used:", e)
 sc.render.resolution_x = sc.render.resolution_y = 1400
 TARGET = Vector((0, 0, 0))
 
@@ -45,4 +50,14 @@ for name, tilt, lean, dist, lens in VIEWS:
     cam.data.lens = lens
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)
+    # the caught shadow comes out heavy and wide: keep the sticker as rendered, thin the shadow to a soft hint.
+    # A quick second render without the floor says which pixels are the sticker.
+    floor.hide_render = True; sc.cycles.samples = 16; sc.render.filepath = str(OUT / "_mask.png")
+    bpy.ops.render.render(write_still=True)
+    floor.hide_render = False; sc.cycles.samples = SAMPLES
+    img = bpy.data.images.load(str(OUT / f"{name}.png")); mask = bpy.data.images.load(str(OUT / "_mask.png"))
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4); m = np.array(mask.pixels[:], dtype=np.float32).reshape(-1, 4)[:, 3]
+    px[:, 3] = m + (1 - m) * np.clip(px[:, 3] - SHADOW_FLOOR, 0, 1) * SHADOW
+    img.pixels.foreach_set(px.ravel()); img.save()
+    bpy.data.images.remove(img); bpy.data.images.remove(mask); (OUT / "_mask.png").unlink()
     print("VIEW", name)

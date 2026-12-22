@@ -66,19 +66,22 @@ def import_svg(name):
     return ob
 
 base = import_svg("silhouette")
+CRISP = bool(LOOK.get("flat"))             # lettering cut from the traced outline itself: clean, even walls
+letters = import_svg("lines") if CRISP else None
 
 # both came from the same canvas: scale and centre them together
 k = SIZE / max(base.dimensions.x, base.dimensions.y)
 bb = [base.matrix_world @ Vector(c) for c in base.bound_box]
 centre = sum(bb, Vector()) / 8; centre.z = 0
-for ob in (base,):
+for ob in filter(None, (base, letters)):
     ob.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-centre) @ ob.matrix_world)
     ob.matrix_world = Matrix.Identity(4)
 
-def slab(ob, thickness, offset):
+def slab(ob, thickness, offset, detail=24, fill="BOTH"):
     """flat outline -> filled, thickened mesh"""
     c = ob.data
-    c.dimensions = "2D"; c.fill_mode = "BOTH"; c.resolution_u = 24; c.extrude = 0; c.bevel_depth = 0
+    c.dimensions = "2D"; c.fill_mode = fill     # "BOTH" lays two skins on each other: fine before a remesh, not for a mesh kept as it is
+    c.resolution_u = detail; c.extrude = 0; c.bevel_depth = 0
     while c.materials: c.materials.pop()
     bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     bpy.ops.object.convert(target="MESH")
@@ -121,7 +124,45 @@ co = co.reshape(n, 3); li = np.empty(len(base.data.loops), dtype=np.int32); base
 uv = base.data.uv_layers.new(name="gradient")          # gradient.png laid across the sticker, top-left origin
 uv.data.foreach_set("uv", np.stack([(co[li, 0] / K + CX) / DIST.shape[1], 1 - (CY - co[li, 1] / K) / DIST.shape[0]], axis=1).ravel())
 
-# lines: round tubes grown straight from the logo's pixels, laid onto the pillow
+# lines, tall lettering: the traced outline raised straight up from the flat top, its top edge rounded off.
+# Built ring by ring from the outline itself, so the walls are even and nothing can spike or fold.
+if CRISP:
+    SUNK = 0.006                               # how far the foot of the lettering sits inside the pillow
+    ROUND = TUBE_R_PX * K * 0.42               # radius of the rounded top edge
+    slab(letters, 0, 0, detail=10, fill="FRONT")
+    letters.modifiers.clear()
+    bm = bmesh.new(); bm.from_mesh(letters.data); bm.verts.ensure_lookup_table()
+    n = len(bm.verts); xy = np.array([v.co[:2] for v in bm.verts], dtype=np.float64)
+    nxt = -np.ones(n, dtype=np.int64)          # the outline, walked with the inside on the left
+    for f in bm.faces:
+        for l in f.loops:
+            if l.edge.is_boundary: nxt[l.vert.index] = l.link_loop_next.vert.index
+    assert (nxt >= 0).all(), "lettering outline is not a clean set of loops"
+    caps = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
+    prv = np.empty(n, dtype=np.int64); prv[nxt] = np.arange(n)
+    e = xy[nxt] - xy; e /= np.linalg.norm(e, axis=1, keepdims=True)
+    inward = np.stack([-e[:, 1], e[:, 0]], axis=1); inward = inward + inward[prv]
+    for _ in range(4): inward = inward + 0.5 * (inward[nxt] + inward[prv])     # even out along the line
+    inward /= np.linalg.norm(inward, axis=1, keepdims=True)
+    top = PUFF + TUBE_H
+    def lettering(rings):
+        co, no = [], []
+        for j in range(rings + 1):             # from the edge of the flat top, round the corner, to the wall
+            a = math.radians(90 * j / rings)
+            co.append(np.c_[xy + inward * ROUND * (1 - math.sin(a)), np.full(n, top - ROUND * (1 - math.cos(a)))])
+            no.append(np.c_[-inward * math.sin(a), np.full(n, math.cos(a))])
+        co.append(np.c_[xy, np.full(n, PUFF - SUNK)]); no.append(np.c_[-inward, np.zeros(n)])   # the foot of the wall
+        co = np.concatenate(co); no = np.concatenate(no); i = np.arange(n)
+        walls = np.concatenate([np.stack([j * n + nxt, j * n + i, (j + 1) * n + i, (j + 1) * n + nxt], axis=1) for j in range(rings + 1)])
+        me = bpy.data.meshes.new("lines"); me.from_pydata(co.tolist(), [], caps + walls.tolist()); me.validate()
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+        me.normals_split_custom_set_from_vertices(no.tolist())
+        return me
+    bpy.data.objects.remove(letters)
+    letters = bpy.data.objects.new("lines", lettering(6)); scene.collection.objects.link(letters)
+    print("lettering faces", len(letters.data.polygons))
+
+# lines, low lettering: round tubes grown straight from the logo's pixels, laid onto the pillow
 FINE = (OUT / "line_distance_fine.npy").exists() and LOOK.get("flat")
 F = 2 if FINE else 1                       # lettering pixels per logo pixel
 LD = np.load(OUT / ("line_distance_fine.npy" if FINE else "line_distance.npy"))
@@ -142,7 +183,8 @@ me.polygons.add(len(q)); me.polygons.foreach_set("loop_start", np.arange(0, q.si
 me.polygons.foreach_set("loop_total", np.full(len(q), 4, dtype=np.int32))
 me.polygons.foreach_set("use_smooth", np.ones(len(q), dtype=bool))
 me.update(calc_edges=True); me.validate()
-lines = bpy.data.objects.new("lines", me); scene.collection.objects.link(lines)
+lines = letters or bpy.data.objects.new("lines", me)
+if not letters: scene.collection.objects.link(lines)
 
 def material(name, build):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -211,6 +253,8 @@ if RUBBER:
     lamp("rim-plum", (3.2, -1.2, 1.0), 110, 1.6, vivid(plum))       # low coloured rims in the brand's own hues
     lamp("rim-blue", (-3.0, -2.2, 0.9), 80, 1.6, vivid(blue))
     lamp("top", (0.3, 0.2, 5.0), 110, 5.0)                           # a wide soft ceiling: what the metal mirrors, so it reads white
+    metal = bpy.data.collections.new("metal"); metal.objects.link(lines)
+    bpy.context.object.light_linking.receiver_collection = metal    # ...and only the metal: on the rubber it was a milky haze over the logo's colours
     lamp("strip", (0.4, 3.4, 1.4), 55, 0.9)                        # a strip light for long highlights on the metal
     bpy.context.object.data.shape = "RECTANGLE"; bpy.context.object.data.size = 3.5; bpy.context.object.data.size_y = 0.35
 else:
@@ -222,13 +266,15 @@ cam = bpy.context.object; scene.camera = cam; cam.data.lens = 138; aim(cam)
 
 scene.render.engine = "CYCLES"
 prefs = bpy.context.preferences.addons["cycles"].preferences
-try:
-    prefs.compute_device_type = "METAL"; prefs.get_devices()
-    for d in prefs.devices: d.use = True
-    scene.cycles.device = "GPU"
-except Exception as e:
-    print("GPU not used:", e)
-scene.cycles.samples = 200; scene.cycles.use_denoising = True
+for kind in ("OPTIX", "METAL", "CUDA"):      # the graphics card of whatever machine this runs on
+    try:
+        prefs.compute_device_type = kind; prefs.get_devices()
+        if not any(d.type == kind for d in prefs.devices): continue
+        for d in prefs.devices: d.use = d.type == kind
+        scene.cycles.device = "GPU"; print("GPU:", kind); break
+    except Exception as e:
+        print("GPU", kind, "not used:", e)
+scene.cycles.samples = 400; scene.cycles.use_denoising = True
 scene.render.film_transparent = True
 scene.render.resolution_x = scene.render.resolution_y = 2000
 scene.view_settings.view_transform = "Standard"
@@ -240,8 +286,13 @@ bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
 for ob in (base, lines): ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}.glb"), use_selection=True, export_apply=True)
-for ob, ratio in ((base, 0.10), (lines, 0.14 / F ** 2 * 1.5)):          # a light copy for the turnable web viewer
+# a light copy for the turnable web viewer: fewer rings round the lettering's edge, which leaves room for a smoother pillow
+web = [(base, 0.30)] if CRISP else [(base, 0.10), (lines, 0.14 / F ** 2 * 1.5)]
+for ob, ratio in web:
     m = ob.modifiers.new("web", "DECIMATE"); m.ratio = ratio
+if CRISP:
+    full = lines.data; lines.data = lettering(2); lines.data.materials.append(full.materials[0])
 bpy.ops.export_scene.gltf(filepath=str(OUT / f"{NAME}-web.glb"), use_selection=True, export_apply=True)
-for ob in (base, lines): ob.modifiers.remove(ob.modifiers["web"])
+if CRISP: lines.data = full
+for ob, _ in web: ob.modifiers.remove(ob.modifiers["web"])
 print("DONE", base.dimensions[:], lines.dimensions[:])

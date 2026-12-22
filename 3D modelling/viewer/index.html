@@ -33,7 +33,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const stage = document.getElementById("stage"), hint = document.getElementById("hint");
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.95;   // neutral keeps the logo's own colours
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -41,7 +41,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 camera.position.set(0.9, 0.3, 5.2);
 
-const key = new THREE.DirectionalLight(0xfff6ea, 1.6); key.position.set(-3, 4, 4); scene.add(key);
+const key = new THREE.DirectionalLight(0xfff6ea, 1.0); key.position.set(-3, 4, 4); scene.add(key);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false;
@@ -57,12 +57,13 @@ new GLTFLoader().load("sticker.glb", (gltf) => {
   let done = false;
   model.traverse((o) => {
     if (done || !o.isMesh || !o.material.map) return; done = true;
+    o.material.envMapIntensity = 0.3;               // the rubber takes little of the room's white light, or it reads milky
     const img = o.material.map.image, c = document.createElement("canvas"); c.width = c.height = 8;
     const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
     const px = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return new THREE.Color(d[0] / 255, d[1] / 255, d[2] / 255); };
     const vivid = (col) => { const h = {}; col.getHSL(h); return new THREE.Color().setHSL(h.h, 0.9, 0.6); };
-    const a = new THREE.PointLight(vivid(px(7, 0)), 40); a.position.set(3.2, -1.4, 1.6); scene.add(a);
-    const b = new THREE.PointLight(vivid(px(0, 7)), 30); b.position.set(-3.2, -2, 1.4); scene.add(b);
+    const a = new THREE.PointLight(vivid(px(7, 0)), 22); a.position.set(3.2, -1.4, 1.6); scene.add(a);
+    const b = new THREE.PointLight(vivid(px(0, 7)), 16); b.position.set(-3.2, -2, 1.4); scene.add(b);
   });
   hint.textContent = "Drag to turn · pinch or scroll to zoom";
 }, undefined, () => { hint.textContent = "The 3D model could not load here; the renders below show it."; });
