@@ -17,6 +17,10 @@ VARIANTS = {
     # "iron": press the waves of the outline flat (how far it evens out, in logo pixels), so the side wall is one clean surface
     "sreday-puffy": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=1.0, side=(0, 0), colour_clear=0,
                          pad=190, margin_grow=70, round=110, iron=34, fine=True),
+    # LLMday, by the same rules as sreday-puffy. Its lettering is solid colour on a black sticker, so the letters are
+    # found by their colour ("ink": how far a pixel's strongest channel must stand above its weakest)
+    "llmday-puffy": dict(src="llmday-logo-flat.png", ink=60, inner=12, grow=1.0, side=(0, 0), colour_clear=6,
+                         pad=190, margin_grow=70, round=110, iron=34, fine=True),
     # traced from the 3D picture itself: its own lettering, a rebuilt scalloped outline, its colours (kept for reference)
     "sreday-from-picture": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }
@@ -45,7 +49,10 @@ if V["side"] != (0, 0):
 
 # white lines = bright and colourless, well inside the sticker (drops the edge fringe)
 rgb = big[..., :3].astype(np.int16)
-white = ((rgb.min(axis=2) > V["white_min"]) & (rgb.max(axis=2) - rgb.min(axis=2) < V["grey_max"])).astype(np.uint8)
+if V.get("ink"):   # coloured lettering
+    white = (rgb.max(axis=2) - rgb.min(axis=2) > V["ink"]).astype(np.uint8)
+else:
+    white = ((rgb.min(axis=2) > V["white_min"]) & (rgb.max(axis=2) - rgb.min(axis=2) < V["grey_max"])).astype(np.uint8)
 lines = white & cv2.erode(sil, ell(V["inner"] * UP))
 n, lab, st, _ = cv2.connectedComponentsWithStats(lines)             # drop stray specks
 lines = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 3000]).astype(np.uint8)
@@ -100,6 +107,8 @@ np.save(OUT / "line_soft.npy", cv2.GaussianBlur((ld1 > 0).astype(np.float32), (0
 ys, xs = np.nonzero(sil1)
 shape = {"x0": int(xs.min()), "x1": int(xs.max()) + 1, "y0": int(ys.min()), "y1": int(ys.max()) + 1,
          "tube_r": round(float(np.percentile(ld[ld > 0], 97)) * 0.92, 2)}
+if V.get("ink"):   # the lettering's own colour, read well inside the letters
+    shape["ink"] = [int(round(c)) for c in rgba[ld1 > 3][:, :3].mean(axis=0)]
 json.dump(shape, open(OUT / "shape.json", "w"))
 
 # the sticker's own colours: fit a smooth gradient to its plain (non-line) surface

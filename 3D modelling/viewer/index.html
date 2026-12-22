@@ -54,14 +54,15 @@ new GLTFLoader().load("sticker.glb", (gltf) => {
   model.rotation.x = Math.PI / 2;                 // lay-flat model, stood up to face the viewer
   scene.add(model);
   // rim lights in the sticker's own two colours, read from its texture
-  let done = false;
+  let done = false, ink = null;                   // a black sticker has no hue to give: its rim lights take the lettering's colour
+  model.traverse((o) => { if (o.isMesh && !o.material.map) ink = o.material.color; });
   model.traverse((o) => {
     if (done || !o.isMesh || !o.material.map) return; done = true;
     o.material.envMapIntensity = 0.3;               // the rubber takes little of the room's white light, or it reads milky
     const img = o.material.map.image, c = document.createElement("canvas"); c.width = c.height = 8;
     const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
     const px = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return new THREE.Color(d[0] / 255, d[1] / 255, d[2] / 255); };
-    const vivid = (col) => { const h = {}; col.getHSL(h); return new THREE.Color().setHSL(h.h, 0.9, 0.6); };
+    const vivid = (col) => { const h = {}; col.getHSL(h); if (h.s < 0.15 && ink) ink.getHSL(h); return new THREE.Color().setHSL(h.h, 0.9, 0.6); };
     const a = new THREE.PointLight(vivid(px(7, 0)), 22); a.position.set(3.2, -1.4, 1.6); scene.add(a);
     const b = new THREE.PointLight(vivid(px(0, 7)), 16); b.position.set(-3.2, -2, 1.4); scene.add(b);
   });

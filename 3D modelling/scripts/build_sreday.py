@@ -23,6 +23,10 @@ LOOKS = {
     "sreday-puffy": dict(puff=0.221, edge=0.27, dent=0.0, tube=4.0, flat=True, look="velvet-chrome"),
 }
 
+# LLMday by the same rules. Its letters are wide solid shapes, so their height is given outright ("letter_h": the same
+# height the SREday lettering stands at) and they are chrome in the logo's own green ("ink")
+LOOKS["llmday-puffy"] = dict(puff=0.221, edge=0.27, dent=0.0, letter_h=0.0336, flat=True, look="velvet-chrome", ink=True)
+
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -34,7 +38,8 @@ TUBE_R_PX = bbox["tube_r"]            # half the tube width in logo pixels, meas
 DIST = np.load(OUT / "edge_distance.npy")
 PXW = max(bbox["x1"] - bbox["x0"], bbox["y1"] - bbox["y0"])
 K = SIZE / PXW                                    # Blender units per logo pixel
-TUBE_H = TUBE_R_PX * K * LOOK.get("tube", 1.0)     # 1 = as high as half their width: a half-round tube
+TUBE_H = LOOK.get("letter_h") or TUBE_R_PX * K * LOOK.get("tube", 1.0)     # tube 1 = as high as half their width: a half-round tube
+INK = tuple(((c / 255 + 0.055) / 1.055) ** 2.4 for c in bbox["ink"]) if LOOK.get("ink") else None   # the lettering's colour, as the renderer counts it
 CX, CY = (bbox["x0"] + bbox["x1"]) / 2, (bbox["y0"] + bbox["y1"]) / 2
 
 LSOFT = np.load(OUT / "line_soft.npy") if DENT else None
@@ -129,7 +134,7 @@ uv.data.foreach_set("uv", np.stack([(co[li, 0] / K + CX) / DIST.shape[1], 1 - (C
 # Built ring by ring from the outline itself, so the walls are even and nothing can spike or fold.
 if CRISP:
     SUNK = 0.006                               # how far the foot of the lettering sits inside the pillow
-    ROUND = TUBE_R_PX * K * 0.42               # radius of the rounded top edge
+    ROUND = min(TUBE_R_PX * K * 0.42, TUBE_H * 0.25)   # radius of the rounded top edge (wide letters: a quarter of their height)
     slab(letters, 0, 0, detail=10, fill="FRONT")
     letters.modifiers.clear()
     bm = bmesh.new(); bm.from_mesh(letters.data); bm.verts.ensure_lookup_table()
@@ -138,7 +143,7 @@ if CRISP:
     for f in bm.faces:
         for l in f.loops:
             if l.edge.is_boundary: nxt[l.vert.index] = l.link_loop_next.vert.index
-    caps = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
+    bm.free()
     rim = np.nonzero(nxt >= 0)[0]; to = nxt[rim]          # the fill can leave a point or two off the outline: those stay put
     prv = np.zeros(n, dtype=np.int64); prv[to] = rim; fr = prv[rim]
     e = np.zeros((n, 2)); e[rim] = xy[to] - xy[rim]; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-12)
@@ -153,6 +158,20 @@ if CRISP:
             co.append(np.c_[xy + inward * ROUND * (1 - math.sin(a)), np.full(n, top - ROUND * (1 - math.cos(a)))])
             no.append(np.c_[-inward * math.sin(a), np.full(n, math.cos(a))])
         co.append(np.c_[xy, np.full(n, PUFF - SUNK)]); no.append(np.c_[-inward, np.zeros(n)])   # the foot of the wall
+        # the flat top is filled inside the outline as it stands after the rounding moved it inward: a fill made for the
+        # outline before that tears into slits on wide letters
+        from mathutils.geometry import delaunay_2d_cdt
+        local = -np.ones(n, dtype=np.int64); local[rim] = np.arange(len(rim))
+        cv, _, cf, *_ = delaunay_2d_cdt([Vector(q) for q in co[0][rim, :2].tolist()], np.stack([local[rim], local[to]], axis=1).tolist(), [], 0, 1e-7)
+        cv = np.array([tuple(v) for v in cv]); caps = []
+        ax, ay = co[0][rim, 0], co[0][rim, 1]; bx, by = co[0][to, 0], co[0][to, 1]
+        for f in cf:
+            q = cv[list(f)]; x, y = q[:, 0], q[:, 1]; mx, my = x.mean(), y.mean()
+            cross = ((ay > my) != (by > my)) & (mx < ax + (my - ay) * (bx - ax) / np.where(by == ay, 1.0, by - ay))
+            if not np.count_nonzero(cross) % 2: continue     # outside the letters, or in the hole of a D or an A
+            turn = float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
+            caps.append([(rings + 2) * n + i for i in (f if turn > 0 else f[::-1])])
+        co.append(np.c_[cv, np.full(len(cv), top)]); no.append(np.tile([0.0, 0.0, 1.0], (len(cv), 1)))
         co = np.concatenate(co); no = np.concatenate(no)
         walls = np.concatenate([np.stack([j * n + to, j * n + rim, (j + 1) * n + rim, (j + 1) * n + to], axis=1) for j in range(rings + 1)])
         me = bpy.data.meshes.new("lines"); me.from_pydata(co.tolist(), [], caps + walls.tolist()); me.validate()
@@ -217,8 +236,8 @@ def base_mat(nt, bsdf):
 
 def line_mat(nt, bsdf):
     if VELVET:   # chrome: polished mirror metal
-        bsdf.inputs["Base Color"].default_value = (0.97, 0.97, 0.98, 1)
-        bsdf.inputs["Metallic"].default_value = 1.0; bsdf.inputs["Roughness"].default_value = 0.16
+        bsdf.inputs["Base Color"].default_value = (*INK, 1) if INK else (0.97, 0.97, 0.98, 1)
+        bsdf.inputs["Metallic"].default_value = 1.0; bsdf.inputs["Roughness"].default_value = (0.34 if INK else 0.16)
     elif RUBBER:   # white metal: pearl-white lacquer over metal, crisp reflections
         bsdf.inputs["Base Color"].default_value = (0.95, 0.95, 0.97, 1)
         bsdf.inputs["Metallic"].default_value = 0.75; bsdf.inputs["Roughness"].default_value = 0.26
@@ -258,6 +277,7 @@ def lamp(name, loc, energy, size, colour=(1, 1, 1)):
 if RUBBER:
     g = np.asarray(bpy.data.images.load(str(OUT / "gradient.png")).pixels[:]).reshape(256, 256, 4)
     blue, plum = g[-1, 0, :3], g[0, -1, :3]            # the sticker's own two colours (image rows run bottom-up)
+    if INK: blue = plum = np.array(INK)                # a black sticker has no hue of its own: the rims take the lettering's
     vivid = lambda c: tuple(np.clip((c - c.min() * 0.75) / (c.max() - c.min() * 0.75), 0, 1))
     lamp("key", (-2.4, 2.6, 3.2), 150, 2.6, (1.0, 0.97, 0.93))      # big warm softbox, top left
     lamp("rim-plum", (3.2, -1.2, 1.0), 110, 1.6, vivid(plum))       # low coloured rims in the brand's own hues
@@ -268,9 +288,9 @@ if RUBBER:
     lamp("strip", (0.4, 3.4, 1.4), 55, 0.9)                        # a strip light for long highlights on the metal
     bpy.context.object.data.shape = "RECTANGLE"; bpy.context.object.data.size = 3.5; bpy.context.object.data.size_y = 0.35
     if VELVET:   # chrome shows only what it mirrors: a dimmer ceiling, or straight on it burns out to flat white; a stronger strip for the long highlights
-        bpy.data.objects["top"].data.energy *= 0.65; bpy.data.objects["strip"].data.energy *= 3
+        bpy.data.objects["top"].data.energy *= 0.65; bpy.data.objects["strip"].data.energy *= 1 if INK else 3   # wide faces catch the whole strip: no boost for them
         for i, loc in enumerate(((6, 0, 2.4), (-6, 0, 2.4), (0, 6, 2.4), (0, -6, 2.4))):   # a white tent round the sides, for the metal alone:
-            lamp(f"tent-{i}", loc, 180, 8.0)                                                # seen from an angle the chrome mirrors it, not the dark room
+            lamp(f"tent-{i}", loc, 28 if INK else 180, 8.0)                                                # seen from an angle the chrome mirrors it, not the dark room
             bpy.context.object.light_linking.receiver_collection = metal
 else:
     lamp("key", (-2.2, 2.4, 3.0), 210, 2.2)      # soft key from the top left
