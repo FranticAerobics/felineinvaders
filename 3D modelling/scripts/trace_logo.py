@@ -13,9 +13,10 @@ VARIANTS = {
     "sreday": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=3.5, side=(0, 0), colour_clear=0),
     # the same flat logo, so the front view matches the real sticker line for line; the puffy look comes from the build
     # "margin_grow": widen the sticker's own outline by this many logo pixels, so the lettering sits on the pillow's flat top;
-    # "round": fillet the notches between the outline's lobes with this radius, so the pillow has no creases
+    # "round": fillet the notches between the outline's lobes with this radius, so the pillow has no creases;
+    # "iron": press the waves of the outline flat (how far it evens out, in logo pixels), so the side wall is one clean surface
     "sreday-puffy": dict(src="sreday-logo-flat.webp", white_min=190, grey_max=40, inner=12, grow=1.0, side=(0, 0), colour_clear=0,
-                         pad=190, margin_grow=70, round=110, fine=True),
+                         pad=190, margin_grow=70, round=110, iron=34, fine=True),
     # traced from the 3D picture itself: its own lettering, a rebuilt scalloped outline, its colours (kept for reference)
     "sreday-from-picture": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }
@@ -67,7 +68,7 @@ if V.get("margin_grow") or V.get("round"):
     sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 3 * UP) > 0.5).astype(np.uint8)
 # soften the pixel steps so the traced edges come out smooth
 lines = (cv2.GaussianBlur(lines.astype(np.float32), (0, 0), 1.2 * UP) > 0.5).astype(np.uint8)
-sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), 1.5 * UP) > 0.5).astype(np.uint8)
+sil = (cv2.GaussianBlur(sil.astype(np.float32), (0, 0), V.get("iron", 1.5) * UP) > 0.5).astype(np.uint8)
 
 def trace(mask, name, turd):
     pbm = OUT / f"{name}.pbm"

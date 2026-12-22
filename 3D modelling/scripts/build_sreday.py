@@ -19,7 +19,8 @@ LOOKS = {
     # tube: how far the lettering stands out, in tube half-widths (1 = half-round)
     "sreday-from-picture": dict(puff=0.17, edge=0.40, dent=0.014, look="rubber-metal"),
     # flat: the lettering stands on the pillow's level top and never bends over its shoulder (the trace keeps the margin wide enough)
-    "sreday-puffy": dict(puff=0.221, edge=0.27, dent=0.0, tube=4.0, flat=True, look="rubber-metal"),
+    # look "velvet-chrome": soft-touch matte pillow that lets a fifth of the light through, mirror-metal lettering
+    "sreday-puffy": dict(puff=0.221, edge=0.27, dent=0.0, tube=4.0, flat=True, look="velvet-chrome"),
 }
 
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
@@ -137,13 +138,13 @@ if CRISP:
     for f in bm.faces:
         for l in f.loops:
             if l.edge.is_boundary: nxt[l.vert.index] = l.link_loop_next.vert.index
-    assert (nxt >= 0).all(), "lettering outline is not a clean set of loops"
     caps = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
-    prv = np.empty(n, dtype=np.int64); prv[nxt] = np.arange(n)
-    e = xy[nxt] - xy; e /= np.linalg.norm(e, axis=1, keepdims=True)
-    inward = np.stack([-e[:, 1], e[:, 0]], axis=1); inward = inward + inward[prv]
-    for _ in range(4): inward = inward + 0.5 * (inward[nxt] + inward[prv])     # even out along the line
-    inward /= np.linalg.norm(inward, axis=1, keepdims=True)
+    rim = np.nonzero(nxt >= 0)[0]; to = nxt[rim]          # the fill can leave a point or two off the outline: those stay put
+    prv = np.zeros(n, dtype=np.int64); prv[to] = rim; fr = prv[rim]
+    e = np.zeros((n, 2)); e[rim] = xy[to] - xy[rim]; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-12)
+    side = np.stack([-e[:, 1], e[:, 0]], axis=1); inward = np.zeros((n, 2)); inward[rim] = side[rim] + side[fr]
+    for _ in range(4): inward[rim] = inward[rim] + 0.5 * (inward[to] + inward[fr])     # even out along the line
+    inward /= np.maximum(np.linalg.norm(inward, axis=1, keepdims=True), 1e-12)
     top = PUFF + TUBE_H
     def lettering(rings):
         co, no = [], []
@@ -152,8 +153,8 @@ if CRISP:
             co.append(np.c_[xy + inward * ROUND * (1 - math.sin(a)), np.full(n, top - ROUND * (1 - math.cos(a)))])
             no.append(np.c_[-inward * math.sin(a), np.full(n, math.cos(a))])
         co.append(np.c_[xy, np.full(n, PUFF - SUNK)]); no.append(np.c_[-inward, np.zeros(n)])   # the foot of the wall
-        co = np.concatenate(co); no = np.concatenate(no); i = np.arange(n)
-        walls = np.concatenate([np.stack([j * n + nxt, j * n + i, (j + 1) * n + i, (j + 1) * n + nxt], axis=1) for j in range(rings + 1)])
+        co = np.concatenate(co); no = np.concatenate(no)
+        walls = np.concatenate([np.stack([j * n + to, j * n + rim, (j + 1) * n + rim, (j + 1) * n + to], axis=1) for j in range(rings + 1)])
         me = bpy.data.meshes.new("lines"); me.from_pydata(co.tolist(), [], caps + walls.tolist()); me.validate()
         me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
         me.normals_split_custom_set_from_vertices(no.tolist())
@@ -190,7 +191,8 @@ def material(name, build):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; build(nt, nt.nodes["Principled BSDF"]); return m
 
-RUBBER = LOOK["look"] == "rubber-metal"
+VELVET = LOOK["look"] == "velvet-chrome"
+RUBBER = VELVET or LOOK["look"] == "rubber-metal"      # both share the character lighting
 
 def base_mat(nt, bsdf):
     tex = nt.nodes.new("ShaderNodeTexImage")
@@ -201,6 +203,11 @@ def base_mat(nt, bsdf):
         bsdf.inputs["Roughness"].default_value = 0.5
         bsdf.inputs["Specular IOR Level"].default_value = 0.5
         bsdf.inputs["Coat Weight"].default_value = 0.08; bsdf.inputs["Coat Roughness"].default_value = 0.4
+        if VELVET:   # fully matte with a soft glow on the edges, and 20% see-through
+            bsdf.inputs["Roughness"].default_value = 0.85; bsdf.inputs["Specular IOR Level"].default_value = 0.2
+            bsdf.inputs["Coat Weight"].default_value = 0.0
+            bsdf.inputs["Sheen Weight"].default_value = 0.8; bsdf.inputs["Sheen Roughness"].default_value = 0.45
+            bsdf.inputs["Transmission Weight"].default_value = 0.2; bsdf.inputs["IOR"].default_value = 1.45
         noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 900
         bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.04
         nt.links.new(noise.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -209,7 +216,10 @@ def base_mat(nt, bsdf):
         bsdf.inputs["Specular IOR Level"].default_value = 0.25   # less grey sheen, truer colour
 
 def line_mat(nt, bsdf):
-    if RUBBER:   # white metal: pearl-white lacquer over metal, crisp reflections
+    if VELVET:   # chrome: polished mirror metal
+        bsdf.inputs["Base Color"].default_value = (0.97, 0.97, 0.98, 1)
+        bsdf.inputs["Metallic"].default_value = 1.0; bsdf.inputs["Roughness"].default_value = 0.16
+    elif RUBBER:   # white metal: pearl-white lacquer over metal, crisp reflections
         bsdf.inputs["Base Color"].default_value = (0.95, 0.95, 0.97, 1)
         bsdf.inputs["Metallic"].default_value = 0.75; bsdf.inputs["Roughness"].default_value = 0.26
         bsdf.inputs["Coat Weight"].default_value = 0.6; bsdf.inputs["Coat Roughness"].default_value = 0.08
@@ -257,6 +267,11 @@ if RUBBER:
     bpy.context.object.light_linking.receiver_collection = metal    # ...and only the metal: on the rubber it was a milky haze over the logo's colours
     lamp("strip", (0.4, 3.4, 1.4), 55, 0.9)                        # a strip light for long highlights on the metal
     bpy.context.object.data.shape = "RECTANGLE"; bpy.context.object.data.size = 3.5; bpy.context.object.data.size_y = 0.35
+    if VELVET:   # chrome shows only what it mirrors: a dimmer ceiling, or straight on it burns out to flat white; a stronger strip for the long highlights
+        bpy.data.objects["top"].data.energy *= 0.65; bpy.data.objects["strip"].data.energy *= 3
+        for i, loc in enumerate(((6, 0, 2.4), (-6, 0, 2.4), (0, 6, 2.4), (0, -6, 2.4))):   # a white tent round the sides, for the metal alone:
+            lamp(f"tent-{i}", loc, 180, 8.0)                                                # seen from an angle the chrome mirrors it, not the dark room
+            bpy.context.object.light_linking.receiver_collection = metal
 else:
     lamp("key", (-2.2, 2.4, 3.0), 210, 2.2)      # soft key from the top left
     lamp("fill", (2.5, -1.5, 3.5), 18, 4)        # gentle fill

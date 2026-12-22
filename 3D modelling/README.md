@@ -49,7 +49,7 @@ Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 
 | Name | Built from | Outline |
 |---|---|---|
 | `sreday` | the flat pixel-perfect logo | the logo's own outline |
-| `sreday-puffy` | the same flat logo, so the front matches the real sticker; thick rubber pillow, smooth back, lettering in white metal standing tall on the flat top (it never bends over the shoulder), cut from the traced outline with a rounded top edge; the ceiling light falls on the metal only, so the rubber keeps the logo's own colours | the logo's own outline, a little wider all round, with the notches between its lobes rounded |
+| `sreday-puffy` | the same flat logo, so the front matches the real sticker; thick soft-touch pillow (matte, 20% of the light passes through), smooth back, chrome lettering standing tall on the flat top (it never bends over the shoulder), cut from the traced outline with a rounded top edge; the ceiling light and a white tent round the sides fall on the metal only | the logo's own outline, a little wider all round, the notches between its lobes rounded and its waves ironed flat (`iron` in `trace_logo.py`) |
 | `sreday-from-picture` | the 3D target picture: its lettering, tube width and colours (kept for reference) | scalloped: the lettering plus an even margin |
 
 Angles and PDF for either: `Blender -b models/<name>/<name>.blend --python scripts/render_angles.py`, then `tools/venv/bin/python scripts/angles_pdf.py <name>`. The angle pictures have a clear background with a soft shadow; the PDF and the contact sheet lay them on white.
