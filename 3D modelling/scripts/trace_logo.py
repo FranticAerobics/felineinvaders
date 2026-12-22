@@ -21,6 +21,8 @@ VARIANTS = {
     # found by their colour ("ink": how far a pixel's strongest channel must stand above its weakest)
     "llmday-puffy": dict(src="llmday-logo-flat.png", ink=60, inner=12, grow=1.0, side=(0, 0), colour_clear=6,
                          pad=190, margin_grow=70, round=110, iron=34, fine=True),
+    "platformday-puffy": dict(src="platformday-logo-flat.png", ink=60, inner=12, grow=1.0, side=(0, 0), colour_clear=6,
+                              pad=190, margin_grow=70, round=110, iron=34, fine=True),
     # traced from the 3D picture itself: its own lettering, a rebuilt scalloped outline, its colours (kept for reference)
     "sreday-from-picture": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }

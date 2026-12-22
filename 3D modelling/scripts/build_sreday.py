@@ -26,6 +26,7 @@ LOOKS = {
 # LLMday by the same rules. Its letters are wide solid shapes, so their height is given outright ("letter_h": the same
 # height the SREday lettering stands at) and they are chrome in the logo's own green ("ink")
 LOOKS["llmday-puffy"] = dict(puff=0.221, edge=0.27, dent=0.0, letter_h=0.0336, flat=True, look="velvet-chrome", ink=True)
+LOOKS["platformday-puffy"] = dict(LOOKS["llmday-puffy"])
 
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
 
@@ -135,34 +136,57 @@ uv.data.foreach_set("uv", np.stack([(co[li, 0] / K + CX) / DIST.shape[1], 1 - (C
 if CRISP:
     SUNK = 0.006                               # how far the foot of the lettering sits inside the pillow
     ROUND = min(TUBE_R_PX * K * 0.42, TUBE_H * 0.25)   # radius of the rounded top edge (wide letters: a quarter of their height)
-    slab(letters, 0, 0, detail=10, fill="FRONT")
-    letters.modifiers.clear()
-    bm = bmesh.new(); bm.from_mesh(letters.data); bm.verts.ensure_lookup_table()
-    n = len(bm.verts); xy = np.array([v.co[:2] for v in bm.verts], dtype=np.float64)
-    nxt = -np.ones(n, dtype=np.int64)          # the outline, walked with the inside on the left
-    for f in bm.faces:
-        for l in f.loops:
-            if l.edge.is_boundary: nxt[l.vert.index] = l.link_loop_next.vert.index
-    bm.free()
-    rim = np.nonzero(nxt >= 0)[0]; to = nxt[rim]          # the fill can leave a point or two off the outline: those stay put
+    # the outline comes straight from the traced curves, as closed loops of evenly spaced points (a filled mesh
+    # hands its outline back with breaks in it, which tore the letters)
+    from mathutils.geometry import interpolate_bezier, delaunay_2d_cdt
+    STEP = 0.0008; loops = []
+    for sp in letters.data.splines:
+        if sp.type == "BEZIER":
+            bp = sp.bezier_points; P = []
+            for i in range(len(bp) if sp.use_cyclic_u else len(bp) - 1):
+                p0, p1 = bp[i], bp[(i + 1) % len(bp)]
+                P += [(v.x, v.y) for v in interpolate_bezier(p0.co, p0.handle_right, p1.handle_left, p1.co, 12)[:-1]]
+        else: P = [(q.co.x, q.co.y) for q in sp.points]
+        P = np.array(P, dtype=np.float64)
+        if len(P) < 3: continue
+        Q = np.vstack([P, P[:1]]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
+        if t[-1] < 6 * STEP: continue
+        u = np.linspace(0, t[-1], max(8, int(round(t[-1] / STEP))), endpoint=False)
+        loops.append(np.c_[np.interp(u, t, Q[:, 0]), np.interp(u, t, Q[:, 1])])
+    def holds(L, pt):      # is the point inside this loop?
+        ax, ay = L[:, 0], L[:, 1]; bx, by = np.roll(ax, -1), np.roll(ay, -1)
+        return np.count_nonzero(((ay > pt[1]) != (by > pt[1])) & (pt[0] < ax + (pt[1] - ay) * (bx - ax) / np.where(by == ay, 1.0, by - ay))) % 2 == 1
+    for i, L in enumerate(loops):      # inside on the left: outer lines run anticlockwise, the holes of a D or an A clockwise
+        hole = sum(holds(M, L[0]) for j, M in enumerate(loops) if j != i) % 2 == 1
+        area = np.sum(L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1])
+        if (area > 0) == hole: loops[i] = L[::-1].copy()
+    xy = np.concatenate(loops); n = len(xy); rim = np.arange(n)
+    to = np.concatenate([o + np.roll(np.arange(len(L)), -1) for o, L in zip(np.cumsum([0] + [len(L) for L in loops[:-1]]), loops)])
     prv = np.zeros(n, dtype=np.int64); prv[to] = rim; fr = prv[rim]
-    e = np.zeros((n, 2)); e[rim] = xy[to] - xy[rim]; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-12)
-    side = np.stack([-e[:, 1], e[:, 0]], axis=1); inward = np.zeros((n, 2)); inward[rim] = side[rim] + side[fr]
-    for _ in range(4): inward[rim] = inward[rim] + 0.5 * (inward[to] + inward[fr])     # even out along the line
+    e = xy[to] - xy; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-12)
+    side = np.stack([-e[:, 1], e[:, 0]], axis=1); inward = side + side[fr]
+    for _ in range(4): inward = inward + 0.5 * (inward[to] + inward[fr])     # even out along the line
     inward /= np.maximum(np.linalg.norm(inward, axis=1, keepdims=True), 1e-12)
     top = PUFF + TUBE_H
+    # the rounded edge moves every point in by its radius. At a tight corner the points would cross each other and
+    # fold the outline: those that crossed are gathered into one point, which leaves a clean mitred corner
+    inner = xy + inward * ROUND; d0 = xy[to] - xy
+    for _ in range(600):
+        bad = np.nonzero(((inner[to] - inner) * d0).sum(axis=1) < -1e-16)[0]
+        if not len(bad): break
+        mid = (inner[bad] + inner[to[bad]]) / 2; inner[bad] = mid; inner[to[bad]] = mid
+    reach = inner - xy
+    print("outline points", n, "in", len(loops), "loops; folds left", len(bad))
     def lettering(rings):
         co, no = [], []
         for j in range(rings + 1):             # from the edge of the flat top, round the corner, to the wall
             a = math.radians(90 * j / rings)
-            co.append(np.c_[xy + inward * ROUND * (1 - math.sin(a)), np.full(n, top - ROUND * (1 - math.cos(a)))])
+            co.append(np.c_[xy + reach * (1 - math.sin(a)), np.full(n, top - ROUND * (1 - math.cos(a)))])
             no.append(np.c_[-inward * math.sin(a), np.full(n, math.cos(a))])
         co.append(np.c_[xy, np.full(n, PUFF - SUNK)]); no.append(np.c_[-inward, np.zeros(n)])   # the foot of the wall
         # the flat top is filled inside the outline as it stands after the rounding moved it inward: a fill made for the
         # outline before that tears into slits on wide letters
-        from mathutils.geometry import delaunay_2d_cdt
-        local = -np.ones(n, dtype=np.int64); local[rim] = np.arange(len(rim))
-        cv, _, cf, *_ = delaunay_2d_cdt([Vector(q) for q in co[0][rim, :2].tolist()], np.stack([local[rim], local[to]], axis=1).tolist(), [], 0, 1e-7)
+        cv, _, cf, *_ = delaunay_2d_cdt([Vector(q) for q in co[0][rim, :2].tolist()], np.stack([rim, to], axis=1).tolist(), [], 0, 1e-7)
         cv = np.array([tuple(v) for v in cv]); caps = []
         ax, ay = co[0][rim, 0], co[0][rim, 1]; bx, by = co[0][to, 0], co[0][to, 1]
         for f in cf:
