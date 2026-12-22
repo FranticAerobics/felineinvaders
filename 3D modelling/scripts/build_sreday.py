@@ -25,7 +25,7 @@ LOOKS = {
 
 # LLMday by the same rules. Its letters are wide solid shapes, so their height is given outright ("letter_h": the same
 # height the SREday lettering stands at) and they are chrome in the logo's own green ("ink")
-LOOKS["llmday-puffy"] = dict(puff=0.221, edge=0.27, dent=0.0, letter_h=0.0336, flat=True, look="velvet-chrome", ink=True)
+LOOKS["llmday-puffy"] = dict(puff=0.221, edge=0.27, dent=0.0, letter_h=0.0336, flat=True, look="velvet-chrome", ink=True, see_through=0.0)   # a solid pillow: firmer on the dark grey
 LOOKS["platformday-puffy"] = dict(LOOKS["llmday-puffy"])
 
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
@@ -250,7 +250,7 @@ def base_mat(nt, bsdf):
             bsdf.inputs["Roughness"].default_value = 0.85; bsdf.inputs["Specular IOR Level"].default_value = 0.2
             bsdf.inputs["Coat Weight"].default_value = 0.0
             bsdf.inputs["Sheen Weight"].default_value = 0.8; bsdf.inputs["Sheen Roughness"].default_value = 0.45
-            bsdf.inputs["Transmission Weight"].default_value = 0.2; bsdf.inputs["IOR"].default_value = 1.45
+            bsdf.inputs["Transmission Weight"].default_value = LOOK.get("see_through", 0.2); bsdf.inputs["IOR"].default_value = 1.45
         noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 900
         bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.04
         nt.links.new(noise.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
