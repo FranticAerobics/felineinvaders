@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """Step 6: how open every point is to the room around it (0 closed in, 1 free). Blender -b --factory-startup --python bake.py"""
 import glob, os, sys
 import numpy as np

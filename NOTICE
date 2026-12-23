@@ -1,13 +1,18 @@
 Feline Invaders
 Copyright 2026 Feline Invaders
 
-This product includes work made by Feline Invaders (https://felineinvaders.com).
+This product includes tools made by Feline Invaders (https://felineinvaders.com),
+with the help of an AI assistant.
 
-Names and logos
-The names and logos of Feline Invaders, SREday, LLMday and PLATFORMday are in
-this repository to show how the pieces were made. The licence covers the files.
-It does not give the right to use these names and logos as your own
+The cats and the logos
+The Apache License covers the tools, their instructions and the example pieces.
+The two cats, the Feline Invaders logo and the logos of SREday, LLMday and
+PLATFORMday are not under it, as drawings, as pictures or in 3D: see
+LICENSE-ART.md. Nor does it give the right to use these names as your own
 (section 6 of the licence).
+
+The scripts that run inside Blender may also be used under the GNU General
+Public License, version 3 or later. They say so at the top.
 
 Work of others in this repository
 docs/rubik.woff2 and docs/rubik-text.woff2 are the Rubik typeface, cut down to

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """The Statue of Liberty of the New York header: one figure out of three shapes, the hard parts built clean.
 
   Blender -b --factory-startup --python scripts/build_liberty.py -- figure parts finish

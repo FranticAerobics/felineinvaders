@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """Step 2: build the puffy 3D sticker from the traced outlines and render it.
 Run:  /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- [sreday | sreday-puffy | my-logo]
 Out:  models/<name>/<name>.blend, <name>.glb, render.png

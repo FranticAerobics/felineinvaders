@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """Lays triangles over points and lines (Blender's own constrained Delaunay), for page.py. Blender -b --factory-startup --python net_server.py -- <socket>"""
 import io, os, socket, struct, sys
 import numpy as np

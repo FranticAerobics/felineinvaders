@@ -1,22 +1,28 @@
 # Feline Invaders
 
-> An open source game and film studio. The tools that we create are free for everyone to use, forever. The art we create, the films and the games, remains our intellectual property.
+> An open source game and film studio. The tools that we create are free for everyone to use, forever. The art we create, the films, the games and their characters, remains our intellectual property.
 
 - Website: https://felineinvaders.com/
 - Repository: https://github.com/FranticAerobics/felineinvaders
 - Everything in it as one ZIP file: https://github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip
 - Licence of the tools: Apache License 2.0, https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE
+- The cats and the logos, which are not under it: https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE-ART.md
 
 ## What may be used
 
-Whatever is in the repository: tools and scripts, game logic, techniques, 3D models, pictures and other assets.
+The tools and scripts in the repository, their instructions, game logic, techniques, and the example pieces: the Statue of Liberty and the other city pieces.
 
 - For anything, in commercial work as well. Nobody has to ask, and nobody has to pay.
 - It may be changed, built on and passed on. Whoever passes it on keeps the licence and the NOTICE file with it, and says which files were changed.
 - Forever: the licence has no end date and cannot be taken back.
-- It covers the files, not the names and the logos in them (Feline Invaders, SREday, LLMday, PLATFORMday). Those stay with their owners.
 
-The art means the films and the games themselves. They are not in the repository and remain the intellectual property of Feline Invaders.
+## What stays with its owners
+
+- The two cats and the Feline Invaders logo, flat or in 3D. They are in the repository to show how they were made. Anybody may look at them, keep them in a copy of the repository, and try the tools on them. For anything else, ask first: https://github.com/FranticAerobics/felineinvaders/issues
+- The logos of SREday, LLMday and PLATFORMday and the stickers made from them, on the same terms.
+- The films and the games. They are not in the repository.
+
+Which files these are: `LICENSE-ART.md`.
 
 ## What is in the repository today
 

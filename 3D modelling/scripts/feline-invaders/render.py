@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """Step 4: light it and photograph it.  Blender -b --factory-startup --python render.py -- <out.png> [--turn nod,turn] [--size 1400] [--samples 64] [--bg r,g,b]"""
 import bpy, sys, math, json, glob, os, argparse
 import numpy as np

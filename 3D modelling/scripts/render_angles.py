@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """Render the built sticker from several angles.
 Run:  /Applications/Blender.app/Contents/MacOS/Blender -b models/<name>/<name>.blend --python scripts/render_angles.py
 Then: tools/venv/bin/python scripts/angles_pdf.py <name>
