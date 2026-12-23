@@ -12,15 +12,10 @@ An open source game and film studio. [felineinvaders.com](https://felineinvaders
 
 ## Manifesto
 
-The tools that we create are free for everyone to use, forever. The art we create, the films, the games and their characters, remains our intellectual property. [What is what](MANIFESTO.md).
+The tools that we create are free for everyone to use, forever. The art we create remains our intellectual property.
 
-How to set the tools up and use them, step by step, for people and their AI assistants: [llms.txt](docs/llms.txt).
+How to use the tools: [llms.txt](docs/llms.txt).
 
-## What you may use
+## Licence
 
-| What | You may | Licence |
-|---|---|---|
-| The tools, their instructions and the example pieces | use them, change them and build on them, in paid work too; keep the licence and the [notice](NOTICE) with them | [Apache 2.0](LICENSE) |
-| Our two cats and our logo | look at them and try the tools on them; for anything else, please ask | [ours](LICENSE-ART.md) |
-| The logos of SREday, LLMday and PLATFORMday | the same; they belong to their owners | [theirs](LICENSE-ART.md) |
-| The typeface on the page, Rubik | what its own open licence says | [OFL 1.1](docs/rubik-licence.txt) |
+[Apache 2.0](LICENSE) for the tools. The two cats and the logos are not part of it; they stay with their owners.

@@ -1,28 +1,15 @@
 # Feline Invaders
 
-> An open source game and film studio. The tools that we create are free for everyone to use, forever. The art we create, the films, the games and their characters, remains our intellectual property.
+> An open source game and film studio. The tools that we create are free for everyone to use, forever. The art we create remains our intellectual property.
 
 - Website: https://felineinvaders.com/
 - Repository: https://github.com/FranticAerobics/felineinvaders
 - Everything in it as one ZIP file: https://github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip
 - Licence of the tools: Apache License 2.0, https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE
-- The cats and the logos, which are not under it: https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE-ART.md
 
 ## What may be used
 
-The tools and scripts in the repository, their instructions, game logic, techniques, and the example pieces: the Statue of Liberty and the other city pieces.
-
-- For anything, in commercial work as well. Nobody has to ask, and nobody has to pay.
-- It may be changed, built on and passed on. Whoever passes it on keeps the licence and the NOTICE file with it, and says which files were changed.
-- Forever: the licence has no end date and cannot be taken back.
-
-## What stays with its owners
-
-- The two cats and the Feline Invaders logo, flat or in 3D. They are in the repository to show how they were made. Anybody may look at them, keep them in a copy of the repository, and try the tools on them. For anything else, ask first: https://github.com/FranticAerobics/felineinvaders/issues
-- The logos of SREday, LLMday and PLATFORMday and the stickers made from them, on the same terms.
-- The films and the games. They are not in the repository.
-
-Which files these are: `LICENSE-ART.md`.
+Everything in the repository except the two cats and the logos, which stay with their owners. For anything, in commercial work as well, without asking and without paying. Whoever passes it on keeps the licence and the NOTICE file with it, and says which files were changed.
 
 ## What is in the repository today
 
