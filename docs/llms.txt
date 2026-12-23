@@ -14,9 +14,9 @@ The site is one page: the logo as a live 3D object, one line about the studio, t
 
 We make games and films, and we show how.
 
-- The recipe is open. Tools, techniques, assets, game logic: it is all in the repository, under the Apache License 2.0. It may be used, changed and sold, also inside a closed product, as long as the licence and the notices stay with it.
-- The ready meal is not. The finished games and films are sold. How they are made can be seen, and the parts can be played with, but the whole thing is not a free download. The names and logos stay with their owners.
-- Why: games and films move forward when people show their work. The studio wants to help with that, and to live from what it makes.
+- The tools are yours. Tools, techniques, assets, game logic: open to everyone, in the repository, under the Apache License 2.0. It may be used and changed, in commercial work as well, as long as the licence and the notices stay with it.
+- The games are ours. Feline Invaders keeps the rights to all its games and films. How they are made can be seen, and the parts can be played with. The names and logos stay with their owners.
+- Why: games and films move forward when people show their work. The studio wants to help with that.
 
 ## What is in the repository
 

@@ -1,10 +1,10 @@
 # We make games and films, and we show how.
 
-**The recipe is open.** Tools, techniques, assets, game logic: it is all in this repository, under the [Apache 2.0 licence](LICENSE). Take it apart, learn from it, build your own thing with it. You can sell that too.
+**The tools are yours.** Tools, techniques, assets, game logic: open to everyone, in this repository, under the [Apache 2.0 licence](LICENSE). Take it apart, learn from it, build your own thing with it.
 
-**The ready meal is not.** The finished games and films are ours to sell. You can see how they are made and play with the parts, but the whole thing is not a free download.
+**The games are ours.** We keep the rights to all our games and films. You can see how they are made, and play with the parts.
 
-**Why.** Games and films move forward when people show their work. We want to help with that, and we want to live from what we make. One pays for the other.
+**Why.** Games and films move forward when people show their work. We want to help with that.
 
 | Open | Ours |
 |---|---|

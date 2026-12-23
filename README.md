@@ -10,10 +10,10 @@ An open source game and film studio. [felineinvaders.com](https://felineinvaders
 | [`Art director`](Art%20director/README.md) | Looks at every new picture twice: as a flat idea, and as the finished piece. Around 80 out of 100 goes out. |
 | [`docs`](docs) | The page at felineinvaders.com. The logo on it is live: 39,000 points in 235 KB, drawn with plain WebGL. |
 
-## The recipe is open, the ready meal is not
+## The tools are yours, the games are ours
 
-We make games and films, and we show how. The parts are here to take, the finished games and films are ours to sell: [the manifesto](MANIFESTO.md).
+We make games and films, and we show how. What we build along the way is here for everyone to use; the rights to our games and films stay with us: [the manifesto](MANIFESTO.md).
 
 ## Licence
 
-[Apache 2.0](LICENSE). Use it, change it, sell what you build with it; keep the licence and the [notice](NOTICE) with it. It covers the files, not the names and the logos. The typeface on the page, Rubik, has its own open licence.
+[Apache 2.0](LICENSE). Use it, change it, build on it; keep the licence and the [notice](NOTICE) with it. It covers the files, not the names and the logos. The typeface on the page, Rubik, has its own open licence.
