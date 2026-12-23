@@ -18,15 +18,16 @@ def oct_(n):
     n = n / np.abs(n).sum(1, keepdims=True); f = n[:, 2] < 0; x, y = n[:, 0].copy(), n[:, 1].copy(); sx, sy = np.where(x >= 0, 1, -1), np.where(y >= 0, 1, -1); x[f], y[f] = ((1 - np.abs(n[:, 1])) * sx)[f], ((1 - np.abs(n[:, 0])) * sy)[f]; return np.round(np.c_[x, y] * 127).astype(int)
 
 
-def eye(p, n):
-    """an eye that shuts: its middle, how it slants, and how steep the face is across it, so that the closed eye still lies on the face"""
-    q = p[n[:, 2] > .3]; x, y = q[:, 0] - CX, CY - q[:, 1]; m = np.array([(x.min() + x.max()) / 2, (y.min() + y.max()) / 2]); d = np.c_[x, y] - m; w, v = np.linalg.eigh(d.T @ d); t = np.arctan2(*v[::-1, 1]); t = (t + np.pi / 2) % np.pi - np.pi / 2; k = np.linalg.lstsq(np.c_[np.ones(len(x)), d], q[:, 2], rcond=None)[0]; return [round(float(a), 3) for a in (*m, t, k[2] * np.cos(t) - k[1] * np.sin(t))]
+def eye(q, n):
+    """an eye that shuts: onto the line between its two corners, which stay where they are. The middle of that line, how it slants, and how steep the face is across it, so that the closed eye still lies on the face"""
+    q = q[n[:, 2] > .3]; i, j = np.unravel_index(np.hypot(*(q[:, None, :2] - q[None, :, :2]).transpose(2, 0, 1)).argmax(), (len(q), len(q))); a, b = sorted((q[i, :2], q[j, :2]), key=lambda c: c[0]); m, t = (a + b) / 2, np.arctan2(*(b - a)[::-1])
+    k = np.linalg.lstsq(np.c_[np.ones(len(q)), q[:, :2] - m], q[:, 2], rcond=None)[0]; return [round(float(v), 3) for v in (*m, t, k[2] * np.cos(t) - k[1] * np.sin(t))]
 
 
 def main(out):
     AO = np.load("ao.npz"); eyes = {}; parts, S = [], {k: [] for k in ("edge", "tri", "x", "y", "z", "u", "v", "ao", "bend")}; tot = 0
     for n in ORDER:
-        d = np.load(f"page/{n}.npz"); p, nn, f = d["p"].astype(float), d["n"].astype(float), d["f"]; ao = np.clip(AO[n], 0, 1); b = bend(n, p); eyes.update({n: eye(p, nn)} if n.endswith(("eye_l", "eye_r")) else {}); w = (CAM - p[:, 2]) / CAM; q = np.round(np.c_[(p[:, 0] - CX) * w, -(p[:, 1] - CY) * w, p[:, 2]] * Q).astype(int); o = oct_(nn * [1, -1, 1]); a = np.round(ao * 63).astype(int)
+        d = np.load(f"page/{n}.npz"); p, nn, f = d["p"].astype(float), d["n"].astype(float), d["f"]; ao = np.clip(AO[n], 0, 1); b = bend(n, p); w = (CAM - p[:, 2]) / CAM; q = np.round(np.c_[(p[:, 0] - CX) * w, -(p[:, 1] - CY) * w, p[:, 2]] * Q).astype(int); eyes.update({n: eye(q / Q, nn)} if n.endswith(("eye_l", "eye_r")) else {}); o = oct_(nn * [1, -1, 1]); a = np.round(ao * 63).astype(int)
         f = f[:, ::-1]; key = np.c_[q, o, a, b]; key, inv = np.unique(key, axis=0, return_inverse=True); f = inv.ravel()[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; i = np.ascontiguousarray(f.ravel(), np.uint32); o2 = np.zeros_like(i); M.optimize_vertex_cache(o2, i, len(i), len(key)); f = o2.reshape(-1, 3).astype(int)
         # the triangles, one after the other: which edge of the last ones it hangs on, and which point it adds
         new = -np.ones(len(key), int); cnt = 0; fifo = []; order = []; ref = []

@@ -145,7 +145,7 @@ export async function Logo(canvas, url) {
       let m = G[p.side], glow = p.look.glow || 0, wave = 0; const l = p.look, cat = s[p.side], eye = data.eyes[p.name], foot = FEEL[p.side];
       if (p.side == "letter") { const v = s.letters[LETTERS.indexOf(p.name)]; m = place(0, v * 12, v * 32, 0, -v * .17, 1, 1, 0, p.name[0] == "t" ? -284 : -426, 150) }
       if (eye && cat.lids) {                                                               // an eye shuts to a thin line, and that line lies on the face
-        const [x, y, t, steep] = eye, k = 1 - .9 * cat.lids; m = times(m, times(place(0, 0, 0, t, 0, 1, 1, x, y), times([1, 0, 0, 0, 0, k, steep * (k - 1), 0, 0, 0, 1, 0, 0, y * (1 - k), 5 * cat.lids - steep * (k - 1) * y, 1], place(0, 0, 0, -t, 0, 1, 1, x, y))));
+        const [x, y, t, steep] = eye, k = 1 - .9 * cat.lids; m = times(m, times(place(0, 0, 0, t, 0, 1, 1, x, y), times([1, 0, 0, 0, 0, k, steep * (k - 1), 0, 0, 0, 1, 0, 0, y * (1 - k), 2 * cat.lids - steep * (k - 1) * y, 1], place(0, 0, 0, -t, 0, 1, 1, x, y))));
       }
       if (p.name.startsWith("lamp_")) glow += s.lamps["lcr".indexOf(p.name[5])];
       if (p.name == "beam") wave = s.beam;
