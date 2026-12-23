@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 GITHUB = HERE.parent.parent                                   # the folder all our repos sit in
 BRAIN = GITHUB / "galaxybrain" / "groundwork" / "art-director"    # verdicts are private: they live in the brain, not in this public repo
 DESK = Path(os.environ.get("DIRECTOR_DESK") or (BRAIN if (GITHUB / "galaxybrain" / "groundwork").is_dir() else HERE / "desk"))
+WAITING = Path.home() / ".galaxybrain" / "art" / "waiting.json"
 SHEETS = HERE / "desk" / "sheets"                             # the pictures the director was shown; not in git
 STAGE = (28, 30, 36)                                          # the dark stage of our headers
 GO, ROUND = 80, 60
@@ -469,24 +470,25 @@ def sweep(a):
         else:
             print(f"   looked twice, fine: {x['what']} ({folder}/{path})", flush=True)
     f = DESK / "seen.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    DESK.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps({**old, **now}, indent=1), encoding="utf-8"); share([f], f"Art director: looked at {len(got)} graphics on the sites, {n} flagged")
+    DESK.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps({**old, **now}, indent=1), encoding="utf-8"); share([f], f"Art director: looked at {len(got)} graphics on the sites, {n} flagged"); left(0)
     print(f"\n{len(got)} pictures and {len(films)} videos looked at, {len(again)} of them twice, {n} flagged.")
     if heavy:
         print("Heavy, for Claude and not for the owner (check if a page really loads it, then make it smaller):\n   " + "\n   ".join(heavy))
 
 
 def count(a):
-    """For the session start: how much waits. Plain code, no AI, at most once a day; the answer is read at the next start."""
-    f = Path.home() / ".galaxybrain" / "art" / "waiting.json"
-    if a.daily and f.exists() and time.time() - f.stat().st_mtime < 20 * 3600:
+    """For the session start: how many graphics nobody has looked at. Plain code, no AI, at most once a day. (The flags themselves the session start reads from the log.)"""
+    if a.daily and WAITING.exists() and time.time() - WAITING.stat().st_mtime < 20 * 3600:
         return
-    f.parent.mkdir(parents=True, exist_ok=True); f.touch()
-    n, es, lines = len(unseen(fetch=True)[0]), open_flags(), []
-    if n:
-        lines.append(f"{n} graphic{'' if n == 1 else 's'} on our sites the art director has not looked at yet. At a quiet moment run `python3 \"{HERE / 'desk.py'}\" sweep` in the background, look at the real page behind each flag, and tell the owner only what is left.")
-    if es:
-        lines.append(f"The art director flags {len(es)} picture{'' if len(es) == 1 else 's'}, the owner has not said a word on {'it' if len(es) == 1 else 'them'} yet: " + "; ".join(f"#{e['n']} {e['piece']}" for e in es[:5]) + ". Mention it once; details: `desk.py flags`, his answer: `desk.py word <number> ok|redo \"why\"`.")
-    f.write_text(json.dumps({"waiting": lines}, ensure_ascii=False), encoding="utf-8")
+    left(None); git(HERE.parent, "pull", "-q", "--ff-only"); left(len(unseen(fetch=True)[0]))      # the rules it goes by are the newest on every machine
+
+
+def left(n):
+    WAITING.parent.mkdir(parents=True, exist_ok=True)
+    if n is None:
+        return WAITING.touch()
+    WAITING.write_text(json.dumps({"waiting": [f"{n} graphic{'' if n == 1 else 's'} on our sites the art director has not looked at yet. At a quiet moment run `python3 \"{HERE / 'desk.py'}\" sweep` in the background, "
+                                               "look at the real page behind each flag, and tell the owner only what is left."] if n else []}, ensure_ascii=False), encoding="utf-8")
 
 
 def open_flags():
