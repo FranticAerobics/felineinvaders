@@ -17,10 +17,6 @@
       "name": "platformday.com",
       "only": "."
     },
-    "2026.promptengineering.rocks": {
-      "name": "promptengineering.rocks",
-      "only": "."
-    },
     "conf42": {
       "name": "conf42.com",
       "only": "^docs/assets/"
