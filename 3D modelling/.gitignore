@@ -5,3 +5,5 @@ __pycache__/
 *.glb
 *.npy
 *.blend
+# rough shapes from pictures, made again by picture_to_shape.py
+raw/

@@ -22,6 +22,9 @@ Open `models/sreday/sreday.blend` in Blender to look around and tweak by hand.
 | `reference/sreday-logo-3d-target*` | The look to reach: puffy pillow, round white tubes. |
 | `scripts/trace_logo.py` | Traces the sticker outline and the white lines, and reads the gradient colours off the logo. |
 | `scripts/build_sreday.py` | Builds the solid model, lights it, renders it. The numbers at the top set thickness and line height. |
+| `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
+| `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
+| `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
 | `tools/` | Everything `fetch-tools.sh` downloads. Not committed. |
 
@@ -40,6 +43,7 @@ All free, no account needed.
 | Poly Haven add-on (`tools/addons`) | asset browser | GPL |
 | 4 Poly Haven studio HDRIs, 2K | lighting | CC0 |
 | 3 ambientCG materials (2 plastic, 1 rubber), 2K | surfaces | CC0 |
+| TripoSG (`./fetch-tools.sh shapes`, 8 GB, only where it is needed) | a picture becomes a 3D shape | MIT |
 | Python: Pillow, NumPy, OpenCV, scikit-image, Shapely, svgpathtools, trimesh, fontTools | tracing and mesh work | BSD / MIT / Apache |
 
 Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 MB, no job for it yet).
@@ -55,6 +59,22 @@ Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 
 | `sreday-from-picture` | the 3D target picture: its lettering, tube width and colours (kept for reference) | scalloped: the lettering plus an even margin |
 
 Angles and PDF for either: `Blender -b models/<name>/<name>.blend --python scripts/render_angles.py`, then `tools/venv/bin/python scripts/angles_pdf.py <name>`. The angle pictures have a clear background with a soft shadow; the PDF and the contact sheet lay them on white.
+
+## A piece for an event header
+
+The Statue of Liberty is the example. First the art director (`../Art director/README.md`): ideas, one blueprint. Then:
+
+```
+./fetch-tools.sh shapes                                                        # once
+P="../Art director/blueprints/statue-of-liberty.jpg"; R=models/statue-of-liberty/raw
+tools/triposg/venv/bin/python scripts/picture_to_shape.py "$P" $R/whole.obj --seed 1
+tools/triposg/venv/bin/python scripts/picture_to_shape.py "$P" $R/head.obj --seed 2 --fine 8 --box 590,100,800,330     # a face needs its own run
+tools/triposg/venv/bin/python scripts/picture_to_shape.py "$P" $R/hand.obj --seed 2 --fine 8 --box 545,30,640,215
+Blender -b --factory-startup --python scripts/build_liberty.py -- figure parts finish
+tools/venv/bin/python scripts/city_file.py put <site>/home/assets/stage/city/nyc/nyc.bin models/statue-of-liberty/liberty.npz new.bin
+```
+
+A piece has 10,000 points at most and stands in the same light as the others; at the size it has on a page 7,000 faces look the same as 50,000. The page also needs a still of it (480 x 480 `.webp`, clear background), taken with the site's own `stage3d.js` in each brand's light, because phones only ever see that.
 
 ## Turnable viewer
 

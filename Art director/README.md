@@ -1,0 +1,39 @@
+# The art director
+
+Looks at everything we make to be looked at (3D pieces, illustrations, banners, cards, icons, videos) and says whether it can go. Twice: as a flat idea before anybody opens Blender, and as the finished thing next to what was asked for.
+
+It is not a perfectionist. Around 80 out of 100 goes out. Around 50, where it starts to look like a parody, does not.
+
+## The way a new piece goes
+
+1. **Brief.** One short file in `briefs/`: where it goes, what it is for, what was asked, what must be right. Copy an old one.
+2. **Ideas.** Four or so flat pictures from an image generator, from words only. Cheap, a minute each.
+3. **Pick.** `python3 desk.py pick a.jpg b.jpg c.jpg d.jpg --brief briefs/x.md` names the best one, what to keep and what to do better. None good enough: change the words, not the bar. The picked one goes to `blueprints/`.
+4. **Build.** From the blueprint, by whoever builds: a Claude, a local model, a person.
+5. **Look.** `python3 desk.py look front.png left.png right.png --brief briefs/x.md --model piece.npz` compares the result with the brief and the blueprint. *Let it go*, *one round* (at most three fixes, each naming the part, what it is, what to make it), or *stop* (back to the blueprint). There is one round, never two; after that the owner decides.
+
+Without a brief: `python3 desk.py look picture.png --name "Taxi" --asked "what was asked for"`. A video goes in the same way.
+
+## What it asks
+
+1. **Is it that thing?** Somebody who was not told what it is has to name it. A landmark or a face that comes out wrong is a stop.
+2. **Does it make sense?** The right parts, the right number, in the right place. Five wheels, or a hand without an arm, are not style.
+3. Everything else is **poetic licence.** Nobody counts the windows of a cable car.
+4. **Could an ordinary visitor say "an AI made this" and point at why?** Then it does not go out. A professional may be able to tell.
+5. **What is it for?** `for:` in the brief, or `--for`: on a web **page** simple and light is right, and more realism is never a reason for a round. A **film** that is rendered once, **print**, or a **game** is pushed further. On a page a live 3D piece has 10,000 points at most, a picture 1 MB, a video 8 MB.
+
+The full text it goes by is `DIRECTOR.md`. Change that, then run the test.
+
+## What nobody showed it
+
+`python3 desk.py sweep` finds every graphic that came onto our sites since the last time (`sites.json` says where) and writes down only what is really off. Before the owner hears of a flag, look at the real page; `drop <number> "why"` takes a wrong one away.
+
+| Command | |
+|---|---|
+| `flags` | what is flagged and waits for a word |
+| `word <number> ok` or `redo`, `"why"` | the owner's word. It wins, and the director goes by it from then on |
+| `test` | the owner's old calls, good pieces broken on purpose, and one-line pictures. It has to get them all right |
+
+## How it works
+
+Three fresh Claudes on the normal subscription, nothing extra to pay, each looks twice: once without being told anything, once with the brief, the blueprint, the family and the owner's earlier calls. The middle score counts. They never know who made the piece. Needs Claude Code, and the Python kit of `../3D modelling` (`fetch-tools.sh`). Verdicts are kept in a private place, not here.

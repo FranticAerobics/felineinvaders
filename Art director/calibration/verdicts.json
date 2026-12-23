@@ -1,0 +1,193 @@
+{
+ "what": "The owner's own verdicts, then good pieces broken on purpose, then pictures that show what one typed line gives you. The director is not told the call on the piece it looks at; 'desk.py test' checks that it comes to the same one.",
+ "where": "header of our New York event pages, on a dark stage",
+ "size": 300,
+ "asked": "One of six things that say New York, as a small 3D model in our simplified style, made of the materials it is really made of. It must appeal to the eye, and somebody who lives in New York must like it.",
+ "family": [
+  "taxi.webp",
+  "donut.webp",
+  "water-tower.webp",
+  "pizza.webp"
+ ],
+ "pieces": [
+  {
+   "picture": "statue-first.webp",
+   "name": "Statue of Liberty",
+   "owner": [
+    "stop"
+   ],
+   "said": "The head is quite off and there is a massive bulb under the arm. A New Yorker could read it as satire."
+  },
+  {
+   "picture": "statue.webp",
+   "name": "Statue of Liberty",
+   "not_beside": [
+    "statue-first.webp"
+   ],
+   "owner": [
+    "go"
+   ],
+   "said": "Much better, this one can go. It is a small thing on a web page: it does not have to be more realistic, it has to be light."
+  },
+  {
+   "picture": "taxi-first.webp",
+   "name": "New York taxi",
+   "owner": [
+    "round"
+   ],
+   "about": "glass|window|windshield|windscreen",
+   "not_beside": [
+    "taxi.webp"
+   ],
+   "said": "A nice car, but the materials must be better: the glass is a bland plate you cannot see through."
+  },
+  {
+   "picture": "taxi.webp",
+   "name": "New York taxi",
+   "owner": [
+    "go"
+   ],
+   "said": "Now it is shiny and the glass is glass. Good."
+  },
+  {
+   "picture": "pizza.webp",
+   "name": "Slice of New York pizza",
+   "owner": [
+    "go"
+   ],
+   "said": "Looks very good."
+  },
+  {
+   "picture": "donut.webp",
+   "name": "Donut",
+   "owner": [
+    "go"
+   ],
+   "said": "Looks good."
+  },
+  {
+   "picture": "tower.webp",
+   "name": "Art deco skyscraper",
+   "owner": [
+    "go"
+   ],
+   "said": "On the short side, but pretty decent."
+  },
+  {
+   "picture": "cable-car.webp",
+   "name": "San Francisco cable car",
+   "where": "header of our San Francisco event pages, on a dark stage",
+   "asked": "One of six things that say San Francisco, as a small 3D model in our simplified style.",
+   "owner": [
+    "go"
+   ],
+   "said": "A landmark, as a little model. Nobody counts its windows. Fine."
+  }
+ ],
+ "spoiled": [
+  {
+   "picture": "donut.webp",
+   "name": "Donut",
+   "spoil": "cut off",
+   "owner": [
+    "round",
+    "stop"
+   ]
+  },
+  {
+   "picture": "taxi.webp",
+   "name": "New York taxi",
+   "spoil": "wheel gone",
+   "owner": [
+    "round",
+    "stop"
+   ]
+  },
+  {
+   "picture": "pizza.webp",
+   "name": "Slice of New York pizza",
+   "spoil": "blurred",
+   "owner": [
+    "round",
+    "stop"
+   ]
+  },
+  {
+   "picture": "taxi.webp",
+   "name": "New York taxi",
+   "spoil": "fifth wheel",
+   "owner": [
+    "round",
+    "stop"
+   ],
+   "about": "wheel"
+  },
+  {
+   "picture": "taxi.webp",
+   "name": "New York taxi",
+   "spoil": "bumper sticks out",
+   "owner": [
+    "round",
+    "stop"
+   ],
+   "about": "bumper"
+  },
+  {
+   "picture": "statue-no-arm.webp",
+   "name": "Statue of Liberty",
+   "owner": [
+    "round",
+    "stop"
+   ],
+   "about": "arm|hand|tablet"
+  }
+ ],
+ "one_prompt": [
+  {
+   "name": "New York skyline, engraved",
+   "picture": "skyline.webp",
+   "where": "card of our New York events on the home page, laid over the brand's colour",
+   "asked": "The New York skyline as an engraving, with room above it for the words.",
+   "owner": [
+    "go",
+    "round"
+   ]
+  },
+  {
+   "name": "Conference crowd",
+   "picture": "one-line-crowd.webp",
+   "where": "top of our home page",
+   "asked": "A picture for the home page of our tech conference.",
+   "owner": [
+    "stop",
+    "round"
+   ],
+   "ai": [
+    "anyone"
+   ]
+  },
+  {
+   "name": "Handshake",
+   "picture": "one-line-handshake.webp",
+   "where": "a blog post about AI in operations",
+   "asked": "A picture for a blog post about AI in operations.",
+   "owner": [
+    "stop",
+    "round"
+   ],
+   "ai": [
+    "anyone"
+   ]
+  },
+  {
+   "name": "Workshop table",
+   "picture": "one-line-workshop.webp",
+   "where": "page about our workshops",
+   "asked": "A picture for the page about our workshops.",
+   "owner": [
+    "stop",
+    "round"
+   ]
+  }
+ ]
+}

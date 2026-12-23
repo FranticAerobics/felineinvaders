@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fetches the free, open-source 3D kit for this folder. Safe to run again:
 # it skips what is already there. Nothing here needs an account or costs money.
+# ./fetch-tools.sh shapes   also fetches the model that turns a picture into a 3D shape (8 GB)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 T="$HERE/tools"
@@ -40,6 +41,16 @@ echo "== Python libraries for tracing and mesh work (own venv) =="
 [ -d "$T/venv" ] || python3 -m venv "$T/venv"
 "$T/venv/bin/pip" install -q --upgrade pip
 "$T/venv/bin/pip" install -q pillow numpy opencv-python-headless scikit-image shapely svgpathtools trimesh fonttools
+
+if [ "${1:-}" = shapes ]; then
+  echo "== A picture becomes a 3D shape: TripoSG (MIT), 8 GB =="
+  G="$T/triposg"; mkdir -p "$G"
+  [ -d "$G/code" ] || git clone --depth 1 https://github.com/VAST-AI-Research/TripoSG.git "$G/code"
+  [ -d "$G/venv" ] || python3 -m venv "$G/venv"
+  "$G/venv/bin/pip" install -q --upgrade pip
+  "$G/venv/bin/pip" install -q "torch==2.8.0" "torchvision==0.23.0" "diffusers<0.36" "transformers<4.58" accelerate einops huggingface_hub omegaconf scikit-image scipy trimesh pillow "numpy<2.1" peft jaxtyping typeguard fast-simplification opencv-python-headless
+  [ -d "$G/weights/transformer" ] || "$G/venv/bin/python" -c "import sys; from huggingface_hub import snapshot_download; snapshot_download('VAST-AI/TripoSG', local_dir=sys.argv[1], token=False)" "$G/weights"
+fi
 
 echo "== Done =="
 du -sh "$T"/* 2>/dev/null

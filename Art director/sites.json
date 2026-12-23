@@ -1,0 +1,45 @@
+{
+  "what": "Where 'desk.py sweep' looks for graphics nobody has seen. Photos of people are left out (they have their own check), and so are the game's own art and working files. 'once': the same piece in another light on the sister sites is looked at once. 'light': on these pages the ground is white, so the director sees the picture on white; everywhere else on our dark stage.",
+  "pictures": "\\.(png|jpe?g|webp|gif|avif|svg|mp4|webm|mov)$",
+  "skip": "(^|/)(speakers|ambassadors|ambassador-balls|headshots|headshot-backgrounds|panoramas|people|team|fontawesome|flags|favicons?|node_modules|drafts|originals|candidates|flamegraphs)(/|$)|favicon|apple-touch",
+  "once": "assets/stage/.*",
+  "light": "(^|/)sponsors/|^docs/website/assets/(?!media/)",
+  "repos": {
+    "website": {
+      "name": "sreday.com",
+      "only": "."
+    },
+    "llmday": {
+      "name": "llmday.com",
+      "only": "."
+    },
+    "platformday": {
+      "name": "platformday.com",
+      "only": "."
+    },
+    "2026.promptengineering.rocks": {
+      "name": "promptengineering.rocks",
+      "only": "."
+    },
+    "conf42": {
+      "name": "conf42.com",
+      "only": "^docs/assets/"
+    },
+    "static": {
+      "name": "conf42.com files",
+      "only": "."
+    },
+    "cfp.ninja": {
+      "name": "cfp.ninja",
+      "only": "^static/img/(?!game/)"
+    },
+    "certified.fyi": {
+      "name": "certified.fyi",
+      "only": "^static/"
+    },
+    "reliaburger": {
+      "name": "reliaburger.com",
+      "only": "^docs/website/"
+    }
+  }
+}

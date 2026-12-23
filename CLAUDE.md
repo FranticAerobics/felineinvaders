@@ -1,0 +1,9 @@
+# Feline Invaders
+
+Where our 3D pieces and pictures are made, and the art director who looks at them.
+
+- **This repository is public.** No names of people from our mail or meetings, no contact details, no keys, no internal business notes, no quotes from chats.
+- **Nothing new goes to Blender, and nothing new goes on a page, before the art director has seen it.** Flat ideas first, then the blueprint, then the build, then one look at the result: `Art director/README.md`.
+- **Where it goes decides how far to push.** On a web page: simple, recognisable, light (a live 3D piece at most 10,000 points). Realism is for films, print and games.
+- One round of fixes, no endless loop. What the owner says beats the score: write it down with `desk.py word`.
+- `3D modelling/README.md` has the tools and how each piece was built. `./fetch-tools.sh` sets a machine up. Big files (`tools/`, `.blend`, `.glb`, `raw/`) stay out of git.
