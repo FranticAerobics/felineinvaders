@@ -2,10 +2,21 @@
 
 > An open source game and film studio.
 
-The site is one page: the logo as a live 3D object, one line about the studio, and a link to the source code.
+The site is one page: the logo as a live 3D object, one line about the studio, the manifesto, and links to the source code.
 
 - Website: https://felineinvaders.com/
 - Source code: https://github.com/FranticAerobics/felineinvaders
+- Everything as a ZIP file: https://github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip
+- Manifesto: https://felineinvaders.com/#manifesto
+- Licence: Apache License 2.0, https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE
+
+## The manifesto
+
+We make games and films, and we show how.
+
+- The recipe is open. Tools, techniques, assets, game logic: it is all in the repository, under the Apache License 2.0. It may be used, changed and sold, also inside a closed product, as long as the licence and the notices stay with it.
+- The ready meal is not. The finished games and films are sold. How they are made can be seen, and the parts can be played with, but the whole thing is not a free download. The names and logos stay with their owners.
+- Why: games and films move forward when people show their work. The studio wants to help with that, and to live from what it makes.
 
 ## What is in the repository
 

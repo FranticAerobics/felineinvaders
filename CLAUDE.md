@@ -3,6 +3,7 @@
 Where our 3D pieces and pictures are made, and the art director who looks at them.
 
 - **This repository is public.** No names of people from our mail or meetings, no contact details, no keys, no internal business notes, no quotes from chats.
+- **Everything in here is open, under Apache 2.0** (`MANIFESTO.md`). So only what we are glad to give away goes in: tools, techniques, assets, game logic. A finished game or film stays out. Other people's work goes in only if its licence allows it, and then it gets a line in `NOTICE`.
 - **Nothing new goes to Blender, and nothing new goes on a page, before the art director has seen it.** Flat ideas first, then the blueprint, then the build, then one look at the result: `Art director/README.md`.
 - **Where it goes decides how far to push.** On a web page: simple, recognisable, light (a live 3D piece at most 10,000 points). Realism is for films, print and games.
 - One round of fixes, no endless loop. What the owner says beats the score: write it down with `desk.py word`.

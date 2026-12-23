@@ -63,6 +63,12 @@ rest=O.difference(unary_union([L[k] for k in ("back_letters","back_lime","back_c
 for q in (rest.geoms if hasattr(rest,"geoms") else [rest]):
     k=min(("back_letters","back_lime","back_cyan","back_ufo"),key=lambda k:(-q.buffer(.3).intersection(L[k]).area,L[k].distance(q))); L[k]=unary_union([L[k],q.buffer(.05)])
 for k in ("back_letters","back_lime","back_cyan","back_ufo"): L[k]=full(solid(L[k].buffer(1.2,quad_segs=24).buffer(-2.4,quad_segs=24).buffer(1.2,quad_segs=24))); 
+# where the file stops and the hidden part goes on there is no step: over a short way the one edge becomes the other. up: the edge is a height over x, or else a side over y; s: which end of the shape it is
+from scipy.interpolate import CubicHermiteSpline
+def meet(g,up,s,a,b):
+    at=lambda t: g.intersection(LineString([(t,0),(t,2000)] if up else [(0,t),(2000,t)])).bounds[up+(2 if s>0 else 0)]
+    t=np.linspace(a,b,40); c=CubicHermiteSpline([a,b],[at(a),at(b)],[(at(a)-at(a-6))/6,(at(b+6)-at(b))/6])(t); e=np.c_[t,c] if up else np.c_[c,t]; o=np.array([0,s*24.] if up else [s*24.,0]); return solid(g.union(Polygon(np.r_[e,(e-o)[::-1]])).difference(Polygon(np.r_[e,(e+o)[::-1]])))
+L["back_lime"]=meet(L["back_lime"],0,1,611,700); L["back_cyan"]=meet(L["back_cyan"],0,-1,611,700); L["back_letters"]=meet(L["back_letters"],1,-1,511,532)
 # the disc never peeps out under the letters
 L["disc"]=solid(L["disc"].intersection(unary_union([box(0,0,2000,700),L["back_letters"].buffer(-14)])).buffer(-10,quad_segs=48).buffer(10,quad_segs=48))
 U=unary_union([L[k] for k in ("back_letters","back_bow","back_lime","back_cyan","back_ufo")]+[L["disc"]])

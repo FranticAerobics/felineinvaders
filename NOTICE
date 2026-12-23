@@ -1,0 +1,19 @@
+Feline Invaders
+Copyright 2026 Feline Invaders
+
+This product includes work made by Feline Invaders (https://felineinvaders.com).
+
+Names and logos
+The names and logos of Feline Invaders, SREday, LLMday and PLATFORMday are in
+this repository to show how the pieces were made. The licence covers the files.
+It does not give the right to use these names and logos as your own
+(section 6 of the licence).
+
+Work of others in this repository
+docs/rubik.woff2 and docs/rubik-text.woff2 are the Rubik typeface, cut down to
+the letters the page needs. Copyright 2015 The Rubik Project Authors
+(https://github.com/googlefonts/rubik), SIL Open Font License 1.1, see
+docs/rubik-licence.txt.
+
+The programs that "3D modelling/fetch-tools.sh" downloads are not part of this
+repository. Each has its own licence, listed in "3D modelling/README.md".

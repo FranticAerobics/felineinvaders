@@ -75,9 +75,10 @@ async function start() {
     }
     const [x, y] = L.draw(S); beam.style.transform = `translate(${((x - home[0]) * unit).toFixed(2)}px,${((home[1] - y) * unit).toFixed(2)}px) skewX(${(-turn.x * 7).toFixed(2)}deg)`;
   }
+  let seen = true; new IntersectionObserver(e => seen = e.at(-1).isIntersecting).observe(box);
   function frame(now) {
     if (L.gl.isContextLost()) { box.classList.remove("alive"); return }
-    requestAnimationFrame(frame); const dt = (now - last) / 1000; if (dt < .0125) return;    // 60 pictures a second are enough
+    requestAnimationFrame(frame); const dt = (now - last) / 1000; if (dt < .0125 || !seen) return;      // 60 pictures a second are enough, and none while the reader is further down
     if (time - woke > 40 && (skip = !skip)) return;                                       // nobody is looking any more: half of them
     last = now; pace(dt); pose(min(dt, .05));
   }

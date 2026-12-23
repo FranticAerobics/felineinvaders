@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Feline Invaders</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Feline Invaders is an open source game and film studio. The code is on GitHub.">
+<meta name="description" content="Feline Invaders is an open source game and film studio. The tools, the assets and the techniques are open, under the Apache 2.0 licence.">
 <meta name="theme-color" content="#ff1a6b">
 <link rel="canonical" href="https://felineinvaders.com/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,10 +25,11 @@
 {"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://felineinvaders.com/#studio","name":"Feline Invaders","url":"https://felineinvaders.com/","logo":"https://felineinvaders.com/logo-1160.webp","description":"An open source game and film studio.","sameAs":["https://github.com/FranticAerobics/felineinvaders"]},
 {"@type":"WebSite","@id":"https://felineinvaders.com/#site","name":"Feline Invaders","url":"https://felineinvaders.com/","publisher":{"@id":"https://felineinvaders.com/#studio"}},
-{"@type":"SoftwareSourceCode","name":"felineinvaders","codeRepository":"https://github.com/FranticAerobics/felineinvaders","author":{"@id":"https://felineinvaders.com/#studio"}}]}
+{"@type":"SoftwareSourceCode","name":"felineinvaders","codeRepository":"https://github.com/FranticAerobics/felineinvaders","license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@id":"https://felineinvaders.com/#studio"}}]}
 </script>
 <style>
 @font-face{font-family:Rubik;src:url(rubik.woff2) format("woff2");font-weight:620;font-display:swap}
+@font-face{font-family:Rubik;src:url(rubik-text.woff2) format("woff2");font-weight:430;font-display:swap}
 @property --open{syntax:"<number>";inherits:true;initial-value:1.02}
 /* one --u is one pixel of the drawn logo, which is 881 wide and 900 high */
 :root{--sky:#ff1a6b;--u:min((100svh - 176px)/1000,100vw*.8/881);--wide:1.02;--open:var(--wide);--text:clamp(17px,calc(15px + .55vw),24px)}
@@ -36,17 +37,33 @@
 *{margin:0;box-sizing:border-box}
 html{background:var(--sky);transition:background-color .5s}
 body{font:620 var(--text)/1.3 Rubik,ui-rounded,system-ui,sans-serif;color:#000;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-main{min-height:100svh;overflow:hidden;overflow:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(72*var(--u)) 0 max(20px,env(safe-area-inset-bottom));text-align:center}
+main{min-height:100svh;overflow:hidden;overflow:clip visible;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(72*var(--u)) 0 max(20px,env(safe-area-inset-bottom));text-align:center}
 .logo{position:relative;width:calc(881*var(--u));height:calc(900*var(--u));flex:none;touch-action:pan-y pinch-zoom;cursor:pointer;user-select:none;-webkit-user-select:none}
 .logo img,.logo canvas{position:absolute;left:50%;top:50%;width:calc(1160*var(--u));height:calc(1160*var(--u));transform:translate(-50%,-50%);pointer-events:none}
 .logo canvas,.alive img{visibility:hidden}.alive canvas{visibility:visible}
 /* the saucer's beam goes on behind the logo and lights the page */
 .beam{position:absolute;left:calc(481.5*var(--u) - 130vw);top:calc(168*var(--u));width:260vw;height:130vh;background:#fff;transform-origin:50% 0;pointer-events:none;
 clip-path:polygon(calc(50% - 26*var(--u)) 0,calc(50% + 26*var(--u)) 0,calc(50% + 26*var(--u) + 130vh*var(--open)) 100%,calc(50% - 26*var(--u) - 130vh*var(--open)) 100%)}
-p,.go{position:relative}
-p{margin-top:calc(16px + 14*var(--u))}
-.go{display:inline-block;margin-top:.75em;padding:.62em 1.3em .66em;border-radius:99px;background:#000;color:#fff;font-size:.84em;text-decoration:none;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+main p,.doors{position:relative}
+main p{margin-top:calc(16px + 14*var(--u))}
+.doors{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em;margin-top:.75em}
+.go{padding:.62em 1.3em .66em;border-radius:99px;background:#000;color:#fff;font-size:.84em;white-space:nowrap;text-decoration:none;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+.go.line{background:none;color:#000;box-shadow:inset 0 0 0 3px #000}
 .go:hover{transform:translateY(-2px) scale(1.03)}.go:active{transform:none}.go:focus-visible{outline:3px solid #ff1a6b;outline-offset:3px}
+/* the manifesto stands in the light of the beam, which is as wide as the window by the time it gets here */
+#manifesto{position:relative;z-index:0;scroll-margin-top:-6vh;padding:clamp(64px,13vh,150px) max(20px,5vw) clamp(56px,10vh,110px);text-align:center}
+#manifesto::before{content:"";position:absolute;inset:38vh 0 -2px;background:#fff;z-index:-1}
+h2{font:620 clamp(24px,7.2vw,72px)/1.06 Rubik,ui-rounded,system-ui,sans-serif;letter-spacing:-.022em}h2 span{display:block}
+.signs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px);max-width:1060px;margin:0 auto;font-weight:430;line-height:1.42;text-align:left;text-wrap:pretty}
+article{position:relative;margin-top:66%;padding:clamp(20px,2.5vw,34px) clamp(20px,2.7vw,38px) clamp(24px,2.8vw,40px);border:clamp(7px,.8vw,11px) solid #000;border-radius:clamp(26px,3vw,42px)}
+.lime{background:#bf0}.cyan{background:#00d9ff}
+.cat{position:absolute;z-index:-1;left:50%;bottom:calc(100% - 6%);width:54%;height:auto;margin-left:-27%;transition:translate .35s cubic-bezier(.3,1.8,.5,1)}
+article:hover .cat{translate:0 -4%}
+h3{margin-bottom:.35em;font:620 clamp(24px,2.7vw,37px)/1.1 Rubik,ui-rounded,system-ui,sans-serif;letter-spacing:-.015em}
+.why{max-width:31em;margin:clamp(34px,6vh,64px) auto 0;font-weight:430;line-height:1.45;text-wrap:balance}.why b{display:block;font-weight:620}
+#manifesto .doors{margin-top:1.5em}
+@media (max-width:719px){.signs{grid-template-columns:1fr;max-width:460px}article{margin-top:58%}.cat{width:48%;margin-left:-24%}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}@supports (animation-timeline:view()){.cat{animation:peek linear both;animation-timeline:view();animation-range:entry 30% cover 42%}@keyframes peek{from{transform:translateY(46%)}}}}
 .facts{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){:root{animation:open .9s .25s cubic-bezier(.3,1.35,.45,1) backwards}@keyframes open{from{--open:0}}}
 </style>
@@ -55,14 +72,31 @@ p{margin-top:calc(16px + 14*var(--u))}
 <main>
 <h1 class="logo"><span class="beam"></span><img src="logo-1160.webp" srcset="logo-640.webp 640w,logo-1160.webp 1160w" sizes="(max-aspect-ratio:9/10) 111vw, 94vh" width="1160" height="1160" alt="Feline Invaders" fetchpriority="high"><canvas aria-hidden="true"></canvas></h1>
 <p>An open source game and film studio</p>
-<a class="go" href="https://github.com/FranticAerobics/felineinvaders">The code is on GitHub</a>
+<div class="doors"><a class="go" href="https://github.com/FranticAerobics/felineinvaders">The code is on GitHub</a><a class="go line" href="#manifesto">Our manifesto</a></div>
+</main>
+<section id="manifesto">
+<h2><span>We make games and films,</span> <span>and we show how.</span></h2>
+<div class="signs">
+<article class="lime"><img class="cat" src="cat-lime.webp" width="620" height="820" alt="" loading="lazy">
+<h3>The recipe is open</h3>
+<p>Tools, techniques, assets, game logic: it is all in our repository, under Apache&nbsp;2.0. Take it apart, learn from it, build your own thing with it. You can sell&nbsp;that&nbsp;too.</p>
+</article>
+<article class="cyan"><img class="cat" src="cat-cyan.webp" width="620" height="787" alt="" loading="lazy">
+<h3>The ready meal is not</h3>
+<p>The finished games and films are ours to sell. You can see how they are made and play with the parts, but the whole thing is not a free download.</p>
+</article>
+</div>
+<p class="why">Games and films move forward when people show their work. We want to help with that, and we want to live from what we make. <b>One pays for the other.</b></p>
+<div class="doors"><a class="go" href="https://github.com/FranticAerobics/felineinvaders">Get the recipe</a><a class="go line" href="https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE">Read the licence</a></div>
+</section>
 <section class="facts" aria-label="About Feline Invaders">
 <h2>About Feline Invaders</h2>
 <p>Feline Invaders is an open source game and film studio.</p>
 <p>The logo shows two alien cats, one lime and one cyan with a pink bow, under a flying saucer with its beam switched on. On this page it is a live 3D object: it turns with the pointer, the cats blink, and each part reacts when it is tapped.</p>
 <p>The source is public at <a href="https://github.com/FranticAerobics/felineinvaders" tabindex="-1">github.com/FranticAerobics/felineinvaders</a>. It holds the 3D modelling kit (flat artwork turned into 3D with Blender and free tools), the models made with it, this page, and the art director, a tool that looks at every new picture before it goes out.</p>
+<p>Open, under the Apache License 2.0: tools and scripts, game logic, techniques and what was learned, 3D models and other assets. They may be used, changed and sold, also inside a closed product, as long as the licence and the notices stay with them. Everything at once as a ZIP file: <a href="https://github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip" tabindex="-1">github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip</a>.</p>
+<p>Not open: the finished games and films, which are sold, and the names and logos, which stay with their owners.</p>
 </section>
-</main>
 <script type="module" src="page.js"></script>
 </body>
 </html>
