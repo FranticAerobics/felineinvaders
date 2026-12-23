@@ -14,6 +14,13 @@ On Windows (`fetch-tools.sh` is for the Mac): Blender from `winget install Blend
 
 Open `models/sreday/sreday.blend` in Blender to look around and tweak by hand.
 
+A logo of your own (one shape with white lettering, clear background) goes the same way, nothing to edit; for coloured lettering on a dark shape add `--ink`:
+
+```
+tools/venv/bin/python scripts/trace_logo.py my-logo.png
+/Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- my-logo      # -> models/my-logo/
+```
+
 ## What is here
 
 | Path | What |
@@ -86,7 +93,7 @@ cd scripts/feline-invaders
 ./make.sh film      # ten minutes, 600 MB: 12 million points and five pictures of 2000 x 2000
 ```
 
-1. `trace.py` reads every colour island of `reference/feline-invaders-logo-sheet.webp` as a smooth outline. `layers.py` adds what the flat drawing hides: the disc goes on behind the letters, so do the beam and both cats, all the way down, because a cat that jumps shows what is under it.
+1. `trace.py` reads every colour island of `reference/feline-invaders-logo-sheet.webp` as a smooth outline. `layers.py` adds what the flat drawing hides: the disc goes on behind the letters, so do the beam and both cats, all the way down, because a cat that jumps shows what is under it. It also takes the black apart: each cat gets its own even outline, and the black behind it stays with the disc.
 2. `volumes.py` blows each piece up like a cushion. Seen straight on, every piece still ends exactly where the drawing says.
 3. `page.py` makes the same bodies again with 39,000 points instead of 12 million: rows of points along every outline, and between them only where the surface bends. `bake.py` measures how much light reaches every point, `pack.py` puts it all into one file.
 4. `render.py` lights it in Blender with the studio from `light.py`. The page has the same studio in its shader (`docs/logo.js`), so both look alike.
@@ -95,6 +102,7 @@ What we learned about making it move (`docs/page.js`) and keeping its edges calm
 
 - **A feeler is a ball on a springy stem.** It has no movement of its own. The head speeds up, the ball lags behind, the stem bends into an arc and pulls back harder the further it goes. Jump, turn and nod all feed the same spring, so everything fits together.
 - **A small thing on a curved face needs its own floor.** The rim of an eye or a nose is laid at a fixed height above the face under it. Solving the height right at the edge gives saw teeth.
+- **The black behind is not the black around.** In a flat drawing the outline of a figure and the dark background run into one. The moment the figure moves, or stands alone somewhere else, a lump of background comes along. So every figure gets its own even line all the way round, also where the drawing does not show it.
 - **Bake the shade per group.** What moves as one piece gets its shade measured alone, or it carries the shadow of its neighbour with it when it leaves.
 - **Edges.** The canvas has exactly the pixels of the screen and sits exactly on them. The logo is drawn up to twice that size, every pixel looked at in four places, then brought down and averaged as light, not as numbers. A mirrored lamp is never drawn sharper than one pixel can show. A slow machine gets a smaller drawing by itself.
 - **Look at it from everywhere before it goes out:** twenty angles, every movement at its furthest, and a film through the hardest moments for the art director.

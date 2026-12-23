@@ -1,14 +1,14 @@
-# We make games and films, and we show how.
+# Manifesto
 
-**The tools are yours.** Tools, techniques, assets, game logic: open to everyone, in this repository, under the [Apache 2.0 licence](LICENSE). Take it apart, learn from it, build your own thing with it.
+The tools that we create are **free for everyone to use, forever.**
 
-**The games are ours.** We keep the rights to all our games and films. You can see how they are made, and play with the parts.
+The films and the games that we create, as pieces of art, **remain our intellectual property.**
 
-**Why.** Games and films move forward when people show their work. We want to help with that.
-
-| Open | Ours |
+| Free to use | Ours |
 |---|---|
-| Tools and scripts | The finished games |
-| Game logic | The finished films |
+| Tools and scripts | The films |
+| Game logic | The games |
 | 3D models, pictures and other assets | The names and the logos |
 | Techniques, and what we learned on the way | |
+
+The licence of the tools is [Apache 2.0](LICENSE). How to set them up and use them, step by step: [llms.txt](docs/llms.txt).

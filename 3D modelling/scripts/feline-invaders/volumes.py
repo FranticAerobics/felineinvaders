@@ -130,9 +130,9 @@ def job(a):
     if kind == "back_ufo": block("back_ufo", G["back_ufo"], *UFO, 12, h)
     if kind == "back_letters": block("back_letters", G["back_letters"], *WORDS, 13, h)
     if kind.startswith("letter:"): k = kind[7:]; block(("low_" if k.islower() else "top_") + k, G[k], WORDS[1] - 4, WORDS[1] + 34, 9, h * .8, "pink" if k in ("F", "E", "L", "I", "N", "E2") else "silver")
-    if kind == "beam":                                             # a shaft of light: it comes out over the saucer's belly and goes down between the cats just behind their black edge, one straight line seen from the side
-        g = G["beam_full"]; s = Part("beam", "beam", g, h); s.dist("d", g); c = np.array(g.exterior.coords)[:4]; y0, y1 = c[0, 1], c[2, 1]; low = lambda y: step_((y - 246) / 54); half = lambda y: np.interp(y, [y0, y1], [(c[1, 0] - c[0, 0]) / 2, (c[2, 0] - c[3, 0]) / 2]); mid = lambda y: np.interp(y, [y0, y1], [(c[1, 0] + c[0, 0]) / 2, (c[2, 0] + c[3, 0]) / 2])
-        front = lambda x, y: 47 + 9 * (1 - low(y)) - (2 + 14 * low(y)) * (1 - np.sqrt(np.maximum(1 - np.clip((x - mid(y)) / half(y), -1, 1) ** 2, 0)))
+    if kind == "beam":                                             # a shaft of light: it comes out over the saucer's belly and goes down between the cats just behind their black edge, one straight line seen from the side. Its own edges stand a little above the black disc
+        g = G["beam_full"]; s = Part("beam", "beam", g, h); s.dist("d", g); a, b = (np.array(e) for e in J["light"]); low = lambda y: step_((y - 246) / 54); half = lambda y: np.interp(y, a[:, 1], (b - a)[:, 0] / 2); mid = lambda y: np.interp(y, a[:, 1], (a + b)[:, 0] / 2)
+        front = lambda x, y: 47 + 9 * (1 - low(y)) - (2 + 5 * low(y)) * (1 - np.sqrt(np.maximum(1 - np.clip((x - mid(y)) / half(y), -1, 1) ** 2, 0)))
         s.solid(lambda F, z, x, y: both(np.maximum(z - front(x, y), front(x, y) - 16 - z), F["d"], 3), rise(12, 64, h))
     if kind == "stars":
         for k in ("star_l", "star_r"):

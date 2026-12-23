@@ -10,9 +10,11 @@ An open source game and film studio. [felineinvaders.com](https://felineinvaders
 | [`Art director`](Art%20director/README.md) | Looks at every new picture twice: as a flat idea, and as the finished piece. Around 80 out of 100 goes out. |
 | [`docs`](docs) | The page at felineinvaders.com. The logo on it is live: 39,000 points in 235 KB, drawn with plain WebGL. |
 
-## The tools are yours, the games are ours
+## Manifesto
 
-We make games and films, and we show how. What we build along the way is here for everyone to use; the rights to our games and films stay with us: [the manifesto](MANIFESTO.md).
+The tools that we create are free for everyone to use, forever. The films and the games that we create, as pieces of art, remain our intellectual property. [What is what](MANIFESTO.md).
+
+How to set the tools up and use them, step by step, for people and their AI assistants: [llms.txt](docs/llms.txt).
 
 ## Licence
 

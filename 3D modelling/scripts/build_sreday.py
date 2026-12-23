@@ -1,5 +1,5 @@
 """Step 2: build the puffy 3D sticker from the traced outlines and render it.
-Run:  /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- [sreday | sreday-puffy]
+Run:  /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- [sreday | sreday-puffy | my-logo]
 Out:  models/<name>/<name>.blend, <name>.glb, render.png
 """
 import bpy, bmesh, json, math, sys
@@ -28,6 +28,8 @@ LOOKS = {
 LOOKS["llmday-puffy"] = dict(puff=0.221, edge=0.27, dent=0.0, letter_h=0.0336, flat=True, look="velvet-chrome", ink=True, see_through=0.0)   # a solid pillow: firmer on the dark grey
 LOOKS["platformday-puffy"] = dict(LOOKS["llmday-puffy"])
 
+if NAME not in LOOKS:     # a logo of your own: the look of our stickers. For another one, give it an entry above
+    LOOKS[NAME] = LOOKS["llmday-puffy" if "ink" in json.load(open(OUT / "shape.json")) else "sreday-puffy"]
 LOOK = LOOKS[NAME]; PUFF, PUFF_EDGE, DENT = LOOK["puff"], LOOK["edge"], LOOK["dent"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -302,7 +304,7 @@ if RUBBER:
     g = np.asarray(bpy.data.images.load(str(OUT / "gradient.png")).pixels[:]).reshape(256, 256, 4)
     blue, plum = g[-1, 0, :3], g[0, -1, :3]            # the sticker's own two colours (image rows run bottom-up)
     if INK: blue = plum = np.array(INK)                # a black sticker has no hue of its own: the rims take the lettering's
-    vivid = lambda c: tuple(np.clip((c - c.min() * 0.75) / (c.max() - c.min() * 0.75), 0, 1))
+    vivid = lambda c: tuple(np.clip((c - c.min() * 0.75) / (c.max() - c.min() * 0.75), 0, 1)) if c.max() - c.min() > 0.02 else (1, 1, 1)     # grey and black have no hue: white light
     lamp("key", (-2.4, 2.6, 3.2), 150, 2.6, (1.0, 0.97, 0.93))      # big warm softbox, top left
     lamp("rim-plum", (3.2, -1.2, 1.0), 110, 1.6, vivid(plum))       # low coloured rims in the brand's own hues
     lamp("rim-blue", (-3.0, -2.2, 0.9), 80, 1.6, vivid(blue))

@@ -1,5 +1,7 @@
 """Step 1: turn a logo picture into outlines and shape maps for the 3D build.
 Run:  tools/venv/bin/python scripts/trace_logo.py [sreday | sreday-puffy]
+      tools/venv/bin/python scripts/trace_logo.py my-logo.png [--ink]     a logo of your own: one shape with white lettering on a clear
+                                                                          background; --ink: a dark shape with coloured lettering
 Out:  models/<name>/silhouette.svg, lines.svg, gradient.png, shape.json, *.npy
 """
 import json, shutil, subprocess, sys
@@ -27,6 +29,12 @@ VARIANTS = {
     "sreday-from-picture": dict(src="sreday-logo-3d-target-2.png", white_min=168, grey_max=45, inner=40, grow=2, side=(-26, -34), colour_clear=8, dark=58, margin=138, colour_gain=1.05),
 }
 NAME = sys.argv[1] if len(sys.argv) > 1 else "sreday"
+OWN = NAME not in VARIANTS                 # a picture file of your own goes by the recipe of our stickers
+if OWN:
+    src = Path(NAME).expanduser().resolve(); NAME = src.stem
+    if not src.is_file(): sys.exit(f"No such picture: {src}")
+    if NAME in VARIANTS: sys.exit(f"Give the picture another name: {NAME} is one of ours.")
+    VARIANTS[NAME] = dict(VARIANTS["llmday-puffy" if "--ink" in sys.argv else "sreday-puffy"], src=src)
 V = VARIANTS[NAME]
 OUT = ROOT / "models" / NAME
 OUT.mkdir(parents=True, exist_ok=True)
@@ -35,6 +43,12 @@ UP = 3  # trace at 3x for smooth curves
 POTRACE = shutil.which("potrace") or str(next((ROOT / "tools" / "potrace").rglob("potrace.exe")))
 
 rgba = np.array(Image.open(ROOT / "reference" / V["src"]).convert("RGBA"))
+if OWN:             # to the size of our own logos, because the recipe counts in pixels
+    seen = np.argwhere(rgba[..., 3] > 127)
+    if len(seen) > .985 * rgba[..., 3].size: sys.exit("The picture needs a clear background: a PNG or WebP where only the logo itself is solid.")
+    (y0, x0), (y1, x1) = seen.min(0), seen.max(0) + 1; k = 1950 / max(y1 - y0, x1 - x0); m = max(2, round(4 / k))
+    rgba = np.pad(rgba, ((m, m), (m, m), (0, 0)))[y0:y1 + 2 * m, x0:x1 + 2 * m]
+    rgba[..., :3][rgba[..., 3] < 8] = 0; rgba = cv2.resize(rgba, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
 if V.get("pad"):   # room around the picture for a wider margin
     rgba = np.pad(rgba, ((V["pad"],) * 2, (V["pad"],) * 2, (0, 0)))
 H, W = rgba.shape[:2]
@@ -58,6 +72,7 @@ else:
 lines = white & cv2.erode(sil, ell(V["inner"] * UP))
 n, lab, st, _ = cv2.connectedComponentsWithStats(lines)             # drop stray specks
 lines = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 3000]).astype(np.uint8)
+if not lines.any(): sys.exit("No lettering found. " + ("With --ink it has to be coloured, on a dark shape." if V.get("ink") else "It has to be white, on a coloured or black shape. For coloured lettering on a dark shape add --ink."))
 if V["grow"]:
     lines = cv2.dilate(lines, ell(round(V["grow"] * UP)))
 if V.get("margin"):
@@ -114,10 +129,12 @@ if V.get("ink"):   # the lettering's own colour, read well inside the letters
 json.dump(shape, open(OUT / "shape.json", "w"))
 
 # the sticker's own colours: fit a smooth gradient to its plain (non-line) surface
-plain = (rgba[..., 3] > 250) & (rgba[..., :3].max(axis=2) < 215) & (ld1 == 0)
+clear = rgba[..., 3] > 250; plain = clear & (rgba[..., :3].max(axis=2) < 215) & (ld1 == 0)
 if V["colour_clear"]:   # stay clear of tube shadows and of the shaded rim
     plain &= cv2.distanceTransform((ld1 == 0).astype(np.uint8), cv2.DIST_L2, 5) > V["colour_clear"]
     plain &= raw > 60
+if plain.sum() < clear.sum() / 20:   # a bright sticker: its plain surface is whatever is a few pixels away from the lettering
+    plain = clear & (cv2.distanceTransform((ld1 == 0).astype(np.uint8), cv2.DIST_L2, 5) > 6)
 ys, xs = np.nonzero(plain[::4, ::4]); small = rgba[::4, ::4]
 A = np.c_[xs / small.shape[1], ys / small.shape[0], np.ones(len(xs))]
 coef, *_ = np.linalg.lstsq(A, small[ys, xs, :3].astype(float), rcond=None)

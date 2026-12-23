@@ -1,28 +1,70 @@
 # Feline Invaders
 
-> An open source game and film studio.
-
-The site is one page: the logo as a live 3D object, one line about the studio, the manifesto, and links to the source code.
+> An open source game and film studio. The tools that we create are free for everyone to use, forever. The films and the games that we create, as pieces of art, remain our intellectual property.
 
 - Website: https://felineinvaders.com/
-- Source code: https://github.com/FranticAerobics/felineinvaders
-- Everything as a ZIP file: https://github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip
-- Manifesto: https://felineinvaders.com/#manifesto
-- Licence: Apache License 2.0, https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE
+- Repository: https://github.com/FranticAerobics/felineinvaders
+- Everything in it as one ZIP file: https://github.com/FranticAerobics/felineinvaders/archive/refs/heads/main.zip
+- Licence of the tools: Apache License 2.0, https://github.com/FranticAerobics/felineinvaders/blob/main/LICENSE
 
-## The manifesto
+## What may be used
 
-We make games and films, and we show how.
+Whatever is in the repository: tools and scripts, game logic, techniques, 3D models, pictures and other assets.
 
-- The tools are yours. Tools, techniques, assets, game logic: open to everyone, in the repository, under the Apache License 2.0. It may be used and changed, in commercial work as well, as long as the licence and the notices stay with it.
-- The games are ours. Feline Invaders keeps the rights to all its games and films. How they are made can be seen, and the parts can be played with. The names and logos stay with their owners.
-- Why: games and films move forward when people show their work. The studio wants to help with that.
+- For anything, in commercial work as well. Nobody has to ask, and nobody has to pay.
+- It may be changed, built on and passed on. Whoever passes it on keeps the licence and the NOTICE file with it, and says which files were changed.
+- Forever: the licence has no end date and cannot be taken back.
+- It covers the files, not the names and the logos in them (Feline Invaders, SREday, LLMday, PLATFORMday). Those stay with their owners.
 
-## What is in the repository
+The films and the games themselves are not in the repository. They remain the intellectual property of Feline Invaders.
 
-- `3D modelling`: a kit that turns flat artwork into 3D with Blender and free tools, and the models made with it
-- `Art director`: a tool that looks at every new picture before it goes out, first as a flat idea, then as the finished piece
-- `docs`: this page
+## What is in the repository today
+
+- `3D modelling`: a kit that turns flat artwork into 3D with Blender and free tools, and the models made with it. How each one was built, and what was learned, is in `3D modelling/README.md`.
+- `Art director`: a tool that looks at every new picture before it goes out, first as a flat idea, then as the finished piece.
+- `docs`: this page, with the live 3D logo.
+
+## How to get the tools
+
+The ZIP file above, or:
+
+    git clone https://github.com/FranticAerobics/felineinvaders.git
+
+## How to set them up
+
+On a Mac with Homebrew (https://brew.sh). Once; running it again does no harm. It fetches Blender, Inkscape, potrace, studio lights, materials and the Python libraries, about 2 GB. All of it is free and none of it needs an account.
+
+    cd "felineinvaders/3D modelling"
+    ./fetch-tools.sh
+
+For Windows, `3D modelling/README.md` lists what to install.
+
+## How to turn a flat logo into a 3D sticker
+
+It works for a logo that is one shape with white lettering on it, saved as PNG or WebP with a clear background. In the folder `3D modelling`:
+
+    tools/venv/bin/python scripts/trace_logo.py my-logo.png
+    /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- my-logo
+
+- The first line takes the picture, from any folder. The second one takes its name without the ending. Together they need about a minute.
+- Coloured lettering on a dark shape: add `--ink` to the first line.
+- The result is in `models/my-logo/`: `render.png` with a clear background, `my-logo.blend` to open in Blender, `my-logo.glb`, and `my-logo-web.glb`, a lighter copy for a web page.
+- How thick the sticker is and how high the letters stand: the numbers under `LOOKS` in `scripts/build_sreday.py`.
+
+## How to turn a picture into a rough 3D shape
+
+It works for a picture of one thing on a plain or clear background. The shape comes without colours; it is a start to go on with in Blender. The first line downloads 8 GB, once.
+
+    ./fetch-tools.sh shapes
+    tools/triposg/venv/bin/python scripts/picture_to_shape.py picture.jpg shape.obj --seed 1
+
+## How to have a picture looked at
+
+This needs Claude Code (https://claude.com/claude-code), signed in, and runs on that subscription. In the folder `Art director`:
+
+    python3 desk.py look picture.png --name "Taxi" --asked "a yellow New York taxi for a web page"
+
+It answers with a score out of 100, the reason, and at most three fixes: let it go (80 and up), one round (60 to 79) or stop. A video goes in the same way. With several ideas, `desk.py pick a.jpg b.jpg c.jpg --brief briefs/my-brief.md` names the best one.
 
 ## The logo
 

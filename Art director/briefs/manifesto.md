@@ -7,12 +7,12 @@ blueprint: blueprints/landing-page.jpg
 
 ## Asked for
 
-A short manifesto: what we build along the way is there for everyone to use, the rights to our games and films stay with us. Said simply. Little text, a clear picture of the two halves.
+Two signs and nothing else. The tools that the studio creates are free for everyone to use, forever; its films and games, as pieces of art, remain its intellectual property. Said plainly and modestly, one sentence each, no slogan, no jargon: somebody from film understands it as well as somebody who writes code.
 
-Two signs side by side, each with one of the cats from the logo peeking over it: the lime one for what is open, the blue one for what stays ours.
+One of the cats from the logo peeks over each sign: the lime one for the tools, the blue one for the films and the games.
 
 ## Must be right
 
-- The two cats are the cats of the logo.
+- The two cats are the cats of the logo, each whole on its own: an even black line all the way round, nothing of the logo's background stuck to it.
 - The words read at once, at a phone's width as well.
 - Calm: the logo above stays the star of the page.
