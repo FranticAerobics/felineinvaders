@@ -1,6 +1,6 @@
 #!/bin/zsh
 # The Feline Invaders logo: from the flat sheet to a solid thing.
-#   ./make.sh page    the light one, for the website: docs/logo.bin (34,000 points, 208 KB), the still pictures, the icons, the card. Half a minute.
+#   ./make.sh page    the light one, for the website: docs/logo.bin (39,000 points, 235 KB), the still pictures, the icons, the card. Half a minute.
 #   ./make.sh film    the heavy one, for pictures and films: 12 million points in models/feline-invaders/raw/parts, then five pictures. Ten minutes and some 600 MB.
 #   ./make.sh shot <name> <size> <samples> <nod,turn> [--from=page] [--zoom=] [--at=x,y]    one picture -> models/feline-invaders/raw/<name>.png
 set -e; cd "$(dirname "$0")"; PY="$PWD/../../tools/venv/bin/python"; RAW="$PWD/../../models/feline-invaders/raw"; export OMP_NUM_THREADS=2

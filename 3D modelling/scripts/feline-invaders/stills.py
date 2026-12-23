@@ -18,9 +18,9 @@ save = lambda im, name, **k: (im.save(os.path.join(SITE, name), **k), print(f"{n
 P = shot.Page(True)
 try:
     P("Page.addScriptToEvaluateOnNewDocument", source=STOP); P.size(1200, 630, 2); P.open(URL, 2); P.js("window._stop=1"); P.idle(time.time() + .4)
-    d = P.js("(()=>{const c=document.querySelector('canvas'),w=c.width;c.width=c.height=2320;" + POSE % (0, 0) + "logo.L.draw(s);const d=c.toDataURL('image/png');c.width=c.height=w;return d})()"); im = Image.open(io.BytesIO(base64.b64decode(d.split(",")[1]))).convert("RGBA")
+    d = P.js("(()=>{const c=document.querySelector('canvas');c.width=c.height=2320;logo.L.sharp=1.5;" + POSE % (0, 0) + "logo.L.draw(s);const d=c.toDataURL('image/png');logo.size();return d})()"); im = Image.open(io.BytesIO(base64.b64decode(d.split(",")[1]))).convert("RGBA")
     P.js("(()=>{const e=document.createElement('style');e.textContent=':root{--u:.618px!important;--wide:1.02!important}main{padding:0!important}p,.go{display:none!important}';document.head.append(e)})()"); P.idle(time.time() + .6)
-    P.js("(()=>{" + POSE % (-.2, .03) + "const [x,y]=logo.L.draw(s);document.querySelector('.beam').style.transform=`translate(${(x-41.6)*.618}px,${(280.7-y)*.618}px) skewX(1.4deg)`})()"); P.idle(time.time() + .4); P.shot("card.png")
+    P.js("(()=>{" + POSE % (-.2, .03) + "const [a,b]=logo.L.draw(logo.L.still),[x,y]=logo.L.draw(s);document.querySelector('.beam').style.transform=`translate(${(x-a)*.618}px,${(b-y)*.618}px) skewX(1.4deg)`})()"); P.idle(time.time() + .4); P.shot("card.png")
     P.size(512, 512, 2); P("Emulation.setDefaultBackgroundColorOverride", color=dict(r=0, g=0, b=0, a=0)); P.open(URL.replace("index.html", "icon.svg"), .6); P.shot("icon.png"); print(*P.logs)
 finally: P.close(); srv.shutdown()
 save(small(im, 1160), "logo-1160.webp", quality=86, method=6, alpha_quality=92); save(small(im, 640), "logo-640.webp", quality=84, method=6, alpha_quality=92)

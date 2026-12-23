@@ -55,13 +55,13 @@ def both(a, b, r):
 class Part:
     """flat fields on a grid, and a rule that makes a body of them"""
     def __init__(s, name, mat, area, h, pad=7):
-        s.name, s.mat, s.h = name, mat, h; x0, y0, x1, y1 = area.bounds; s.x0, s.y0 = x0 - pad, y0 - pad; nx, ny = int((x1 - x0 + 2 * pad) / h) + 2, int((y1 - y0 + 2 * pad) / h) + 2
+        s.name, s.mat, s.h, s.under = name, mat, h, None; x0, y0, x1, y1 = area.bounds; s.x0, s.y0 = x0 - pad, y0 - pad; nx, ny = int((x1 - x0 + 2 * pad) / h) + 2, int((y1 - y0 + 2 * pad) / h) + 2
         s.x, s.y = np.meshgrid(s.x0 + np.arange(nx) * h, s.y0 + np.arange(ny) * h); s.F = {}; s.S = {}
     def dist(s, key, g): s.F[key] = edge_distance(g, s.x, s.y); return s.F[key]
     def puff(s, key, g, top=None, weight=None):
         U = puffed(g, edge_distance(g, s.x, s.y), s.x0, s.y0, s.h)
         if weight is not None: U = U * weight(s.x, s.y)
-        if top: H = np.sqrt(np.maximum(U, 0)); U = np.where(U > 0, (top * np.tanh(H / top)) ** 2, U)
+        if top: H = np.sqrt(np.maximum(U, 0)); U = np.where(U > 0, (top(H) if callable(top) else top * np.tanh(H / top)) ** 2, U)
         s.F[key] = U; return U
     def slope(s, key): gy, gx = np.gradient(s.F[key], s.h); s.F[key + "x"], s.F[key + "y"] = gx, gy
     def at(s, x, y):
@@ -81,9 +81,18 @@ class Part:
 
 rise = lambda a, b, h: np.linspace(a, b, max(2, int(round((b - a) / h)) + 1))
 # ---------------------------------------------------------------- how deep things are, in pixels
-DISC, FIG, UFO, WORDS = (-24, 34), (-4, 62), (86, 128), (6, 150)
+DISC, FIG, UFO, WORDS = (-24, 34), (-4, 62), (-12, 48), (6, 150)     # the saucer hangs level with the cats, a little further back: its beam goes straight down between them, and when it dips it goes behind their ears
 EQ = 57                          # where the balloons have their widest line: just inside the black under them
 LIP, DEEP = 3.2, 5.5             # the rounded lip along every black line in a face, and how deep the line lies
+relief = lambda a, b: lambda H: a * np.tanh(H / a) + b * H                     # a cushion: up at the edge, then calm. A full ball would hide the far eye as soon as the head turns
+HEAD, CHEST = relief(50, .16), relief(30, .1)
+# the antennas: the middle of the stem where it leaves the head, the same just under the ball, and which strip belongs to it (left and right of the ball, left and right of the stem)
+FEEL = dict(lime=((296, 276), (279, 190), (214, 346), (244, 337)), cyan=((724, 276), (737, 238), (684, 810), (683, 768)))
+def feeler(name, x, y):
+    """how far along the stem a point is: 0 where the stem leaves the head, 1 at the ball and all of the ball"""
+    g = "lime" if name in ("back_lime", "lime_head", "lime_head_core") else "cyan" if name in ("back_cyan", "cyan_head", "cyan_head_core") else None
+    if not g: return np.zeros(np.shape(x))
+    (x0, y0), (x1, y1), ball, stem = FEEL[g]; dx, dy = x1 - x0, y1 - y0; t = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy); t = np.clip((t - .08) / .92, 0, 1); up = y < y1 + 5; own = np.where(up, (x > ball[0]) & (x < ball[1]), (x > stem[0]) & (x < stem[1])) & (y < y0 + 1); return t * own
 
 
 def block(name, g, lo, hi, r, h, mat="black"):
@@ -104,9 +113,13 @@ def on_face(s, near, name, mat, g, h, k, top, sink=DEEP + 1.5, over=None, k_over
     p = Part(name, mat, g if over is None else over, min(h, .6)); q = s.at(p.x, p.y); p.F.update(u=q["u"], ux=q["ux"], uy=q["uy"]); p.puff("e", g, top); hi = EQ + np.sqrt(np.maximum(p.F["u"][p.F["e"] > 0], 0)).max() + top + 8; lo = EQ + np.sqrt(np.maximum(p.F["u"][p.F["e"] > -40], 0)).min() - 10
     if over is not None: p.puff("o", over, None)
     if over is not None: hi += np.sqrt(np.maximum(p.F["o"] * k_over, 0)).max(); lo = EQ - 6
-    lens = (lambda F: np.sqrt(np.maximum(F["o"] * k_over, 0))) if over is not None else (lambda F: 0)
-    def rule(F, z, x, y): a = near(F, z) - lens(F); e = np.where(F["e"] > 0, F["e"] * k, F["e"] * 3.); return np.maximum((a * np.abs(a) - e) / np.sqrt(4 * a * a + 30 * k), -a - sink)     # outside its outline it drops away at once
-    p.solid(rule, rise(max(lo, EQ - 6), hi, min(h, .6))); return p
+    lens = (lambda F: np.sqrt(np.maximum(F["o"] * k_over, 0))) if over is not None else (lambda F: 0); K = (lambda e: k(np.sqrt(np.maximum(e, 0))) ** 2) if callable(k) else (lambda e: e * k); soft = .3 if callable(k) else k
+    def rule(F, z, x, y): a = near(F, z) - lens(F); e = np.where(F["e"] > 0, K(F["e"]), F["e"] * 3.); return np.maximum((a * np.abs(a) - e) / np.sqrt(4 * a * a + 30 * soft), -a - sink)     # outside its outline it drops away at once
+    p.under = lambda F, z, x, y: near(F, z) - lens(F); p.solid(rule, rise(max(lo, EQ - 6), hi, min(h, .6))); return p
+
+
+BUTTON = lambda H: 4.5 * np.tanh(H / 5) + .16 * H             # a nose, a tongue
+COIN = lambda H: 2.6 * np.tanh(H / 4) + .12 * H               # the white of an eye: as thick as a coin, with a round rim, on top of the black
 
 
 def job(a):
@@ -117,33 +130,37 @@ def job(a):
     if kind == "back_ufo": block("back_ufo", G["back_ufo"], *UFO, 12, h)
     if kind == "back_letters": block("back_letters", G["back_letters"], *WORDS, 13, h)
     if kind.startswith("letter:"): k = kind[7:]; block(("low_" if k.islower() else "top_") + k, G[k], WORDS[1] - 4, WORDS[1] + 34, 9, h * .8, "pink" if k in ("F", "E", "L", "I", "N", "E2") else "silver")
-    if kind == "beam":
-        g = G["beam_full"]; s = Part("beam", "beam", g, h); s.dist("d", g); at = lambda y: DISC[1] + 6 + 72 * (1 - step_((y - 206) / 120))
-        s.solid(lambda F, z, x, y: both(np.abs(z - at(y)) - 5, F["d"], 2.5), rise(DISC[1] - 4, DISC[1] + 90, h))
+    if kind == "beam":                                             # a shaft of light: it comes out over the saucer's belly and goes down between the cats just behind their black edge, one straight line seen from the side
+        g = G["beam_full"]; s = Part("beam", "beam", g, h); s.dist("d", g); c = np.array(g.exterior.coords)[:4]; y0, y1 = c[0, 1], c[2, 1]; low = lambda y: step_((y - 246) / 54); half = lambda y: np.interp(y, [y0, y1], [(c[1, 0] - c[0, 0]) / 2, (c[2, 0] - c[3, 0]) / 2]); mid = lambda y: np.interp(y, [y0, y1], [(c[1, 0] + c[0, 0]) / 2, (c[2, 0] + c[3, 0]) / 2])
+        front = lambda x, y: 47 + 9 * (1 - low(y)) - (2 + 14 * low(y)) * (1 - np.sqrt(np.maximum(1 - np.clip((x - mid(y)) / half(y), -1, 1) ** 2, 0)))
+        s.solid(lambda F, z, x, y: both(np.maximum(z - front(x, y), front(x, y) - 16 - z), F["d"], 3), rise(12, 64, h))
     if kind == "stars":
         for k in ("star_l", "star_r"):
             s = Part(k, "pink", G[k], h * .7); s.dist("d", G[k]); s.F["d"] = gaussian_filter(s.F["d"], .5 / h); s.solid(lambda F, z, x, y: np.maximum((z - DISC[1] + 1 + 1.25 * F["d"]) / 1.6, DISC[1] - 5 - z), rise(DISC[1] - 6, DISC[1] + 26, h * .7))
     if kind == "ufo":
-        top = UFO[1]
+        top = UFO[1]; g = G["ufo_belly"].buffer(-2.5, quad_segs=48); b = Part("ufo_belly", "gloss", g, h); b.puff("b", g, 16); under = lambda F: np.sqrt(np.maximum(F["b"], 0) * .3)
         for k, u, mat, cap in (("ufo_ring", 1.5, "silver", 30), ("ufo_dome", 1.9, "silver", 46), ("lamp_l", .6, "lamp", 30), ("lamp_c", .6, "lamp", 30), ("lamp_r", .6, "lamp", 30)):
-            s = Part(k, mat, G[k], h * .8); s.puff("u", G[k], cap); hi = np.sqrt(s.F["u"].max() * u); s.solid(lambda F, z, x, y: np.maximum(((z - top) * np.abs(z - top) - F["u"] * u) / np.sqrt(4 * (z - top) ** 2 + 60), top - 5 - z), rise(top - 6, top + hi + 4, h * .8))
-        s = Part("ufo_belly", "gloss", G["ufo_belly"].difference(G["beam_full"].buffer(9)), h); g = clean(G["ufo_belly"].difference(G["ufo_ring"].buffer(2.)).difference(G["beam_full"].buffer(8)), 2); s.puff("u", g, 14); s.solid(lambda F, z, x, y: np.maximum(((z - top) * np.abs(z - top) - F["u"] * .35) / np.sqrt(4 * (z - top) ** 2 + 60), top - 4 - z), rise(top - 5, top + 14, h))
+            g = clean(G[k], 3) if k == "ufo_ring" else G[k]; s = Part(k, mat, g, h * .8); s.puff("u", g, cap); s.F["b"] = b.at(s.x, s.y)["b"] if mat == "lamp" else 0 * s.x; hi = np.sqrt(s.F["u"].max() * u) + under(s.F).max(); s.under = lambda F, z, x, y: z - top - under(F)        # the lamps sit on the belly, not in it
+            s.solid(lambda F, z, x, y: np.maximum(((z - top - under(F)) * np.abs(z - top - under(F)) - F["u"] * u) / np.sqrt(4 * (z - top - under(F)) ** 2 + 60), top + under(F) - 5 - z), rise(top - 6, top + hi + 4, h * .8))
+        b.S = {}; b.under = lambda F, z, x, y: z - top + 0 * x; b.solid(lambda F, z, x, y: np.maximum(((z - top) * np.abs(z - top) - np.where(F["b"] > 0, F["b"] * .3, F["b"])) / np.sqrt(4 * (z - top) ** 2 + 30), top - 4 - z), rise(top - 5, top + 14, h))
     if kind == "lime":
-        g = G["lime_head"]; D = full(close(full(g), 7)); s, near = head("lime_head", D, g, 118, h, "lime"); holes = [Polygon(r) for r in polys(g)[0].interiors]
+        g = G["lime_head"]; D = full(close(full(g), 12)); s, near = head("lime_head", D, g, HEAD, h, "lime"); holes = [Polygon(r) for r in polys(g)[0].interiors]
         for k in ("lime_eye_l", "lime_eye_r"):
-            e = next(q for q in holes if q.contains(G[k].representative_point())); on_face(s, near, k + "_black", "gloss", e, h, .24, 24); on_face(s, near, k, "white", G[k], h, .07, 24, 4, e, .24)
-        on_face(s, near, "lime_nose", "nose", G["lime_nose"], h, .9, 24)
-    if kind == "lime_chest": g = G["lime_chest_full"]; head("lime_chest", full(close(g, 5)), g, 62, h, "lime")
+            e = next(q for q in holes if q.contains(G[k].representative_point())); on_face(s, near, k + "_black", "gloss", e, h, .24, 24); on_face(s, near, k, "white", G[k], h, COIN, 24, 4, e, .24)
+        on_face(s, near, "lime_nose", "nose", G["lime_nose"], h, BUTTON, 24)
+    if kind == "lime_chest": g = G["lime_chest_full"]; head("lime_chest", full(close(g, 5)), g, CHEST, h, "lime")
     if kind == "cyan":
-        g = G["cyan"]; isl = G["cyan_full"].difference(unary_union([Polygon(r) for r in polys(g)[0].interiors])); D = full(close(unary_union([G["cyan_full"], G["back_bow"]]), 7)); low = lambda x, y: 1 - .72 * step_((y - 505) / 95)
-        s, near = head("cyan_head", D, isl, 118, h, "cyan", low); holes = [Polygon(r) for r in polys(g)[0].interiors]
+        g = G["cyan"]; isl = G["cyan_full"].difference(unary_union([Polygon(r) for r in polys(g)[0].interiors])); D = full(close(unary_union([G["cyan_full"], G["back_bow"]]), 12)); low = lambda x, y: 1 - .72 * step_((y - 505) / 95)
+        s, near = head("cyan_head", D, isl, HEAD, h, "cyan", low); holes = [Polygon(r) for r in polys(g)[0].interiors]
         for k in ("cyan_eye_l", "cyan_eye_r"):
-            e = next(q for q in holes if q.contains(G[k].representative_point())); on_face(s, near, k + "_black", "gloss", e, h, .24, 24); on_face(s, near, k, "white", G[k], h, .07, 24, 4, e, .24)
-        on_face(s, near, "cyan_nose", "nose", G["cyan_nose"], h, .9, 24); on_face(s, near, "tongue", "tongue", G["tongue"], h, .25, 20, DEEP + 1.5); on_face(s, near, "tongue_in", "lamp0", G["tongue_in"], h, .25, 20, DEEP + 1.5)
-        q = s.at(*np.array([p for p in np.concatenate([np.array(r.exterior.coords) for r in polys(G["back_bow"])])]).T)["u"]; print("the face under the bow is", np.sqrt(np.maximum(q, 0)).round()[::60], "high"); top = EQ + 100
-        block("back_bow", G["back_bow"], EQ, top, 7, h * .8)
+            e = next(q for q in holes if q.contains(G[k].representative_point())); on_face(s, near, k + "_black", "gloss", e, h, .24, 24); on_face(s, near, k, "white", G[k], h, COIN, 24, 4, e, .24)
+        on_face(s, near, "cyan_nose", "nose", G["cyan_nose"], h, BUTTON, 24); on_face(s, near, "tongue", "tongue", G["tongue"], h, .25, 20, DEEP + 1.5); on_face(s, near, "tongue_in", "lamp0", G["tongue_in"], h, .25, 20, DEEP + 1.5)
+        # the bow leans with the face it is tied to, instead of standing on a pillar
+        g = G["back_bow"]; x0, y0, x1, y1 = g.bounds; a, b = np.meshgrid(np.arange(x0, x1, 3.), np.arange(y0, y1, 3.)); a, b = a.ravel(), b.ravel(); i = shapely.contains_xy(g, a, b); a, b = a[i], b[i]; H = np.sqrt(np.maximum(s.at(a, b)["u"], 0)); m = np.array([a.mean(), b.mean()]); A = np.c_[np.ones(len(a)), a - m[0], b - m[1]]; f = np.linalg.lstsq(A, H, rcond=None)[0]; f[0] += np.percentile(H - A @ f, 98) + 5; print("the bow leans", np.degrees(np.arctan(f[1:])).round(1), "degrees, the face under it is", H.min().round(), "to", H.max().round(), "high, the bow", (A @ f).min().round(), "to", (A @ f).max().round())
+        base = lambda x, y: EQ + f[0] + f[1] * (x - m[0]) + f[2] * (y - m[1]); hi = base(a, b).max()
+        p = Part("back_bow", "black", g, h * .8); p.dist("d", g); p.solid(lambda F, z, x, y: both(np.maximum(z - base(x, y), EQ - 4 - z), F["d"], 7), rise(EQ - 6, hi + 2, h))
         for k, u in (("bow_l", .8), ("bow_r", .8), ("bow_knot", 1.6)):
-            p = Part(k, "bow", G[k], h * .7); p.puff("u", G[k], 40); hi = np.sqrt(p.F["u"].max() * u); p.solid(lambda F, z, x, y: np.maximum(((z - top) * np.abs(z - top) - F["u"] * u) / np.sqrt(4 * (z - top) ** 2 + 60), top - 5 - z), rise(top - 6, top + hi + 4, h * .7))
+            p = Part(k, "bow", G[k], h * .7); p.puff("u", G[k], 40); up = np.sqrt(p.F["u"].max() * u); lo = min(base(*c) for c in np.array(G[k].exterior.coords)[:, :2]); p.under = lambda F, z, x, y: z - base(x, y); p.solid(lambda F, z, x, y: np.maximum(((z - base(x, y)) * np.abs(z - base(x, y)) - F["u"] * u) / np.sqrt(4 * (z - base(x, y)) ** 2 + 60), base(x, y) - 5 - z), rise(lo - 6, hi + up + 4, h * .7))
     return f"   {kind}: {time.time() - t:.0f} s"
 
 

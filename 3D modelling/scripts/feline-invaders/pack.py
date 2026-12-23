@@ -7,25 +7,26 @@ CX, CY, CAM, Q = 466, 488, 2800., 16                                            
 ORDER = ["disc", "star_l", "star_r", "beam", "back_lime", "lime_chest", "lime_chest_core", "lime_head", "lime_head_core", "lime_eye_l_black", "lime_eye_l", "lime_eye_r_black", "lime_eye_r", "lime_nose",
          "back_cyan", "cyan_head", "cyan_head_core", "cyan_eye_l_black", "cyan_eye_l", "cyan_eye_r_black", "cyan_eye_r", "cyan_nose", "tongue", "tongue_in", "back_bow", "bow_l", "bow_r", "bow_knot",
          "back_ufo", "ufo_belly", "ufo_ring", "ufo_dome", "lamp_l", "lamp_c", "lamp_r", "back_letters", "top_F", "top_E", "top_L", "top_I", "top_N", "top_E2", "low_i", "low_n", "low_v", "low_a", "low_d", "low_e", "low_r", "low_s"]
-smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-# the feelers bend like springs: from the root upwards more and more; only what belongs to the feeler (a line from root to ball, so wide)
-FEEL = dict(lime=((326, 305), (282, 133), 74), cyan=((712, 300), (746, 188), 74))
 
 
 def bend(n, p):
-    g = "lime" if n in ("back_lime", "lime_head", "lime_head_core") else "cyan" if n in ("back_cyan", "cyan_head", "cyan_head_core") else None
-    if not g: return np.zeros(len(p), int)
-    (x0, y0), (x1, y1), wide = FEEL[g]; t = np.clip((y0 - p[:, 1]) / (y0 - y1), 0, 1.4); x = x0 + (x1 - x0) * np.minimum(t, 1) ** .7; near = np.abs(p[:, 0] - x) < np.where(t > .55, wide, 26 + 10 * (1 - t)); return np.round(255 * np.clip(t ** 1.6, 0, 1) * near * (t > 0)).astype(int)
+    """how far along its antenna a point is: 0 to 255"""
+    sys.argv = sys.argv[:1]; import volumes; return np.round(255 * volumes.feeler(n, p[:, 0], p[:, 1])).astype(int)
 
 
 def oct_(n):
     n = n / np.abs(n).sum(1, keepdims=True); f = n[:, 2] < 0; x, y = n[:, 0].copy(), n[:, 1].copy(); sx, sy = np.where(x >= 0, 1, -1), np.where(y >= 0, 1, -1); x[f], y[f] = ((1 - np.abs(n[:, 1])) * sx)[f], ((1 - np.abs(n[:, 0])) * sy)[f]; return np.round(np.c_[x, y] * 127).astype(int)
 
 
+def eye(p, n):
+    """an eye that shuts: its middle, how it slants, and how steep the face is across it, so that the closed eye still lies on the face"""
+    q = p[n[:, 2] > .3]; x, y = q[:, 0] - CX, CY - q[:, 1]; m = np.array([(x.min() + x.max()) / 2, (y.min() + y.max()) / 2]); d = np.c_[x, y] - m; w, v = np.linalg.eigh(d.T @ d); t = np.arctan2(*v[::-1, 1]); t = (t + np.pi / 2) % np.pi - np.pi / 2; k = np.linalg.lstsq(np.c_[np.ones(len(x)), d], q[:, 2], rcond=None)[0]; return [round(float(a), 3) for a in (*m, t, k[2] * np.cos(t) - k[1] * np.sin(t))]
+
+
 def main(out):
-    AO = np.load("ao.npz"); parts, S = [], {k: [] for k in ("edge", "tri", "x", "y", "z", "u", "v", "ao", "bend")}; tot = 0
+    AO = np.load("ao.npz"); eyes = {}; parts, S = [], {k: [] for k in ("edge", "tri", "x", "y", "z", "u", "v", "ao", "bend")}; tot = 0
     for n in ORDER:
-        d = np.load(f"page/{n}.npz"); p, nn, f = d["p"].astype(float), d["n"].astype(float), d["f"]; ao = np.clip(AO[n], 0, 1); b = bend(n, p); w = (CAM - p[:, 2]) / CAM; q = np.round(np.c_[(p[:, 0] - CX) * w, -(p[:, 1] - CY) * w, p[:, 2]] * Q).astype(int); o = oct_(nn * [1, -1, 1]); a = np.round(ao * 63).astype(int)
+        d = np.load(f"page/{n}.npz"); p, nn, f = d["p"].astype(float), d["n"].astype(float), d["f"]; ao = np.clip(AO[n], 0, 1); b = bend(n, p); eyes.update({n: eye(p, nn)} if n.endswith(("eye_l", "eye_r")) else {}); w = (CAM - p[:, 2]) / CAM; q = np.round(np.c_[(p[:, 0] - CX) * w, -(p[:, 1] - CY) * w, p[:, 2]] * Q).astype(int); o = oct_(nn * [1, -1, 1]); a = np.round(ao * 63).astype(int)
         f = f[:, ::-1]; key = np.c_[q, o, a, b]; key, inv = np.unique(key, axis=0, return_inverse=True); f = inv.ravel()[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; i = np.ascontiguousarray(f.ravel(), np.uint32); o2 = np.zeros_like(i); M.optimize_vertex_cache(o2, i, len(i), len(key)); f = o2.reshape(-1, 3).astype(int)
         # the triangles, one after the other: which edge of the last ones it hangs on, and which point it adds
         new = -np.ones(len(key), int); cnt = 0; fifo = []; order = []; ref = []
@@ -59,7 +60,7 @@ def main(out):
     for k in ("edge", "tri", "x", "y", "z", "u", "v", "ao", "bend"):
         v = np.array(S[k]) if k in ("edge", "tri") else zz(S[k]); lo = np.minimum(v, 255).astype(np.uint8); big = v[v >= 255].astype(np.uint16)          # one byte each; 255 means: look in the list of big ones
         blobs += [lo.tobytes(), big.astype("<u2").tobytes()]; lens.append([len(lo), len(big)])
-    head = json.dumps(dict(q=Q, cam=CAM, parts=parts, streams=lens), separators=(",", ":")).encode(); raw = struct.pack("<I", len(head)) + head + b"".join(blobs); z = gzip.compress(raw, 9, mtime=0); open(out, "wb").write(z)
+    print(eyes); head = json.dumps(dict(q=Q, cam=CAM, parts=parts, eyes=eyes, streams=lens), separators=(",", ":")).encode(); raw = struct.pack("<I", len(head)) + head + b"".join(blobs); z = gzip.compress(raw, 9, mtime=0); open(out, "wb").write(z)
     print(tot, "points", sum(p[3] for p in parts), "triangles", len(raw) // 1000, "KB raw", len(z) // 1000, "KB packed"); at = 4 + len(head)
     for k, l in zip(("edge", "tri", "x", "y", "z", "u", "v", "ao", "bend"), lens): m = l[0] + 2 * l[1]; print(f"   {k:5} {m:7} -> {len(gzip.compress(raw[at:at + m], 9)):6}   big ones {l[1]}"); at += m
 

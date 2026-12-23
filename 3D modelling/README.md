@@ -86,10 +86,18 @@ cd scripts/feline-invaders
 ./make.sh film      # ten minutes, 600 MB: 12 million points and five pictures of 2000 x 2000
 ```
 
-1. `trace.py` reads every colour island of `reference/feline-invaders-logo-sheet.webp` as a smooth outline. `layers.py` adds what the flat drawing hides: the disc goes on behind the letters, so do the beam and the shoulders.
+1. `trace.py` reads every colour island of `reference/feline-invaders-logo-sheet.webp` as a smooth outline. `layers.py` adds what the flat drawing hides: the disc goes on behind the letters, so do the beam and both cats, all the way down, because a cat that jumps shows what is under it.
 2. `volumes.py` blows each piece up like a cushion. Seen straight on, every piece still ends exactly where the drawing says.
-3. `page.py` makes the same bodies again with 34,000 points instead of 12 million: rows of points along every outline, and between them only where the surface bends. `bake.py` measures how much light reaches every point, `pack.py` puts it all into one file.
+3. `page.py` makes the same bodies again with 39,000 points instead of 12 million: rows of points along every outline, and between them only where the surface bends. `bake.py` measures how much light reaches every point, `pack.py` puts it all into one file.
 4. `render.py` lights it in Blender with the studio from `light.py`. The page has the same studio in its shader (`docs/logo.js`), so both look alike.
+
+What we learned about making it move (`docs/page.js`) and keeping its edges calm (`docs/logo.js`):
+
+- **A feeler is a ball on a springy stem.** It has no movement of its own. The head speeds up, the ball lags behind, the stem bends into an arc and pulls back harder the further it goes. Jump, turn and nod all feed the same spring, so everything fits together.
+- **A small thing on a curved face needs its own floor.** The rim of an eye or a nose is laid at a fixed height above the face under it. Solving the height right at the edge gives saw teeth.
+- **Bake the shade per group.** What moves as one piece gets its shade measured alone, or it carries the shadow of its neighbour with it when it leaves.
+- **Edges.** The canvas has exactly the pixels of the screen and sits exactly on them. The logo is drawn up to twice that size, every pixel looked at in four places, then brought down and averaged as light, not as numbers. A mirrored lamp is never drawn sharper than one pixel can show. A slow machine gets a smaller drawing by itself.
+- **Look at it from everywhere before it goes out:** twenty angles, every movement at its furthest, and a film through the hardest moments for the art director.
 
 The light version is over the 10,000 points a piece on a page may have. It is the whole page there, not a decoration on one, and weighs less than a photograph.
 

@@ -32,9 +32,12 @@ print("disc: from",seen.sum(),"points, misses by",abs(e).max().round(2),"at most
 a=np.linspace(-np.pi,np.pi,900,endpoint=False); R2=r+f(a)@c; L["disc"]=Polygon(np.c_[m[0]+R2*np.cos(a),m[1]+R2*np.sin(a)])
 bow=unary_union([G[k] for k in ("bow_l","bow_knot","bow_r")])
 L["back_bow"]=full(close(big(bow,8.4),4))
-# the shoulders and the beam go on behind the letters
-chest=G["lime_chest"]; L["lime_chest_full"]=solid(unary_union([chest,Polygon([(154,592),(161,640),(176,690),(450,690),(476,652),(479,612),(470,592)])]).buffer(1.5).buffer(-1.5))
-cy=G["cyan"]; L["cyan_full"]=solid(unary_union([Polygon(cy.exterior),Polygon([(525,592),(524,640),(538,690),(770,690),(786,640),(793,592)])]).buffer(1.5).buffer(-1.5))
+# the bodies and the beam go on behind the letters: a cat that hops shows some of what is behind them, so that part is drawn as carefully as the rest
+from scipy.interpolate import CubicSpline
+def down(pts,lean): p=np.array(pts,float); c=CubicSpline(p[:,1],p[:,0],bc_type=((1,lean),"natural")); y=np.arange(p[0,1],p[-1,1]+.1,2.); return np.c_[c(y),y]
+def body(g,left,right): return solid(unary_union([Polygon(g.exterior),Polygon(np.r_[[(left[0][0]+9,580)],left,right[::-1],[(right[0][0]-1.5,right[0][1]-4),(right[0][0]-16,582)]])]).buffer(1.5).buffer(-1.5))
+chest=G["lime_chest"]; L["lime_chest_full"]=body(chest,down([(154.7,591),(143,612),(134.5,640),(131,675),(132,715),(138,760)],-.7),down([(479.1,614),(479,640),(474,680),(465,720),(452,760)],.1))
+cy=G["cyan"]; L["cyan_full"]=body(cy,down([(526.1,591),(520,612),(517,640),(519,680),(526,720),(538,760)],-.38),down([(799.3,591),(809,612),(816,640),(818,675),(815,715),(806,760)],.6))
 b=np.array(G["beam"].exterior.coords); def_l=[];
 def line(sel):
     q=b[sel]; k=np.polyfit(q[:,1],q[:,0],1); print("beam edge",k.round(4),"miss",abs(np.polyval(k,q[:,1])-q[:,0]).max().round(2)); return k
@@ -42,12 +45,16 @@ kl=line((b[:,0]<487)&(b[:,1]>214)&(b[:,1]<280)); kr=line((b[:,0]>532)&(b[:,1]>21
 L["beam_full"]=Polygon([(np.polyval(kl,top),top),(np.polyval(kr,top),top),(np.polyval(kr,bot),bot),(np.polyval(kl,bot),bot)])
 lime=unary_union([full(G["lime_head"]),L["lime_chest_full"]]); cyan=unary_union([L["cyan_full"],bow])
 L["back_lime"]=full(close(big(lime,FIG),3)); L["back_cyan"]=full(close(unary_union([big(L["cyan_full"],FIG),big(bow,8.4),big(bow,FIG).intersection(big(L["cyan_full"],FIG+14))]),3))
-ring=G["ufo_ring"]; ell=full(close(ring,60)); L["ufo_belly"]=ell; L["back_ufo"]=full(close(big(unary_union([G["ufo_dome"],ell]),FIG),2))
+# the saucer is whole, also where the beam comes out of it: two ellipses, the outside of the ring and the inside
+def ellipse(q): c=q.mean(0); u=(q-c)/50; k=np.linalg.lstsq(np.c_[u[:,0]**2,u[:,0]*u[:,1],u[:,1]**2,u[:,0],u[:,1]],np.ones(len(u)),rcond=None)[0]; E=np.array([[k[0],k[1]/2],[k[1]/2,k[2]]]); m=-np.linalg.solve(2*E,k[3:]); v,w=np.linalg.eigh(E/(1+m@E@m)); a=np.linspace(0,2*np.pi,360,endpoint=False); g=Polygon((w@(np.c_[np.cos(a),np.sin(a)]/np.sqrt(v)).T).T*50+m*50+c); print("ellipse",np.round(g.bounds),"misses by",round(max(g.exterior.distance(Point(p)) for p in q),2)); return g
+ring=G["ufo_ring"]; q=np.array(solid(ring).exterior.coords); far=np.array([solid(ring).convex_hull.exterior.distance(Point(p)) for p in q]); ell=ellipse(q[(far<.7)&(q[:,1]<206)]); L["ufo_belly"]=ellipse(q[(far>9)&(q[:,1]<197)]); ell=unary_union([ell,full(ring)]); L["back_ufo"]=full(close(big(unary_union([G["ufo_dome"],ell]),FIG),2))
 
 # where the file shows an edge, that edge wins
-B=G["beam"]; L["back_ufo"]=L["back_ufo"].difference(L["beam_full"].buffer(.01)); poly=lambda g,a=3: unary_union([q for q in (g.geoms if hasattr(g,"geoms") else [g]) if q.geom_type=="Polygon" and q.area>a])
+B=G["beam"]; poly=lambda g,a=3: unary_union([q for q in (g.geoms if hasattr(g,"geoms") else [g]) if q.geom_type=="Polygon" and q.area>a])
 seenparts=unary_union([full(G["lime_chest"]),G["cyan"],B])
 L["back_letters"]=unary_union([L["back_letters"],Polygon([(455,616),(515,616),(520,720),(440,720)])]).difference(seenparts.intersection(box(0,575,2000,640)))
+for x0,x1 in ((130,157),(842,797)):
+    e=[max(q.bounds[1] for q in [L["back_letters"].intersection(LineString([(x,570),(x,640)]))]) for x in (x0,x1+(4 if x1>x0 else -4))]; L["back_letters"]=L["back_letters"].difference(Polygon([(x0,570),(x1,570),(x1,e[1]),(x0,e[0])]))
 for k in ("back_letters","back_lime","back_cyan","back_ufo"): L[k]=L[k].intersection(unary_union([O,L["back_letters"].buffer(-6)])) if k!="back_letters" else L[k].intersection(O)
 strip=poly(L["beam_full"].intersection(box(0,206,2000,617)).difference(B).difference(L["back_letters"])); x=lambda q:q.representative_point()
 for q in (strip.geoms if hasattr(strip,"geoms") else [strip]): k="back_lime" if x(q).x<np.interp(x(q).y,[206,430,616],[510,500,500]) else "back_cyan"; L[k]=unary_union([L[k],q.buffer(.05)])
@@ -72,4 +79,5 @@ def draw(g,c):
 draw(L["disc"],(70,70,70)); draw(L["beam_full"],(255,255,255)); draw(L["back_lime"],(30,60,20)); draw(L["back_cyan"],(70,50,10)); draw(L["lime_chest_full"],(0,200,150)); draw(L["cyan_full"],(230,190,0)); draw(G["lime_head"],(0,255,187)); draw(L["back_bow"],(0,0,90)); draw(bow,(107,26,255)); draw(L["back_ufo"],(80,30,60)); draw(ell,(20,20,20)); draw(ring,(230,230,230)); draw(G["ufo_dome"],(230,230,230)); draw(L["back_letters"],(45,35,35)); draw(let,(107,26,255))
 for q,c in ((O.difference(U),(0,0,255)),(U.difference(O),(255,0,0))): draw(q,c)
 cv2.imwrite("layers.png",vis)
+vis[:]=255; draw(L["disc"],(70,70,70)); draw(L["back_ufo"],(80,30,60)); draw(L["ufo_belly"],(20,20,20)); draw(ring,(230,230,230)); draw(L["beam_full"],(255,255,255)); draw(L["back_lime"],(30,60,20)); draw(L["back_cyan"],(70,50,10)); draw(L["lime_chest_full"],(0,200,150)); draw(L["cyan_full"],(230,190,0)); draw(G["lime_head"],(0,255,187)); draw(L["back_letters"].exterior.buffer(.6),(0,0,255)); cv2.imwrite("behind.png",vis)
 json.dump(dict(shapes={k:mapping(g) for k,g in {**G,**L}.items()},disc=[*m,r]),open("layers.json","w"))
