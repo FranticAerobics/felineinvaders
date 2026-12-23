@@ -1,6 +1,6 @@
 # Feline Invaders
 
-> An open source game and film studio. The tools that we create are free for everyone to use, forever. The films and the games that we create, as pieces of art, remain our intellectual property.
+> An open source game and film studio. The tools that we create are free for everyone to use, forever. The art we create, the films and the games, remains our intellectual property.
 
 - Website: https://felineinvaders.com/
 - Repository: https://github.com/FranticAerobics/felineinvaders
@@ -16,7 +16,7 @@ Whatever is in the repository: tools and scripts, game logic, techniques, 3D mod
 - Forever: the licence has no end date and cannot be taken back.
 - It covers the files, not the names and the logos in them (Feline Invaders, SREday, LLMday, PLATFORMday). Those stay with their owners.
 
-The films and the games themselves are not in the repository. They remain the intellectual property of Feline Invaders.
+The art means the films and the games themselves. They are not in the repository and remain the intellectual property of Feline Invaders.
 
 ## What is in the repository today
 

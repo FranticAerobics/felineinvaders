@@ -7,7 +7,7 @@ blueprint: blueprints/landing-page.jpg
 
 ## Asked for
 
-Two signs and nothing else. The tools that the studio creates are free for everyone to use, forever; its films and games, as pieces of art, remain its intellectual property. Said plainly and modestly, one sentence each, no slogan, no jargon: somebody from film understands it as well as somebody who writes code.
+Two signs and nothing else. The tools that the studio creates are free for everyone to use, forever; the art it creates, its films and games, remains its intellectual property. Said plainly and modestly, one sentence each, no slogan, no jargon: somebody from film understands it as well as somebody who writes code.
 
 One of the cats from the logo peeks over each sign: the lime one for the tools, the blue one for the films and the games.
 

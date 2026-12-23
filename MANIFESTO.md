@@ -2,7 +2,7 @@
 
 The tools that we create are **free for everyone to use, forever.**
 
-The films and the games that we create, as pieces of art, **remain our intellectual property.**
+The art we create **remains our intellectual property.**
 
 | Free to use | Ours |
 |---|---|

@@ -12,7 +12,7 @@ An open source game and film studio. [felineinvaders.com](https://felineinvaders
 
 ## Manifesto
 
-The tools that we create are free for everyone to use, forever. The films and the games that we create, as pieces of art, remain our intellectual property. [What is what](MANIFESTO.md).
+The tools that we create are free for everyone to use, forever. The art we create, the films and the games, remains our intellectual property. [What is what](MANIFESTO.md).
 
 How to set the tools up and use them, step by step, for people and their AI assistants: [llms.txt](docs/llms.txt).
 
