@@ -133,13 +133,14 @@
    "about": "bumper"
   },
   {
-   "picture": "statue-no-arm.webp",
+   "picture": "statue.webp",
+   "spoil": "arm gone",
    "name": "Statue of Liberty",
    "owner": [
     "round",
     "stop"
    ],
-   "about": "arm|hand|tablet"
+   "about": "arm|torch|hand"
   }
  ],
  "one_prompt": [

@@ -8,12 +8,14 @@
         --model piece.npz             the 3D piece behind the picture: is it light enough for a page?
   desk.py sweep [--since 7d] [--dry]     graphics on our sites that nobody has looked at yet; prints only what is off
   desk.py flags                      what is still flagged
+  desk.py show  <number...> [--file x.mp4]     a flag made ready for the owner's page: two pictures, the place to circle, the words
   desk.py drop  <number...> "why"    Claude looked at the real page and the flag is wrong: the owner never hears of it
+  desk.py told  <number...>          the owner has heard of these flags: a week of quiet about them
   desk.py word  <number> ok|redo ["why"]      the owner's word on a verdict; it wins, and the director learns from it
   desk.py test                       does the director still see what the owner sees?
 
 The eye is a fresh Claude that knows nothing of us or of who made the picture (`claude -p --safe-mode`, on the normal
-subscription), three of them, and the middle score counts. Each looks twice: first cold, without being told what it is looking
+subscription), three of them (five when they do not agree whether it can go), and the middle score counts. Each looks twice: first cold, without being told what it is looking
 at, then with the brief, the blueprint, the family beside it, and the owner's earlier calls as the measure. Every look also answers:
 could an ordinary visitor point at something and say "an AI made this"? Then it does not go out. A video is shown as moments in order
 and as bursts of frames right after each other, where hands and letters change shape. What it goes by is in DIRECTOR.md.
@@ -31,6 +33,7 @@ WAITING = Path.home() / ".galaxybrain" / "art" / "waiting.json"
 SHEETS = HERE / "desk" / "sheets"                             # the pictures the director was shown; not in git
 STAGE = (28, 30, 36)                                          # the dark stage of our headers
 GO, ROUND = 80, 60
+RUN = 8                                                       # frames in a burst: long enough to see somebody turn round
 MOVES = (".mp4", ".webm", ".mov", ".m4v", ".gif")
 SAYS = {"go": "let it go", "round": "one round", "stop": "stop"}
 PLACES = {"page": "a web page, where it is one of several small things and the page has to open fast", "film": "a film or a picture that is rendered once and shown large, on social media or on a stage",
@@ -96,13 +99,14 @@ def cold(sheet, moving=False):
 
 
 def jury(b, stage, small, sheets, labels, but=(), seats=3, moving=False):
-    """Three fresh looks, the middle one counts: one look alone is ten points up or down by chance."""
+    """Three fresh looks, the middle one counts: one look alone is ten points up or down by chance. When they stand on both sides of the line, two more look."""
     owner, calls = anchors(but)
     def one(_):
         first = cold(small, moving)
         return {**judge(b, stage, sheets, first, labels, owner, calls), "cold": first}
     with ThreadPoolExecutor(seats) as pool:
-        votes = sorted(pool.map(one, range(seats)), key=lambda v: v["score"])
+        votes = list(pool.map(one, range(seats))); torn = min(v["score"] for v in votes) < GO <= max(v["score"] for v in votes)
+        votes = sorted(votes + (list(pool.map(one, range(2))) if torn else []), key=lambda v: v["score"])
     mid = votes[len(votes) // 2]; ai = sorted((v["ai"] for v in votes), key=WHO.index)[len(votes) // 2]
     if ai != mid["ai"]:                                       # the middle opinion here too, with the words of somebody who holds it
         mid = {**mid, "ai": ai, "tell": next(v["tell"] for v in votes if v["ai"] == ai)}
@@ -204,7 +208,7 @@ def cold_sheet(im, size):
 
 
 def film(path):
-    """A video, the way a visitor meets it: twelve moments in order, and three bursts (five frames right after each other) where most is moving."""
+    """A video, the way a visitor meets it: twelve moments in order, and three bursts (RUN frames right after each other) where most is moving."""
     import cv2
     from PIL import Image
     c = cv2.VideoCapture(str(path)); fps = c.get(cv2.CAP_PROP_FPS) or 25; n = int(c.get(cv2.CAP_PROP_FRAME_COUNT)); step = max(1, round(fps * .1)); long_ = n > 4000; move = {}
@@ -221,13 +225,13 @@ def film(path):
             x = cv2.resize(cv2.cvtColor(x, cv2.COLOR_BGR2GRAY), (96, 54)); move[n] = 0. if last is None else float(cv2.absdiff(x, last).mean()); last = x; n += 1
     if not n:
         sys.exit(f"Cannot open the video {path}.")
-    whole = 4 * step + 1; cut = 6 * (sorted(move.values())[len(move) // 2] + 2); bursts = []
+    whole = (RUN - 1) * step + 1; cut = 6 * (sorted(move.values())[len(move) // 2] + 2); bursts = []
     for k in sorted(move, key=lambda k: -(move[k] if long_ else sum(move.get(k + i, 0) for i in range(whole)))):
         if k + whole <= n and all(abs(k - j) > max(whole, n // 8) for j in bursts) and (move[k] < cut if long_ else max(move.get(k + i, 0) for i in range(1, whole)) < cut):
             bursts.append(k)
         if len(bursts) == 3:
             break
-    moments = sorted({min(n - 1, int(n * (i + .5) / 12)) for i in range(12)}); want = set(moments) | {k + i * step for k in bursts for i in range(5)}; got = {}; c.release(); c = cv2.VideoCapture(str(path))
+    moments = sorted({min(n - 1, int(n * (i + .5) / 12)) for i in range(12)}); want = set(moments) | {k + i * step for k in bursts for i in range(RUN)}; got = {}; c.release(); c = cv2.VideoCapture(str(path))
     if long_:
         for k in sorted(want):
             c.set(cv2.CAP_PROP_POS_FRAMES, k); ok, x = c.read(); got.update({k: x} if ok else {})
@@ -237,15 +241,16 @@ def film(path):
             if ok and k in want:
                 got[k] = x
     pic = lambda k: (f"{k / fps:.1f} s", Image.fromarray(cv2.cvtColor(got[k], cv2.COLOR_BGR2RGB)).convert("RGBA"))
-    return [pic(k) for k in moments if k in got], [[pic(k + i * step) for i in range(5) if k + i * step in got] for k in sorted(bursts)]
+    return [pic(k) for k in moments if k in got], [[pic(k + i * step) for i in range(RUN) if k + i * step in got] for k in sorted(bursts)]
 
 
 def film_sheets(path, name=None):
     """(first look, sheets for the second look, what is on them, the first moment as a still)"""
     moments, bursts = film(path); small = lambda cells, w, per: [[(t, fit(im, w, w)) for t, im in cells[i:i + per]] for i in range(0, len(cells), per)]
-    sheets = [jpg(lay(small(moments, 460, 4)), name)] + ([jpg(lay([[(t, fit(im, 370, 370)) for t, im in r] for r in bursts]), name and name + "-bursts")] if bursts else [])
+    sheets = [jpg(lay(small(moments, 460, 4)), name)] + [jpg(lay(small(r, 460, 4)), name and f"{name}-burst-{i}") for i, r in enumerate(bursts, 1)]
     return jpg(lay(small(moments[::2], 620, 3))), sheets, "The first picture shows moments of the video in order, with the second they are at" + (
-        "; the next one shows bursts, five frames right after each other, a tenth of a second apart: follow hands, faces, letters and things from one frame to the next." if bursts else "."), moments[len(moments) // 2][1]
+        f"; each of the next ones is a burst, {RUN} frames right after each other, a tenth of a second apart: follow hands, faces, letters and things from one frame to the next. "
+        "Somebody who turns round shows their back for a moment, without a face: that is a turn, not a mistake." if bursts else "."), moments[len(moments) // 2][1]
 
 
 # ---------------------------------------------------------------- briefs, and the desk's memory
@@ -504,6 +509,15 @@ def drop(a):
     keep(es, "Art director: dropped " + ", ".join(f"#{n}" for n in a.numbers))
 
 
+def told(a):
+    """The owner has heard of these flags. They stay open and on the page; the session start does not bring them up again for a week."""
+    es = log()
+    for e in es:
+        if e["n"] in a.numbers:
+            e["told"] = f"{datetime.date.today():%Y-%m-%d}"
+    keep(es, "Art director: told the owner about " + ", ".join(f"#{n}" for n in a.numbers)); print("Noted.")
+
+
 def flags(a):
     es = open_flags()
     for e in es:
@@ -511,12 +525,58 @@ def flags(a):
     print(f"\n{len(es)} flagged." if es else "Nothing is flagged.")
 
 
+# ---------------------------------------------------------------- the owner's page (desk-page/index.html): what is off, circled in red
+
+def cut(im, cx, cy, side, light):
+    """A square piece of a picture around one point; where the picture ends, the ground of its page."""
+    from PIL import Image
+    side = max(1, round(side)); o = Image.new("RGB", (side, side), (255, 255, 255) if light else STAGE); o.paste(im, (round(side / 2 - cx), round(side / 2 - cy)), im); return fit(o, 800, 800)
+
+
+def point(im, f, light):
+    """Where on the picture is it? (x, y, w, h) in pixels, or None when it is about all of it."""
+    n = {"type": "number"}; flat = cut(im, im.width / 2, im.height / 2, max(im.size), light); r = ask(
+        f"You looked at this before and said about \"{f['part']}\": {f['now']}\n\nNow point at it: the smallest box around what is off, in per cent of this square picture. x and y are its upper left corner, counted from the left "
+        "and from the top edge, w and h are its width and height. If it is about the whole picture and not about one place, all four are 0.", [jpg(fit(flat, 1000, 1000))], obj(x=n, y=n, w=n, h=n))
+    k = max(im.size) / 100; return (r["x"] * k - (max(im.size) - im.width) / 2, r["y"] * k - (max(im.size) - im.height) / 2, r["w"] * k, r["h"] * k) if r["w"] > 0 and r["h"] > 0 else None
+
+
+def show(a):
+    """Two pictures for each flag. A still: all of it, and a close-up. A video: a moment where it is right, and one where it is off."""
+    es = {e["n"]: e for e in log()}; light = json.loads((HERE / "sites.json").read_text(encoding="utf-8"))["light"]; out = HERE / "desk" / "show"; out.mkdir(parents=True, exist_ok=True)
+    for n in a.numbers:
+        e = es[n]; file = e["pictures"][0]["file"]; folder, _, path = file.partition("/"); f = (e["fix"] or [{"part": e["piece"], "now": e["why"], "make_it": ""}])[0]
+        src = Path(a.file) if a.file else Path(tempfile.mkdtemp()) / Path(file).name; white = a.light or bool(re.search(light, file))
+        if not a.file:
+            src.write_bytes(git(GITHUB / folder, "cat-file", "blob", e["pictures"][0]["sha"], raw=True))
+        if str(src).lower().endswith(MOVES):
+            moments, bursts = film(src); all_ = sorted({x[0]: x for x in moments + [x for b in bursts for x in b]}.values(), key=lambda x: float(x[0].split()[0])); cells = [(str(k), fit(im, 460, 460)) for k, (_, im) in enumerate(all_, 1)]
+            r = ask(f"Moments of a video, numbered in order. You looked at it before and said about \"{f['part']}\": {f['now']}\n\noff: the number of the moment that shows this best.\n"
+                    "right: the number of a moment in which the same thing is there and as it should be; 0 when there is none.", [jpg(lay([cells[i + j:i + j + 4] for j in range(0, len(cells[i:i + 12]), 4)])) for i in range(0, len(cells), 12)],
+                    obj(off={"type": "integer"}, right={"type": "integer"}))
+            (t, im), good = all_[min(max(r["off"], 1), len(all_)) - 1], all_[r["right"] - 1] if 0 < r["right"] <= len(all_) else None; b = point(im, f, white); w, h = im.size
+            side = min(w, h) if max(w, h) > 1.25 * min(w, h) else max(w, h); mid = [min(max(c, side / 2), s - side / 2) if s > side else s / 2 for c, s in zip((b[0] + b[2] / 2, b[1] + b[3] / 2) if b else (w / 2, h / 2), (w, h))]
+            pics = [(good[1], *mid, side, f"{good[0]}, right", None)] if good else []; pics.append((im, *mid, side, f"{t}, off", b))
+        else:
+            im = picture(src); b = point(im, f, white); w, h = im.size; pics = [(im, w / 2, h / 2, 1.06 * max(w, h), "all of it", None if b and max(b[2:]) < .7 * max(w, h) else b)]
+            if b and max(b[2:]) < .7 * max(w, h):
+                pics.append((im, b[0] + b[2] / 2, b[1] + b[3] / 2, min(max(1.6 * max(b[2:]), .3 * max(w, h)), 1.06 * max(w, h)), "close up", b))
+        made = []
+        for k, (im, cx, cy, side, cap, b) in enumerate(pics, 1):
+            p = out / f"{n}-{k}.jpg"; p.write_bytes(jpg(cut(im, cx, cy, side, white))); ring = b and [round(100 * v / side, 1) for v in (b[0] - .1 * b[2] - cx + side / 2, b[1] - .1 * b[3] - cy + side / 2, 1.2 * b[2], 1.2 * b[3])]
+            made.append({"src": str(p), "cap": cap, "alt": f"{e['piece']}, {cap}", **({"box": ring} if ring else {})})
+        when = datetime.datetime.strptime(e["when"][:10], "%Y-%m-%d"); doc = {"n": n, "piece": e["piece"], "where": file, "score": e["score"], "verdict": e["verdict"], "why": e["why"], "cold": e["cold"]["first"], "ai": e["ai"], "tell": e["tell"], "fixes": e["fix"],
+                                                                                "when": f"{when:%B} {when.day} {when.year}", "pictures": made}
+        (out / f"{n}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8"); print(f"#{n} {e['piece']}: {out / f'{n}.json'}\n" + "\n".join(f"   {m['src']}  {m['cap']}{'  circle ' + str(m['box']) if 'box' in m else ''}" for m in made))
+    print("\nLook at the pictures. Then upload them to the owner's page, put their addresses into src, say in 'where' in plain words where a visitor meets the piece, and write each one as looks/<number>.")
+
+
 def test(a):
     """The owner's own verdicts from the past, and things that are bad on purpose. The director has to come to the same ones, without being shown the call on the piece in question."""
     c_ = json.loads((HERE / "calibration" / "verdicts.json").read_text(encoding="utf-8")); good = n = 0
     todo = [{**{k: c_[k] for k in ("family", "where", "asked", "size")}, **c} for c in c_["pieces"] + c_["spoiled"]] + c_["one_prompt"]
     for c in todo:
-        if a.only and a.only.lower() not in (c["name"] + c["picture"]).lower():
+        if a.only and a.only.lower() not in " ".join((c["name"], c["picture"], c.get("spoil", ""))).lower():
             continue
         im = spoil(picture(HERE / "calibration" / c["picture"]), c.get("spoil")); b = {"name": c["name"], "where": c["where"], "text": f"## Asked for\n{c['asked']}"}
         b["family"] = [HERE / "calibration" / f for f in c.get("family", []) if f != c["picture"] and f not in c.get("not_beside", [])]
@@ -543,6 +603,9 @@ def spoil(im, how):
         a, b = (round(w * .775), round(h * .595)), (round(w * .98), round(h * .735)); part = im.crop((*a, *b)); k = 1.75; big = part.resize((round(part.width * k), round(part.height * k)), Image.LANCZOS)
         d = Image.new("L", part.size); ImageDraw.Draw(d).polygon([(0, part.height * .78), (part.width, part.height * .02), (part.width, part.height * .32), (part.width * .1, part.height), (0, part.height)], fill=255); d = d.resize(big.size)
         out = Image.new("RGBA", (w + 70, h)); out.paste(im, (0, 0)); out.paste(big, (a[0] - round(part.width * .28), a[1] - round(part.height * .30)), d); return out
+    if how == "arm gone":                                     # the torch hangs in the air
+        im = im.copy(); hole = Image.new("L", im.size, 0); ImageDraw.Draw(hole).polygon([(round(w * x), round(h * y)) for x, y in ((.215, .095), (.25, .10), (.285, .14), (.32, .22), (.335, .262), (.30, .275), (.215, .283), (.185, .24), (.185, .215), (.205, .20))], fill=255)
+        im.paste((0, 0, 0, 0), (0, 0, w, h), hole); return im
     if how == "blurred":
         return fit(fit(im, 26, 26), w, h)
     return im
@@ -555,14 +618,15 @@ def main():
         if n == "look":
             q.add_argument("--name"); q.add_argument("--asked", default=""); q.add_argument("--where", default=""); q.add_argument("--stage", choices=("idea", "build", "page"), default="build"); q.add_argument("--size", type=int, default=300); q.add_argument("--light", action="store_true"); q.add_argument("--for", dest="use", choices=list(PLACES)); q.add_argument("--model")
     q = s.add_parser("word"); q.add_argument("number", type=int); q.add_argument("word", choices=("ok", "redo")); q.add_argument("note", nargs="?")
-    q = s.add_parser("drop"); q.add_argument("numbers", type=int, nargs="+"); q.add_argument("why"); s.add_parser("flags"); q = s.add_parser("test"); q.add_argument("--only")
+    q = s.add_parser("told"); q.add_argument("numbers", type=int, nargs="+")
+    q = s.add_parser("drop"); q.add_argument("numbers", type=int, nargs="+"); q.add_argument("why"); s.add_parser("flags"); q = s.add_parser("show"); q.add_argument("numbers", type=int, nargs="+"); q.add_argument("--file"); q.add_argument("--light", action="store_true"); q = s.add_parser("test"); q.add_argument("--only")
     q = s.add_parser("sweep"); q.add_argument("--since"); q.add_argument("--dry", action="store_true"); q = s.add_parser("count"); q.add_argument("--daily", action="store_true")
     a = p.parse_args()
-    if a.do in ("pick", "look", "test") or a.do == "sweep" and not a.dry:
-        with_pictures(videos=a.do == "sweep" or a.do == "look" and a.pictures[0].lower().endswith(MOVES))
+    if a.do in ("pick", "look", "test", "show") or a.do == "sweep" and not a.dry:
+        with_pictures(videos=a.do in ("sweep", "show") or a.do == "look" and a.pictures[0].lower().endswith(MOVES))
     if a.do == "pick" and not a.brief:
         sys.exit("A pick needs a brief.")
-    return {"pick": pick, "look": look, "word": word, "drop": drop, "flags": flags, "sweep": sweep, "count": count, "test": test}[a.do](a)
+    return {"pick": pick, "look": look, "word": word, "drop": drop, "told": told, "flags": flags, "show": show, "sweep": sweep, "count": count, "test": test}[a.do](a)
 
 
 if __name__ == "__main__":

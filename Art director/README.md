@@ -31,9 +31,19 @@ The full text it goes by is `DIRECTOR.md`. Change that, then run the test.
 | Command | |
 |---|---|
 | `flags` | what is flagged and waits for a word |
+| `show <number>` | a flag made ready for the owner's page: two pictures, the spot to circle, the words |
+| `told <number>` | the owner has heard of it: a week of quiet |
 | `word <number> ok` or `redo`, `"why"` | the owner's word. It wins, and the director goes by it from then on |
 | `test` | the owner's old calls, good pieces broken on purpose, and one-line pictures. It has to get them all right |
 
+## The owner's page
+
+`desk-page/index.html` shows each flag as a strip of film with the spot circled in red, one plain sentence, *What's going on?*, and two buttons: *Fine as it is* and *Redo it*. Below it, what went out. The file here is only the page. It lives as a private Claude artifact whose storage holds the pieces (`looks/<number>`) and the answers (`words/<number>`); its address is in `desk.json`, next to the verdicts, not in this repo.
+
+- **A new flag.** `desk.py show <number>` cuts the pictures, finds the spot and writes the words, all into `desk/show/`. Look at them, say in plain words where a visitor meets the piece, upload the pictures to the page, put their addresses into `src`, and write the file as `looks/<number>`.
+- **An answer.** Read `words`, pass each new one on with `desk.py word <number> ok|redo "why"`, and do what it says: *redo* goes the whole way again, from the blueprint. Then write one short sentence into `done` of `looks/<number>`; the piece moves down to what went out.
+- **Changed the page?** Look at it in six widths, in light and dark, before it goes up.
+
 ## How it works
 
-Three fresh Claudes on the normal subscription, nothing extra to pay, each looks twice: once without being told anything, once with the brief, the blueprint, the family and the owner's earlier calls. The middle score counts. They never know who made the piece. Needs Claude Code, and the Python kit of `../3D modelling` (`fetch-tools.sh`). Verdicts are kept in a private place, not here.
+Three fresh Claudes on the normal subscription, nothing extra to pay, each looks twice: once without being told anything, once with the brief, the blueprint, the family and the owner's earlier calls. The middle score counts; when they do not agree whether it can go, two more look. They never know who made the piece. Needs Claude Code, and the Python kit of `../3D modelling` (`fetch-tools.sh`). Verdicts are kept in a private place, not here.

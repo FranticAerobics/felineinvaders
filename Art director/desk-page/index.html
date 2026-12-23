@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Art director's desk</title>
+<meta name="claude:search" content="A photographer's contact sheet on which an art director marks what looks off in our pictures and videos. Each flagged picture shows its frames on a strip of film with a red pencil circle around the problem, a score out of 100, and one plain sentence. You answer with a button, fine as it is or redo it, and can add why. Below: what went out. Also called: picture review, approval page, evaluation desk.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=Caveat+Brush&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#111,#f2f2f0);--soft:light-dark(#595959,#b4b4b0);--film:#070707;--hole:light-dark(#fff,#4b4b48);--red:light-dark(#d3221a,#ff5a4d);--pencil:#e8291d;--stop:#cf2118;--pill:light-dark(#161616,#4a4a47);--field:light-dark(#f1f1ef,#242423)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,48px)}h2{font-size:34px}h3{font-size:28px}
+p{margin:0;text-wrap:pretty}
+.band{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{padding-block:clamp(22px,3.4vw,44px) clamp(16px,2vw,26px)}
+header p{color:var(--soft);font-size:19px;margin-top:4px}
+article{display:grid;gap:18px 40px;margin-bottom:clamp(40px,5vw,64px)}
+
+/* the film */
+.film{background:var(--film);color:#f4f1e6;border-radius:2px;align-self:start;padding:8px 10px;display:grid;gap:8px}
+.holes{height:11px;margin-inline:-4px;background:var(--hole);-webkit-mask:var(--perf) 0 0/26px 11px round;mask:var(--perf) 0 0/26px 11px round;--perf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='11'%3E%3Crect x='5' width='16' height='11' rx='3'/%3E%3C/svg%3E")}
+.frames{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:start}
+.frame{margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:zoom-in;display:block;width:100%}
+.shot{display:block;position:relative;aspect-ratio:1;background:#1c1c1c}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:3px}
+.shot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--pencil);stroke-linecap:round;stroke-linejoin:round}
+.frame small{display:block;font:500 15px/1.25 "Barlow Condensed","Arial Narrow",Arial,sans-serif;padding-top:6px;letter-spacing:.02em}
+
+.blank .score{color:var(--pencil);display:grid;place-items:center;height:clamp(110px,16vw,200px)}
+
+/* what he says */
+.say{display:grid;gap:12px;align-content:start;justify-items:start}
+.head{display:flex;gap:16px;align-items:center}
+.score{font:400 62px/.8 "Caveat Brush","Marker Felt",cursive;color:var(--red);flex:none;transform:rotate(-4deg)}
+.where{color:var(--soft);font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+.why{font-size:19px;max-width:36em}
+details{width:100%;max-width:40em}
+summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:10px;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:9px;height:9px;border:solid var(--red);border-width:0 3px 3px 0;transform:rotate(-45deg);margin-right:2px}
+details[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+dl{margin:0 0 8px;display:grid;gap:14px}dt{font-weight:600}dd{margin:0;color:var(--soft)}dd+dd{margin-top:8px}dd b{color:var(--ink);font-weight:500}
+
+button{font:inherit;color:inherit}
+.pills{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{background:var(--pill);color:#fff;border:0;border-radius:99px;min-height:46px;padding:0 24px;font-weight:600;cursor:pointer}
+.pill.red{background:var(--stop)}.pill.small{flex:none;padding:0 18px;font-size:15px;min-height:44px}
+.quiet{background:none;border:0;min-height:44px;padding:0 6px;font-weight:600;color:var(--soft);cursor:pointer}
+@media(hover:hover){.pill:hover{filter:brightness(1.22)}.quiet:hover{color:var(--ink)}}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:4px}.pill:focus-visible{border-radius:99px}
+.answer{display:grid;gap:10px;width:100%;max-width:36em}
+.answer b{font-weight:600}
+.note{display:flex;flex-wrap:wrap;gap:10px}
+label{flex-basis:100%;color:var(--soft);font-size:15px;margin-bottom:-6px}
+input{flex:1 1 200px;background:var(--field);color:var(--ink);border:0;border-radius:99px;min-height:46px;padding:0 20px;font:inherit}
+.state{color:var(--soft);font-size:15px;min-height:1.5em}
+
+/* what went out */
+#out{padding-bottom:clamp(28px,4vw,56px)}
+#out>p{color:var(--soft);margin:6px 0 22px;max-width:44em}
+#went{display:grid;gap:34px 26px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#went article{margin:0;gap:12px;grid-template-rows:auto 1fr}
+#went .score{font-size:46px}#went h3{font-size:23px}#went .why{font-size:16px}#went .say{gap:8px;align-content:stretch;grid-template-rows:auto 1fr auto}
+#went .frames{grid-auto-columns:calc(50% - 5px)}
+
+dialog{border:0;padding:0;background:var(--film);color:#f4f1e6;width:min(94vw,86vh);max-width:none;border-radius:3px}
+dialog::backdrop{background:#000c}
+dialog .shot{aspect-ratio:1}dialog .shot img{object-fit:contain}
+dialog form{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 14px}
+dialog .pill{background:#4a4a47}
+
+@media(min-width:860px){article{grid-template-columns:minmax(0,1.28fr) minmax(0,1fr)}#went article{grid-template-columns:minmax(0,1fr)}.say{align-content:center}}
+@media(max-width:420px){.film{padding-inline:7px}.frames{gap:7px}.pills .pill:not(.small){flex:1 1 130px;padding:0 14px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>The art director’s desk</h1>
+  <p id="count" role="status">Fetching the pictures</p>
+</header>
+<main>
+  <section id="wait" class="band" aria-label="Waiting for your word"></section>
+  <section id="out" class="band" hidden>
+    <h2>What went out</h2>
+    <p>80 and up goes out by itself. Your word beats the score, and the director goes by it from then on.</p>
+    <div id="went"></div>
+  </section>
+</main>
+<dialog id="big" aria-label="The picture, large">
+  <span class="shot"></span>
+  <form method="dialog"><span></span><button class="pill">Close</button></form>
+</dialog>
+<script>
+{
+const $ = s => document.querySelector(s), SAID = {ok: 'Fine as it is', redo: 'Redo it'};
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.flat(4).filter(k => k != null && k !== '')); return e; };
+
+/* The red pencil. All of it is drawn in per cent of the frame. */
+const line = p => { let d = `M${p[0]}`; for (let i = 1; i < p.length - 1; i++) d += `Q${p[i]} ${p[i].map((v, k) => (v + p[i + 1][k]) / 2)}`; return d + `L${p.at(-1)}`; };
+const PENCIL = {
+  ring: ([x, y, w, h]) => [line(Array.from({length: 29}, (_, i) => { const a = -2.3 + i * .262, k = 1 + .028 * Math.sin(i * 1.9) + i * .0042; return [x + w / 2 + Math.cos(a) * w / 2 * k, y + h / 2 + Math.sin(a) * h / 2 * k]; }))],
+  pick: () => [line([[2, 4], [40, 2.6], [98, 3.6]]), line([[96.6, 1.5], [97.8, 50], [96.8, 98.5]]), line([[98.6, 96.6], [50, 97.8], [1.4, 96.4]]), line([[3.4, 98.6], [2.2, 50], [3.2, 1.4]])],
+  cross: () => [line([[9, 10], [48, 52], [92, 91]]), line([[91, 9], [53, 47], [8, 92]])]};
+const NS = 'http://www.w3.org/2000/svg';
+const marks = p => {
+  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true');
+  for (const d of [...(Array.isArray(p.box) ? PENCIL.ring(p.box.map(Number)) : []), ...(Object.hasOwn(PENCIL, p.mark) && p.mark !== 'ring' ? PENCIL[p.mark]() : [])])
+    for (const [w, o, dash] of [[1.9, .92, ''], [2.6, .3, '2.4 1 .7 1.4 3.8 1']]) { const t = document.createElementNS(NS, 'path'); for (const [k, v] of Object.entries({d, 'stroke-width': w, 'stroke-opacity': o, 'stroke-dasharray': dash})) if (v !== '') t.setAttribute(k, v); s.append(t); }
+  return s;
+};
+const own = u => /^\/_blob\/[\w.~-]+$|^https:\/\/[\w.-]+\/_blob\/[\w.~-]+$/.test(u) ? u : self.deskTest ? u : '';
+const shot = p => [el('img', {src: own(String(p.src)), alt: String(p.alt || p.cap || ''), loading: 'lazy', decoding: 'async'}), marks(p)];
+const large = p => { const d = $('#big'); d.querySelector('.shot').replaceChildren(...shot(p)); d.querySelector('span:not(.shot)').textContent = p.cap || ''; d.showModal(); };
+$('#big').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+const film = pics => el('div', {className: 'film'}, el('div', {className: 'holes'}), el('div', {className: 'frames'},
+  pics.map(p => { const b = el('button', {className: 'frame', type: 'button', title: 'See it large'}, el('span', {className: 'shot'}, shot(p)), p.cap ? el('small', {}, String(p.cap)) : ''); b.onclick = () => large(p); return b; })), el('div', {className: 'holes'}));
+
+const WHO = {'a professional': 'Only somebody who does this for a living.', anyone: 'Yes, anybody.'};
+const story = l => { const d = el('dl', {}); const row = (t, ...dd) => d.append(el('div', {}, el('dt', {}, t), dd));
+  if (l.cold) row('First impression', el('dd', {}, String(l.cold)));
+  if (l.fixes?.length) row('What to change', l.fixes.map(f => el('dd', {}, el('b', {}, `${f.part}. `), `Now: ${f.now} Better: ${f.make_it}`)));
+  if (WHO[l.ai]) row('Can a visitor tell that an AI made it?', el('dd', {}, WHO[l.ai] + (l.tell ? ` ${l.tell}` : '')));
+  if (l.when) row('Looked at', el('dd', {}, String(l.when)));
+  return el('details', {}, el('summary', {}, 'What\u2019s going on?'), d); };
+
+/* ---- the page's state: what the director wrote (looks), what the owner said (words), what is being typed (typed) */
+let db = null, looks = new Map(), words = new Map(), typed = {}, busy = {}, failed = {}, cards = new Map(), shown = '';
+
+const save = async (n, what) => {                                    // one write at a time per piece, the newest one last
+  const before = busy[n]; let done; busy[n] = new Promise(r => done = r); await before; failed[n] = false; answer(n);
+  try { const d = db.doc(`words/${n}`); await (what ? d.set(what) : d.delete()); if (what?.note) delete typed[n]; } catch (e) { failed[n] = true; }
+  done(); busy[n] = null; answer(n);
+};
+const speak = (n, say) => save(n, {say, note: (typed[n] ?? words.get(n)?.note ?? '').trim(), when: new Date().toString().slice(0, 21)});
+
+function answer(n) {                                                  // redraws the buttons of one piece, never a field somebody types in
+  const c = cards.get(n), l = looks.get(n); if (!c || !l) return;
+  const w = words.get(n), a = c.answer, form = a.querySelector('form'), went = c.went, wait = !!busy[n];
+  const state = failed[n] ? 'That did not save. Press it again in a moment.' : wait ? 'Saving' : l.done ? String(l.done) : w ? (w.note ? `Saved, with your note: \u201c${w.note}\u201d` : 'Saved. Claude picks it up at its next start.') : '';
+  if (!db) return a.replaceChildren(el('p', {className: 'state'}, l.done ? String(l.done) : ''));
+  if (w && form) { a.querySelector('.state').textContent = state; a.querySelector('.said').textContent = SAID[w.say] || ''; return; }
+  const s = el('p', {className: 'state', role: 'status'}, state);
+  if (l.done) return a.replaceChildren(s);
+  if (!w) { const b = (say, cls) => { const x = el('button', {className: `pill ${cls}`, type: 'button', disabled: wait}, SAID[say]); x.onclick = () => speak(n, say); return x; };
+    return a.replaceChildren(el('div', {className: 'pills'}, went ? '' : b('ok', ''), b('redo', went ? 'small' : 'red')), state ? s : ''); }
+  const undo = el('button', {className: 'quiet', type: 'button'}, 'Undo'); undo.onclick = () => { delete typed[n]; save(n, null); };
+  const i = el('input', {id: `why-${n}`, value: typed[n] ?? w.note ?? '', autocomplete: 'off', maxLength: 400, enterKeyHint: 'send'}); i.oninput = () => { typed[n] = i.value; };
+  const f = el('form', {className: 'note'}, el('label', {htmlFor: `why-${n}`}, 'Why? The director learns from it.'), i, el('button', {className: 'pill', type: 'submit'}, 'Add'));
+  f.onsubmit = e => { e.preventDefault(); if (i.value.trim() !== (words.get(n)?.note || '')) speak(n, words.get(n)?.say || w.say); };
+  a.replaceChildren(el('div', {className: 'pills'}, el('span', {}, 'Your word: ', el('b', {className: 'said'}, SAID[w.say] || '')), undo), f, s);
+}
+
+function card(l, went) {
+  const box = el('div', {className: 'answer'}), H = went ? 'h3' : 'h2';
+  const e = el('article', {id: `piece-${l.n}`}, film(Array.isArray(l.pictures) ? l.pictures : []), el('div', {className: 'say'},
+    el('div', {className: 'head'}, el('span', {className: 'score', role: 'img', 'aria-label': `${l.score} out of 100`}, String(l.score)), el('div', {}, el(H, {}, String(l.piece)), l.where ? el('p', {className: 'where'}, String(l.where)) : '')),
+    el('p', {className: 'why'}, String(l.why || '')), l.fixes?.length || l.cold ? story(l) : '', box));
+  return {e, answer: box, went};
+}
+
+function draw() {
+  const all = [...looks.values()], over = l => l.verdict === 'go' || !!l.done;
+  const wait = all.filter(l => !over(l)).sort((a, b) => a.score - b.score), out = all.filter(over).sort((a, b) => b.n - a.n);
+  const now = JSON.stringify([wait, out]);
+  if (now !== shown) { shown = now; cards.clear();
+    const put = (l, went) => { const c = card(l, went); cards.set(String(l.n), c); return c.e; };
+    $('#wait').replaceChildren(...wait.map(l => put(l, false)));
+    $('#went').replaceChildren(...out.map(l => put(l, true))); $('#out').hidden = !out.length;
+    if (!wait.length) $('#wait').replaceChildren(el('article', {}, el('div', {className: 'film blank', role: 'img', 'aria-label': 'An empty strip of film'}, el('div', {className: 'holes'}), el('span', {className: 'score'}, 'all good'), el('div', {className: 'holes'})), el('div', {className: 'say'}, el('h2', {}, 'Nothing waits for you'), el('p', {className: 'why'}, 'When a picture looks off, it shows up here with a red circle around the reason.')))); }
+  const open = wait.filter(l => !words.has(String(l.n))).length;
+  $('#count').textContent = !open ? (wait.length ? 'All answered, thank you.' : 'All clear.') : open === 1 ? 'One picture waits for your word.' : `${open} pictures wait for your word.`;
+  for (const n of cards.keys()) answer(n);
+}
+
+async function start(kept) {
+  typed = kept?.typed || {}; window.claude?.hot?.snapshot?.(() => ({typed}));
+  const say = t => { if (!looks.size) $('#count').textContent = t; };
+  let slow = setTimeout(() => say('The pictures are slow today. They show up here as soon as they are in.'), 10000);
+  db = await window.claude?.use?.('db') ?? null;
+  if (!db) { clearTimeout(slow); return say('The pictures show up when you open this page signed in to your own Claude account.'); }
+  let first = true; const lost = () => { clearTimeout(slow); say('The pictures did not come through. Close the page and open it again.'); };
+  const got = (snap, into) => { into.clear(); for (const d of snap.docs) into.set(d.id, d.data()); };
+  db.collection('words').onSnapshot(s => { got(s, words); if (!first) draw(); }, lost);
+  db.collection('looks').onSnapshot(s => { if (s.empty && s.metadata.fromCache) return; clearTimeout(slow); first = false; got(s, looks); draw(); }, lost);
+}
+const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
