@@ -6,4 +6,5 @@ Where our 3D pieces and pictures are made, and the art director who looks at the
 - **Nothing new goes to Blender, and nothing new goes on a page, before the art director has seen it.** Flat ideas first, then the blueprint, then the build, then one look at the result: `Art director/README.md`.
 - **Where it goes decides how far to push.** On a web page: simple, recognisable, light (a live 3D piece at most 10,000 points). Realism is for films, print and games.
 - One round of fixes, no endless loop. What the owner says beats the score: write it down with `desk.py word`.
+- `docs/` is felineinvaders.com: a push to main puts it online (GitHub Pages serves that folder, and only from a folder of that name). The logo in it is made by `3D modelling/scripts/feline-invaders/make.sh page`; do not edit `logo.bin`, the still pictures or the icons by hand. The page says only what is true of the studio, and little of it.
 - `3D modelling/README.md` has the tools and how each piece was built. `./fetch-tools.sh` sets a machine up. Big files (`tools/`, `.blend`, `.glb`, `raw/`) stay out of git.

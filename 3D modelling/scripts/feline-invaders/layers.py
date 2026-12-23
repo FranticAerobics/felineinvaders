@@ -1,0 +1,75 @@
+"""Step 2: the layers. The logo is one flat black shape; a thing that turns needs what is hidden: the disc goes on behind the letters, so do the beam and the shoulders, and each group carries its own black outline."""
+import json, numpy as np, cv2
+import place
+from shapely.geometry import shape, Point, Polygon, MultiPolygon, box, LineString, mapping
+from shapely.ops import unary_union
+G={k:shape(g) for k,g in json.load(open("shapes.json")).items()}; O=G["outline"]; P=np.array(O.exterior.coords)
+R=np.random.default_rng(3)
+def circle(a,b,c):
+    A=np.array([b-a,c-a])*2; y=np.array([b@b-a@a,c@c-a@a])
+    if abs(np.linalg.det(A))<1e-6: return None
+    m=np.linalg.solve(A,y); return m,np.linalg.norm(a-m)
+Q=P[(P[:,1]>230)&(P[:,1]<700)]; best=(0,)
+for _ in range(6000):
+    q=circle(*Q[R.choice(len(Q),3,replace=False)])
+    if q is None or not 380<q[1]<470: continue
+    d=abs(np.linalg.norm(Q-q[0],axis=1)-q[1]); n=(d<1.2).sum()
+    if n>best[0]: best=(n,*q,Q[d<1.2])
+n,m,r,on=best; A=np.c_[2*on,np.ones(len(on))]; s=np.linalg.lstsq(A,(on**2).sum(1),rcond=None)[0]; m=s[:2]; r=float(np.sqrt(s[2]+m@m)); print("disc centre",m.round(1),"radius",round(r,1),"points",n,"of",len(Q),"miss",abs(np.linalg.norm(on-m,axis=1)-r).max().round(2))
+
+FIG,LET=16.5,22.0; big=lambda g,d: g.buffer(d,quad_segs=48); close=lambda g,d: g.buffer(d,quad_segs=48).buffer(-d,quad_segs=48); full=lambda g: unary_union([Polygon(q.exterior) for q in (g.geoms if hasattr(g,"geoms") else [g])])
+solid=lambda g: max(g.geoms,key=lambda q:q.area) if hasattr(g,"geoms") else g
+L={}
+FEL=["F","E","L","I","N","E2"]; INV=["i","n","v","a","d","e","r","s"]
+let=unary_union([full(G[k]) for k in FEL+INV]); L["back_letters"]=full(close(big(let,LET),9))
+# the disc of the file is not quite a circle: a calm closed curve through the arcs that show
+near=lambda g,d: np.array([g.distance(Point(p))<d for p in P]); other=near(unary_union([full(G["lime_head"]),full(G["cyan"]),G["bow_l"],G["bow_r"],full(G["ufo_ring"]),G["ufo_dome"]]),27)|near(let,28); seen=~other&(P[:,1]<720)
+q=P-m; rr=np.hypot(*q.T)[seen]-r; th=np.arctan2(q[:,1],q[:,0])[seen]; K=9
+f=lambda a:np.stack([np.ones_like(a)]+[g(k*a) for k in range(1,K+1) for g in (np.cos,np.sin)],1); A=f(th); w=np.ones(len(th))
+for _ in range(25):
+    c=np.linalg.solve((A*w[:,None]).T@A+np.diag([0]+[k**4*2.5e-3 for k in range(1,K+1) for _ in "ab"])*len(th)*.02,(A*w[:,None]).T@rr); e=A@c-rr; w=1/np.maximum(abs(e),.4)
+print("disc: from",seen.sum(),"points, misses by",abs(e).max().round(2),"at most, nine in ten under",np.percentile(abs(e),90).round(2),"bends",c.round(1))
+a=np.linspace(-np.pi,np.pi,900,endpoint=False); R2=r+f(a)@c; L["disc"]=Polygon(np.c_[m[0]+R2*np.cos(a),m[1]+R2*np.sin(a)])
+bow=unary_union([G[k] for k in ("bow_l","bow_knot","bow_r")])
+L["back_bow"]=full(close(big(bow,8.4),4))
+# the shoulders and the beam go on behind the letters
+chest=G["lime_chest"]; L["lime_chest_full"]=solid(unary_union([chest,Polygon([(154,592),(161,640),(176,690),(450,690),(476,652),(479,612),(470,592)])]).buffer(1.5).buffer(-1.5))
+cy=G["cyan"]; L["cyan_full"]=solid(unary_union([Polygon(cy.exterior),Polygon([(525,592),(524,640),(538,690),(770,690),(786,640),(793,592)])]).buffer(1.5).buffer(-1.5))
+b=np.array(G["beam"].exterior.coords); def_l=[];
+def line(sel):
+    q=b[sel]; k=np.polyfit(q[:,1],q[:,0],1); print("beam edge",k.round(4),"miss",abs(np.polyval(k,q[:,1])-q[:,0]).max().round(2)); return k
+kl=line((b[:,0]<487)&(b[:,1]>214)&(b[:,1]<280)); kr=line((b[:,0]>532)&(b[:,1]>214)&(b[:,1]<288)); top=b[:,1].min(); bot=700
+L["beam_full"]=Polygon([(np.polyval(kl,top),top),(np.polyval(kr,top),top),(np.polyval(kr,bot),bot),(np.polyval(kl,bot),bot)])
+lime=unary_union([full(G["lime_head"]),L["lime_chest_full"]]); cyan=unary_union([L["cyan_full"],bow])
+L["back_lime"]=full(close(big(lime,FIG),3)); L["back_cyan"]=full(close(unary_union([big(L["cyan_full"],FIG),big(bow,8.4),big(bow,FIG).intersection(big(L["cyan_full"],FIG+14))]),3))
+ring=G["ufo_ring"]; ell=full(close(ring,60)); L["ufo_belly"]=ell; L["back_ufo"]=full(close(big(unary_union([G["ufo_dome"],ell]),FIG),2))
+
+# where the file shows an edge, that edge wins
+B=G["beam"]; L["back_ufo"]=L["back_ufo"].difference(L["beam_full"].buffer(.01)); poly=lambda g,a=3: unary_union([q for q in (g.geoms if hasattr(g,"geoms") else [g]) if q.geom_type=="Polygon" and q.area>a])
+seenparts=unary_union([full(G["lime_chest"]),G["cyan"],B])
+L["back_letters"]=unary_union([L["back_letters"],Polygon([(455,616),(515,616),(520,720),(440,720)])]).difference(seenparts.intersection(box(0,575,2000,640)))
+for k in ("back_letters","back_lime","back_cyan","back_ufo"): L[k]=L[k].intersection(unary_union([O,L["back_letters"].buffer(-6)])) if k!="back_letters" else L[k].intersection(O)
+strip=poly(L["beam_full"].intersection(box(0,206,2000,617)).difference(B).difference(L["back_letters"])); x=lambda q:q.representative_point()
+for q in (strip.geoms if hasattr(strip,"geoms") else [strip]): k="back_lime" if x(q).x<np.interp(x(q).y,[206,430,616],[510,500,500]) else "back_cyan"; L[k]=unary_union([L[k],q.buffer(.05)])
+for k in ("back_lime","back_cyan"): L[k]=L[k].difference(B)
+rest=O.difference(unary_union([L[k] for k in ("back_letters","back_lime","back_cyan","back_ufo","disc")])); rest=poly(rest,.5)
+for q in (rest.geoms if hasattr(rest,"geoms") else [rest]):
+    k=min(("back_letters","back_lime","back_cyan","back_ufo"),key=lambda k:(-q.buffer(.3).intersection(L[k]).area,L[k].distance(q))); L[k]=unary_union([L[k],q.buffer(.05)])
+for k in ("back_letters","back_lime","back_cyan","back_ufo"): L[k]=full(solid(L[k].buffer(1.2,quad_segs=24).buffer(-2.4,quad_segs=24).buffer(1.2,quad_segs=24))); 
+# the disc never peeps out under the letters
+L["disc"]=solid(L["disc"].intersection(unary_union([box(0,0,2000,700),L["back_letters"].buffer(-14)])).buffer(-10,quad_segs=48).buffer(10,quad_segs=48))
+U=unary_union([L[k] for k in ("back_letters","back_bow","back_lime","back_cyan","back_ufo")]+[L["disc"]])
+print("whole: missing",round(O.difference(U).area),"too much",round(U.difference(O).area),"of",round(O.area))
+print("thickest missing",[ (round(q.area),[round(v) for v in q.bounds]) for q in getattr(O.difference(U).buffer(-1.2),"geoms",[]) if q.area>4])
+print("thickest too much",[ (round(q.area),[round(v) for v in q.bounds]) for q in getattr(U.difference(O).buffer(-1.2),"geoms",[]) if q.area>4])
+vb=L["beam_full"].difference(unary_union([L[k] for k in ("back_letters","back_lime","back_cyan")])); print("beam: seen",round(vb.area),"in the file",round(G["beam"].area),"differs",round(vb.symmetric_difference(G["beam"]).area))
+# picture: my layers, and where they differ
+Z=2; vis=np.full((1024*Z,915*Z,3),255,np.uint8)
+def draw(g,c):
+    for q in (g.geoms if hasattr(g,"geoms") else [g]):
+        if q.is_empty or q.geom_type!="Polygon": continue
+        cv2.fillPoly(vis,[np.round(np.array(x.coords)*Z*16).astype(np.int32) for x in [q.exterior,*q.interiors]],c,cv2.LINE_AA,4)
+draw(L["disc"],(70,70,70)); draw(L["beam_full"],(255,255,255)); draw(L["back_lime"],(30,60,20)); draw(L["back_cyan"],(70,50,10)); draw(L["lime_chest_full"],(0,200,150)); draw(L["cyan_full"],(230,190,0)); draw(G["lime_head"],(0,255,187)); draw(L["back_bow"],(0,0,90)); draw(bow,(107,26,255)); draw(L["back_ufo"],(80,30,60)); draw(ell,(20,20,20)); draw(ring,(230,230,230)); draw(G["ufo_dome"],(230,230,230)); draw(L["back_letters"],(45,35,35)); draw(let,(107,26,255))
+for q,c in ((O.difference(U),(0,0,255)),(U.difference(O),(255,0,0))): draw(q,c)
+cv2.imwrite("layers.png",vis)
+json.dump(dict(shapes={k:mapping(g) for k,g in {**G,**L}.items()},disc=[*m,r]),open("layers.json","w"))

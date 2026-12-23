@@ -1,0 +1,18 @@
+# Feline Invaders
+
+> An open source game and film studio.
+
+The site is one page: the logo as a live 3D object, one line about the studio, and a link to the source code.
+
+- Website: https://felineinvaders.com/
+- Source code: https://github.com/FranticAerobics/felineinvaders
+
+## What is in the repository
+
+- `3D modelling`: a kit that turns flat artwork into 3D with Blender and free tools, and the models made with it
+- `Art director`: a tool that looks at every new picture before it goes out, first as a flat idea, then as the finished piece
+- `docs`: this page
+
+## The logo
+
+Two alien cats, one lime, one cyan with a pink bow, under a flying saucer with its beam switched on. The name below: FELINE in pink, INVADERS in light grey. On the page it turns with the pointer or a finger, the cats blink, and each part reacts when it is tapped.

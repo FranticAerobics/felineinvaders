@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feline Invaders</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Feline Invaders is an open source game and film studio. The code is on GitHub.">
+<meta name="theme-color" content="#ff1a6b">
+<link rel="canonical" href="https://felineinvaders.com/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Feline Invaders">
+<meta property="og:title" content="Feline Invaders">
+<meta property="og:description" content="An open source game and film studio">
+<meta property="og:url" content="https://felineinvaders.com/">
+<meta property="og:image" content="https://felineinvaders.com/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Feline Invaders logo: two alien cats, one lime and one cyan, under a flying saucer with its beam on">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="rubik.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://felineinvaders.com/#studio","name":"Feline Invaders","url":"https://felineinvaders.com/","logo":"https://felineinvaders.com/logo-1160.webp","description":"An open source game and film studio.","sameAs":["https://github.com/FranticAerobics/felineinvaders"]},
+{"@type":"WebSite","@id":"https://felineinvaders.com/#site","name":"Feline Invaders","url":"https://felineinvaders.com/","publisher":{"@id":"https://felineinvaders.com/#studio"}},
+{"@type":"SoftwareSourceCode","name":"felineinvaders","codeRepository":"https://github.com/FranticAerobics/felineinvaders","author":{"@id":"https://felineinvaders.com/#studio"}}]}
+</script>
+<style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format("woff2");font-weight:620;font-display:swap}
+@property --open{syntax:"<number>";inherits:true;initial-value:1.02}
+/* one --u is one pixel of the drawn logo, which is 881 wide and 900 high */
+:root{--sky:#ff1a6b;--u:min((100svh - 176px)/1000,100vw*.8/881);--wide:1.02;--open:var(--wide);--text:clamp(17px,calc(15px + .55vw),24px)}
+@media (max-aspect-ratio:9/10){:root{--wide:.62;--text:clamp(14px,4.6vw,22px);--u:min((100svh - 190px)/1010,100vw*.84/881)}}
+*{margin:0;box-sizing:border-box}
+html{background:var(--sky);transition:background-color .5s}
+body{font:620 var(--text)/1.3 Rubik,ui-rounded,system-ui,sans-serif;color:#000;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+main{min-height:100svh;overflow:hidden;overflow:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(72*var(--u)) 0 max(20px,env(safe-area-inset-bottom));text-align:center}
+.logo{position:relative;width:calc(881*var(--u));height:calc(900*var(--u));flex:none;touch-action:pan-y pinch-zoom;cursor:pointer;user-select:none;-webkit-user-select:none}
+.logo img,.logo canvas{position:absolute;left:50%;top:50%;width:calc(1160*var(--u));height:calc(1160*var(--u));transform:translate(-50%,-50%);pointer-events:none}
+.logo canvas,.alive img{visibility:hidden}.alive canvas{visibility:visible}
+/* the saucer's beam goes on behind the logo and lights the page */
+.beam{position:absolute;left:calc(481.5*var(--u) - 130vw);top:calc(168*var(--u));width:260vw;height:130vh;background:#fff;transform-origin:50% 0;pointer-events:none;
+clip-path:polygon(calc(50% - 26*var(--u)) 0,calc(50% + 26*var(--u)) 0,calc(50% + 26*var(--u) + 130vh*var(--open)) 100%,calc(50% - 26*var(--u) - 130vh*var(--open)) 100%)}
+p,.go{position:relative}
+p{margin-top:calc(16px + 14*var(--u))}
+.go{display:inline-block;margin-top:.75em;padding:.62em 1.3em .66em;border-radius:99px;background:#000;color:#fff;font-size:.84em;text-decoration:none;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+.go:hover{transform:translateY(-2px) scale(1.03)}.go:active{transform:none}.go:focus-visible{outline:3px solid #ff1a6b;outline-offset:3px}
+.facts{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){:root{animation:open .9s .25s cubic-bezier(.3,1.35,.45,1) backwards}@keyframes open{from{--open:0}}}
+</style>
+</head>
+<body>
+<main>
+<h1 class="logo"><span class="beam"></span><img src="logo-1160.webp" srcset="logo-640.webp 640w,logo-1160.webp 1160w" sizes="(max-aspect-ratio:9/10) 111vw, 94vh" width="1160" height="1160" alt="Feline Invaders" fetchpriority="high"><canvas aria-hidden="true"></canvas></h1>
+<p>An open source game and film studio</p>
+<a class="go" href="https://github.com/FranticAerobics/felineinvaders">The code is on GitHub</a>
+<section class="facts" aria-label="About Feline Invaders">
+<h2>About Feline Invaders</h2>
+<p>Feline Invaders is an open source game and film studio.</p>
+<p>The logo shows two alien cats, one lime and one cyan with a pink bow, under a flying saucer with its beam switched on. On this page it is a live 3D object: it turns with the pointer, the cats blink, and each part reacts when it is tapped.</p>
+<p>The source is public at <a href="https://github.com/FranticAerobics/felineinvaders" tabindex="-1">github.com/FranticAerobics/felineinvaders</a>. It holds the 3D modelling kit (flat artwork turned into 3D with Blender and free tools), the models made with it, this page, and the art director, a tool that looks at every new picture before it goes out.</p>
+</section>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>

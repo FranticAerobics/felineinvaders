@@ -40,7 +40,7 @@ done
 echo "== Python libraries for tracing and mesh work (own venv) =="
 [ -d "$T/venv" ] || python3 -m venv "$T/venv"
 "$T/venv/bin/pip" install -q --upgrade pip
-"$T/venv/bin/pip" install -q pillow numpy opencv-python-headless scikit-image shapely svgpathtools trimesh fonttools
+"$T/venv/bin/pip" install -q pillow numpy opencv-python-headless scikit-image shapely svgpathtools trimesh fonttools scipy meshoptimizer
 
 if [ "${1:-}" = shapes ]; then
   echo "== A picture becomes a 3D shape: TripoSG (MIT), 8 GB =="

@@ -24,6 +24,8 @@ Open `models/sreday/sreday.blend` in Blender to look around and tweak by hand.
 | `scripts/build_sreday.py` | Builds the solid model, lights it, renders it. The numbers at the top set thickness and line height. |
 | `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
+| `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
+| `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
 | `tools/` | Everything `fetch-tools.sh` downloads. Not committed. |
@@ -75,6 +77,21 @@ tools/venv/bin/python scripts/city_file.py put <site>/home/assets/stage/city/nyc
 ```
 
 A piece has 10,000 points at most and stands in the same light as the others; at the size it has on a page 7,000 faces look the same as 50,000. The page also needs a still of it (480 x 480 `.webp`, clear background), taken with the site's own `stage3d.js` in each brand's light, because phones only ever see that.
+
+## The Feline Invaders logo
+
+```
+cd scripts/feline-invaders
+./make.sh page      # half a minute: docs/logo.bin, the still pictures, the icons and the card of felineinvaders.com
+./make.sh film      # ten minutes, 600 MB: 12 million points and five pictures of 2000 x 2000
+```
+
+1. `trace.py` reads every colour island of `reference/feline-invaders-logo-sheet.webp` as a smooth outline. `layers.py` adds what the flat drawing hides: the disc goes on behind the letters, so do the beam and the shoulders.
+2. `volumes.py` blows each piece up like a cushion. Seen straight on, every piece still ends exactly where the drawing says.
+3. `page.py` makes the same bodies again with 34,000 points instead of 12 million: rows of points along every outline, and between them only where the surface bends. `bake.py` measures how much light reaches every point, `pack.py` puts it all into one file.
+4. `render.py` lights it in Blender with the studio from `light.py`. The page has the same studio in its shader (`docs/logo.js`), so both look alike.
+
+The light version is over the 10,000 points a piece on a page may have. It is the whole page there, not a decoration on one, and weighs less than a photograph.
 
 ## Turnable viewer
 
