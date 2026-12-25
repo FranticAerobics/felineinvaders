@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
+"""How Gravy stands, sits, walks, chews. pose("sit") on the opened gravy.blend; everything is in plain directions: x to his nose, y to his left, z up.
+
+    Blender -b ../../models/gravy/gravy.blend --python poses.py -- <out folder> [pose:view ...]
+"""
+import math, os, sys
+import bpy
+from mathutils import Matrix, Vector
+
+AXIS = {"x": Vector((1, 0, 0)), "y": Vector((0, 1, 0)), "z": Vector((0, 0, 1))}
+
+
+def bones(): return bpy.data.objects["Gravy bones"]
+
+
+def rest():
+    a = bones()
+    for b in a.pose.bones: b.matrix_basis = Matrix()
+    for k in bpy.data.objects["Gravy"].data.shape_keys.key_blocks[1:]: k.value = 0
+    bpy.context.view_layer.update()
+
+
+def turn(bone, **deg):
+    """turn("head", y=10): nose down by ten degrees; z turns to his left, x rolls."""
+    a = bones(); p = a.pose.bones[bone]
+    for k, v in deg.items(): m = p.matrix.copy(); h = Matrix.Translation(m.translation); p.matrix = h @ Matrix.Rotation(math.radians(v), 4, AXIS[k]) @ h.inverted() @ m; bpy.context.view_layer.update()
+
+
+def shift(bone, x=0, y=0, z=0):
+    p = bones().pose.bones[bone]; m = p.matrix.copy(); m.translation += Vector((x, y, z)); p.matrix = m; bpy.context.view_layer.update()
+
+
+def face(**k):
+    s = bpy.data.objects["Gravy"].data.shape_keys.key_blocks
+    for n, v in k.items():
+        n = n.replace("_", " ")
+        for q in ([n] if n in s else [n + " left", n + " right"]): s[q].value = v
+
+
+def eyes(up=0, side=0):
+    """Both eyes together: up, and to his left."""
+    for k in (".L", ".R"): turn("eye" + k, y=-up, z=side)
+
+
+def stand():
+    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=2); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=-.30, blink_right=-.16, breath=.3, brow_left=.35)
+
+
+def sit():
+    """On his haunches, front legs straight, the way they sit for hours."""
+    turn("hips", y=-30); shift("hips", x=.02, z=-.188); turn("belly", y=2); turn("chest", y=8)
+    for k, s in ((".L", 1), (".R", -1)): shift("foot goal" + k, x=.20, y=s * .085); turn("foot goal" + k, z=s * 16); shift("hand goal" + k, x=-.055 - .02 * s, y=-s * .012)
+    turn("neck", y=9); turn("head", y=13, z=6, x=-3); turn("ear.R", z=-12); face(blink_left=-.12, blink_right=-.02, breath=.4, smile_left=.45, smile_right=.2)
+
+
+def walk(t=.0):
+    """One moment of a slow walk; t runs from 0 to 1 for a full round."""
+    for name, off, far in (("hand goal.L", 0., .15), ("foot goal.R", .25, .15), ("hand goal.R", .5, .15), ("foot goal.L", .75, .15)):
+        q = (t + off) % 1; g = q / .68; up = 0.
+        if q < .68: x = far * (.5 - g)
+        else: g = (q - .68) / .32; x = far * (-.5 + (1 - math.cos(math.pi * g)) / 2); up = math.sin(math.pi * g)
+        shift(name, x=x, z=.048 * up); turn(name, y=22 * up * (1 if q < .84 else .2))
+    w = 2 * math.pi * t; shift("hips", y=.013 * math.sin(w), z=.006 * math.sin(2 * w)); turn("hips", x=2.2 * math.sin(w), z=2.5 * math.cos(w)); turn("chest", z=-3 * math.cos(w), x=-1.5 * math.sin(w)); turn("neck", y=3 + 1.5 * math.sin(2 * w)); turn("head", y=4 - 1.5 * math.sin(2 * w), z=1.5 * math.cos(w)); face(breath=.2)
+
+
+def chew(t=.25, wide=1.):
+    w = 2 * math.pi * t; turn("jaw", y=wide * (6 - 6 * math.cos(w)), z=wide * 4.5 * math.sin(w)); face(smile_left=.25 + .25 * math.sin(w), smile_right=.25 - .25 * math.sin(w), lip_up=.25 * (1 - math.cos(w)) / 2)
+
+
+def yawn():
+    turn("neck", y=-6); turn("head", y=-14); turn("jaw", y=21); face(blink=.96, lip_up=1., sniff=.7, brow=.6); turn("ear.L", z=20); turn("ear.R", z=-20)
+
+
+ALL = dict(rest=lambda: None, stand=stand, sit=sit, walk=lambda: walk(.1), chew=lambda: (stand(), chew(.4)), yawn=yawn, blink=lambda: face(blink=1.), half=lambda: face(blink=.5), look=lambda: (stand(), turn("neck", z=18), turn("head", z=26, x=5), eyes(4, 10)))
+
+
+def pose(name): rest(); ALL[name]()
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import actor
+    a = sys.argv[sys.argv.index("--") + 1:]; actor.studio(); actor.metal(int(os.environ.get("SAMPLES", 48))); os.makedirs(a[0], exist_ok=True); thin = float(os.environ.get("SHARE", 1))
+    for q in a[1:]: name, view = q.split(":"); pose(name); actor.shoot(a[0], [view], .7, f"{name}-")
