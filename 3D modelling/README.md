@@ -32,6 +32,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
+| `scripts/gravy/` | Gravy the capybara, a clay figure for films and pictures: the body from numbers, then thousands of tool strokes. `make.sh` runs it all. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
@@ -108,6 +109,27 @@ What we learned about making it move (`docs/page.js`) and keeping its edges calm
 - **Look at it from everywhere before it goes out:** twenty angles, every movement at its furthest, and a film through the hardest moments for the art director.
 
 The light version is over the 10,000 points a piece on a page may have. It is the whole page there, not a decoration on one, and weighs less than a photograph.
+
+## Gravy the capybara
+
+```
+cd scripts/gravy
+./make.sh quick     # two minutes: a rough one, to see what a changed number does
+./make.sh film      # a quarter of an hour: 4.4 million points, gravy.blend and nine pictures
+./make.sh page      # after film, five minutes: a light one and a page he can be turned round on
+```
+
+1. `form.py` is the body without fur. Every part is a rule for how far a point lies from the clay, and the parts are blended the way clay is. The proportions were measured off his character sheet (`fit.py` finds the camera of each drawing and corrects the numbers in `shape.json`, `compare.py` draws where the outline is off). What a drawing cannot tell, how round he is, is set by hand in `form.py`, and the hand wins.
+2. `fur.py` draws the coat. A field of directions runs from the nose back over the body and down the legs. Along it 3,000 grooves are laid, each keeping its distance from its neighbours, with 12,000 fine ones between them. The ridges left standing are the fur. The colours go in at the same time.
+3. `render.py` is the studio: warm paper, one big soft lamp, a small one for the eyes. The lamps turn with the camera.
+4. `web.py` cuts him down to 60,000 faces and draws the strokes back on as pictures, `ground.py` makes the shade under him. The page is `viewer/gravy.html`.
+
+What we learned:
+
+- **The bare body first, from every side.** Fur hides a wrong shape only until he turns. The body went past the art director before a single stroke was drawn.
+- **Drawings of one character do not agree with each other.** Follow them for the face and the proportions, and let smooth, round forms win over the last few pixels of an outline.
+- **Fur made of clay is what is left between the grooves.** So the strokes are cut in, never laid on top.
+- **A light model stays smooth.** Too few points that try to follow every groove look like beads. The body carries the shape, the pictures on it carry the strokes.
 
 ## Turnable viewer
 

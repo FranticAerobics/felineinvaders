@@ -7,3 +7,5 @@ __pycache__/
 *.blend
 # rough shapes from pictures, made again by picture_to_shape.py
 raw/
+# the turnable page, put together by scripts/gravy/make.sh page
+models/gravy/page/

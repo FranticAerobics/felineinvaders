@@ -52,6 +52,19 @@ It works for a picture of one thing on a plain or clear background. The shape co
     ./fetch-tools.sh shapes
     tools/triposg/venv/bin/python scripts/picture_to_shape.py picture.jpg shape.obj --seed 1
 
+## How to build Gravy the capybara
+
+A clay figure with a coat of single tool strokes, made from numbers alone. In the folder `3D modelling/scripts/gravy`:
+
+    ./make.sh quick
+    ./make.sh film
+    ./make.sh page
+
+- `quick` takes about two minutes and leaves one small picture, `models/gravy/raw/quick.png`.
+- `film` takes about a quarter of an hour on a fast Mac and leaves `models/gravy/gravy.blend`, to open in Blender, and nine pictures.
+- `page`, after `film`, leaves a light model, `models/gravy/gravy-web.glb`, and the folder `models/gravy/page`, a web page he can be turned round on.
+- His proportions are the numbers in `shape.json` and `form.py`; the length, depth and direction of the strokes are in `fur.py`.
+
 ## How to have a picture looked at
 
 This needs Claude Code (https://claude.com/claude-code), signed in, and runs on that subscription. In the folder `Art director`:
