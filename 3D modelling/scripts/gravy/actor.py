@@ -89,8 +89,10 @@ VIEWS = {"face": ((2.6, -2.6, 1.25), (.47, 0, .84), .66, (1200, 1000)), "eye": (
          "whole": ((2.8, -2.2, 1.0), (0, 0, .52), 1.62, (1500, 1200)), "side": ((0, -4, .8), (0, 0, .52), 1.7, (1500, 1150)), "rear": ((-2.9, 1.9, 1.1), (0, 0, .52), 1.6, (1400, 1200)), "feet": ((1.6, -2.2, .7), (.10, -.05, .15), .62, (1300, 900)), "hind": ((1.0, -2.4, .7), (-.46, -.05, .20), .62, (1300, 900)), "back": ((-.6, -2.2, 1.8), (-.15, -.1, .80), .55, (1300, 1000)), "crown": ((1.7, -1.9, 2.1), (.30, -.04, 1.0), .34, (1200, 900)), "ear": ((1.6, -2.2, 1.6), (.22, -.12, 1.0), .26, (1200, 900))}
 
 
-def studio(warm=1.):
+def studio(cut=False):
+    """Warm lamps and a floor. cut: only his shadow is left of the floor, on a clear background; pack.py puts paper under it."""
     s = bpy.context.scene; bpy.ops.mesh.primitive_plane_add(size=30); f = bpy.context.object; g = bpy.data.materials.new("floor"); g.use_nodes = True; g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.62, .50, .38, 1); g.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .9; f.data.materials.append(g)
+    if cut: f.is_shadow_catcher = True; s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"
     w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (1, .90, .80, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .45
     light((1.4, -2.4, 2.9), (.1, 0, .6), 95, 1.1, (1, .93, .84)); light((-2.4, 2.0, 2.2), (0, 0, .7), 70, .8, (1, .88, .74)); light((3.2, 1.6, 1.2), (.3, 0, .7), 16, 1.2, (.90, .94, 1)); s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
 
@@ -107,4 +109,4 @@ if __name__ == "__main__":
         sys.path.insert(0, str(Path(__file__).parent)); import rig; out = rig.rig(build()); c = bpy.data.collections.new("Gravy"); s = bpy.context.scene; s.collection.children.link(c)
         for o in list(s.collection.objects): c.objects.link(o); s.collection.objects.unlink(o)
         s.unit_settings.system = "METRIC"; bpy.ops.wm.save_as_mainfile(filepath=str(RAW.parent / "gravy.blend"), compress=False); print("saved", len(c.objects), "parts")
-    else: build(float(a[1]) if len(a) > 1 else 1.); studio(); metal(96); os.makedirs(a[0], exist_ok=True); shoot(a[0], a[2:] or ["whole", "face"])
+    else: build(float(a[1]) if len(a) > 1 else 1.); studio(True); metal(96); os.makedirs(a[0], exist_ok=True); shoot(a[0], a[2:] or ["whole", "face"])

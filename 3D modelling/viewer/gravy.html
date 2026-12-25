@@ -1,92 +1,75 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gravy the capybara</title>
-<meta name="claude:search" content="Gravy, the capybara of the Reliaburger pub, as a high fidelity 3D clay figure. Drag to turn him, pinch or scroll to come closer. Below: nine studio pictures of the same model, from every side and close to the face.">
+<meta name="claude:search" content="Gravy, the capybara of the Reliaburger pub, as a finished 3D film character with real strands of fur. A six second clip of him at the bar, a figure to drag all the way round, two film frames on a wet street and at a market, and studio pictures of his poses and details.">
 <style>
-:root{color-scheme:light}
-body{margin:0;background:#d8cfc4;color:#5a3b28;font:500 15px/1.4 system-ui,sans-serif}
-#stage{position:relative;height:min(82vh,900px,112vw);min-height:320px;overflow:hidden;cursor:grab;touch-action:none}
-#stage:active{cursor:grabbing} canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-h1{font-size:20px;font-weight:600;margin:0;padding:20px 16px 0;text-align:center}
-#hint{text-align:center;margin:0;padding:4px 16px 28px}
-main{max-width:1500px;margin:0 auto;padding:0 16px 48px;display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
-figure{margin:0} figure:first-child{grid-column:1/-1} img{display:block;width:100%;height:auto;border-radius:14px}
-@media(max-width:600px){main{grid-template-columns:minmax(0,1fr);gap:12px}}
-</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-</head><body>
+:root{color-scheme:light;--paper:#decdb8;--ink:#4a2c1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.45 system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.015em;margin:0;padding:clamp(20px,3.4vw,36px) 16px;text-align:center}
+#film{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:88vh;object-fit:cover;object-position:50% 40%;background:#8a5f42;cursor:pointer}
+.wide{display:block;width:100%;height:auto}
+#turn{position:relative;padding:clamp(20px,4vw,48px) 0 clamp(16px,3vw,32px);text-align:center}
+#round{display:block;width:min(100%,1080px,104vh);aspect-ratio:4/3;margin:0 auto;cursor:grab;touch-action:pan-y;outline-color:var(--ink);outline-offset:-6px;user-select:none;-webkit-user-select:none}
+#round:active{cursor:grabbing} #hint{margin:0;padding:0 16px}
+main{display:grid;gap:clamp(8px,1.2vw,16px);grid-template-columns:repeat(2,minmax(0,1fr));padding:clamp(8px,1.2vw,16px)}
+main img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px}
+main .all{grid-column:1/-1}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
 <h1>Gravy the capybara</h1>
-<div id="stage" role="img" aria-label="Turnable 3D figure of Gravy the capybara"></div>
-<p id="hint">Bringing him in…</p>
+<video id="film" src="bar.mp4" poster="bar-first.jpg" width="1280" height="720" muted loop playsinline preload="auto" aria-label="Gravy at the bar: he looks at the last burger, blinks, checks whether anyone saw that, sniffs and chews on the thought"></video>
+<section id="turn">
+<canvas id="round" width="1440" height="1080" tabindex="0" role="slider" aria-label="Gravy, standing. Turn him with the left and right arrow keys" aria-valuemin="0" aria-valuemax="355" aria-valuenow="0"></canvas>
+<p id="hint">Drag to turn him</p>
+</section>
+<img class="wide" src="street.jpg" width="2400" height="1350" alt="Gravy walking down a wet cobbled street at night" loading="lazy">
 <main>
-<figure><img src="hero.jpg" width="1600" height="1280" alt="Gravy from the front and the side, whole"></figure>
-<figure><img src="face.jpg" width="1600" height="1280" alt="Gravy's face from his right" loading="lazy"></figure>
-<figure><img src="face-left.jpg" width="1600" height="1280" alt="Gravy's face from his left" loading="lazy"></figure>
-<figure><img src="side.jpg" width="1600" height="1280" alt="Gravy from his right side" loading="lazy"></figure>
-<figure><img src="left.jpg" width="1600" height="1280" alt="Gravy from his left side" loading="lazy"></figure>
-<figure><img src="behind.jpg" width="1600" height="1280" alt="Gravy from behind and the side" loading="lazy"></figure>
-<figure><img src="above.jpg" width="1600" height="1280" alt="Gravy from above" loading="lazy"></figure>
-<figure><img src="front.jpg" width="1280" height="1600" alt="Gravy from the front" loading="lazy"></figure>
-<figure><img src="rear.jpg" width="1280" height="1600" alt="Gravy from the back" loading="lazy"></figure>
+<img src="stand-face.jpg" width="1500" height="1250" alt="His face from his right, one lid lower than the other" loading="lazy">
+<img src="sit-whole.jpg" width="1500" height="1200" alt="Sitting on his haunches" loading="lazy">
+<img src="yawn-whole.jpg" width="1500" height="1200" alt="Yawning, with his eyes closed" loading="lazy">
+<img src="stand-near.jpg" width="1364" height="1500" alt="From straight ahead" loading="lazy">
+<img src="walk-whole.jpg" width="1500" height="1200" alt="Walking" loading="lazy">
+<img src="stand-back.jpg" width="1500" height="1154" alt="The fur on his back, close" loading="lazy">
+<img src="stand-eye.jpg" width="1500" height="1050" alt="His right eye, close" loading="lazy">
+<img src="stand-feet.jpg" width="1500" height="1038" alt="His feet, where the fur thins out into skin" loading="lazy">
 </main>
-<script type="module">
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+<img class="wide" src="market.jpg" width="2400" height="1350" alt="Gravy sitting at a market next to a basket of apples" loading="lazy">
+<div class="unseen">
+<h2>About the model</h2>
+<p>Gravy is a capybara and a character of the Reliaburger pub. This is his 3D model for finished frames and films, built in Blender 5.3 and rendered in Cycles. The clip, the frames, the pictures and the turning figure on this page are all renders of the same model. The turning figure is 72 pictures of him, five degrees apart.</p>
+<ul>
+<li>Coat: about 1.17 million separate strands plus whiskers and lashes. They get shorter, thinner and fewer towards the nose, the eyelids and the feet, and they follow the skin when he moves.</li>
+<li>Bones: hips, belly, chest, neck, head, jaw, tongue, ears, eyes and four legs that keep their feet on the ground.</li>
+<li>Face: each eye blinks on its own, brows, a smile on each side, a sniff, an upper lip that lifts, a jaw that opens on teeth, gums and a tongue, and breath.</li>
+<li>Poses ready to use: standing, sitting, a slow walk, chewing, a yawn, a look over the shoulder.</li>
+<li>His two sides are different on purpose: one lid hangs lower, one ear has a nick and turns outwards, the nostrils and the bags under his eyes do not match.</li>
+</ul>
+</div>
+<script>{
+const MANY = 72, canvas = document.getElementById("round"), pen = canvas.getContext("2d"), hint = document.getElementById("hint"), film = document.getElementById("film"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const folder = Math.min(screen.width, screen.height) < 700 ? "turn-small" : "turn", sides = Array(MANY).fill(null), START = 8;
+if (folder === "turn-small") { canvas.width = 800; canvas.height = 600; }
 
-const stage = document.getElementById("stage"), hint = document.getElementById("hint");
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.50;
-const curve = "color = agxDefaultContrastApprox( color );", tone = THREE.ShaderChunk.tonemapping_pars_fragment;      // the studio's film: more contrast, fuller colour
-THREE.ShaderChunk.tonemapping_pars_fragment = tone.replace(curve, curve + " color = pow( max( color, 0. ), vec3( 1.28 ) ); color = max( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, 1.32 ), 0. );");
-stage.appendChild(renderer.domElement);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.1, 50), middle = new THREE.Vector3(0, .50, 0);
+// the film: plays by itself, a tap stops it
+const play = () => film.play().catch(() => { film.controls = true; });
+if (calm) film.controls = true; else { play(); film.addEventListener("click", () => film.paused ? play() : film.pause()); }
 
-// the studio: warm paper all round, one big soft lamp from above on the left, a weak one from the right, a small one for the eyes
-const high = { value: 1 }, studio = new THREE.Scene(), warm = (r, g, b, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r * k, g * k, b * k), side: THREE.DoubleSide });
-studio.add(new THREE.Mesh(new THREE.SphereGeometry(20, 48, 24), warm(1, .90, .78, .42)));
-const floor = new THREE.Mesh(new THREE.CircleGeometry(19, 48), warm(1, .88, .74, .50)); floor.rotation.x = -Math.PI / 2; floor.position.y = -2; studio.add(floor);
-function lamp(x, y, z, size, k) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), warm(1, .95, .88, k)); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); }
-lamp(-5, 10, 6.5, 6, 16); lamp(9, 4.5, 3.5, 4, 4); lamp(-2, 5, 11, 1.2, 26);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio, .01).texture;
-const key = new THREE.DirectionalLight(0xfff1de, 1.5), rig = new THREE.Object3D(); key.position.set(-1.5, 3.3, 1.9); rig.add(key, key.target); scene.add(rig);
-
-const controls = new OrbitControls(camera, renderer.domElement); controls.target.copy(middle);
-controls.enableDamping = true; controls.enablePan = false; controls.maxPolarAngle = 1.56; controls.minPolarAngle = .35;
-controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches; controls.autoRotateSpeed = 1.1;
-controls.addEventListener("start", () => { controls.autoRotate = false; });
-
-const small = Math.min(screen.width, screen.height) < 700;      // a phone keeps the pictures on him at half the size, to spare its memory
-new GLTFLoader().load("gravy-web.glb", (gltf) => {
-  gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) o.material.onBeforeCompile = (m) => {      // no light glints inside a hole
-    m.fragmentShader = m.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n float open = smoothstep( .004, .022, dot( diffuseColor.rgb, vec3( .333 ) ) ); material.specularColor *= open; material.specularF90 *= open;"); }; });
-  gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) for (const t of [o.material.map, o.material.normalMap]) {
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    if (small) { const c = document.createElement("canvas"); c.width = t.image.width / 2; c.height = t.image.height / 2; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(t.image, 0, 0, c.width, c.height); t.image.close?.(); t.image = c; t.needsUpdate = true; }
-  } });
-  scene.add(gltf.scene);
-  new THREE.TextureLoader().load("ground.jpg", (t) => {
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: t }, high }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-      fragmentShader: "varying vec2 u; uniform sampler2D t; uniform float high; void main(){ gl_FragColor = vec4(.27, .17, .10, smoothstep(.10, 1., 1. - texture2D(t, u).r) * .85 * smoothstep(0., .14, gl_FragCoord.y / high)); }" }));
-    g.rotation.x = -Math.PI / 2; g.position.y = -.002; scene.add(g);
-  });
-  hint.textContent = "Drag to turn · pinch or scroll to come closer";
-}, undefined, () => { stage.hidden = true; hint.textContent = "The turnable model could not load here. These are the studio pictures of it."; });
-
-let first = true;
-function size() {
-  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h, false); high.value = renderer.domElement.height; camera.aspect = w / h;
-  const far = Math.max(1.30, 1.72 / camera.aspect) / 2 / Math.tan(camera.fov * Math.PI / 360) + .3;      // the whole of him fits, whichever way he stands
-  controls.minDistance = far * .32; controls.maxDistance = far * 1.35;
-  const way = first ? new THREE.Vector3(Math.sin(.90), .16, Math.cos(.90)) : camera.position.clone().sub(middle); first = false;
-  camera.position.copy(middle).add(way.setLength(far)); camera.updateProjectionMatrix();
-}
-new ResizeObserver(size).observe(stage); size();
-renderer.setAnimationLoop(() => {
-  controls.update(); const a = controls.getAzimuthalAngle(); rig.rotation.y = a; scene.environmentRotation.y = a;      // he turns, the lamps stay where they are
-  renderer.render(scene, camera);
-});
-window.look = (turn, up, near = 1) => { controls.autoRotate = false; const d = camera.position.distanceTo(middle) * near; camera.position.setFromSphericalCoords(d, Math.PI / 2 - up * Math.PI / 180, turn * Math.PI / 180).add(middle); };
-</script></body></html>
+// the round: the sides come in coarse steps first, so he can be turned long before all of them are here
+let at = START, spin = calm ? 0 : .09, shown = -1, seen = false, dragging = null;
+const near = (i) => { for (let k = 0; k <= MANY / 2; k++) for (const j of [i + k, i - k]) { const q = (j + MANY) % MANY; if (sides[q]) return q; } return -1; };
+function draw() { const i = near(Math.round(at + MANY * 9) % MANY); if (i < 0 || i === shown) return; shown = i; pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(sides[i], 0, 0, canvas.width, canvas.height); canvas.setAttribute("aria-valuenow", i * 360 / MANY); }
+const order = [START]; for (const step of [12, 6, 3, 1]) for (let i = START % step; i < MANY; i += step) if (!order.includes(i)) order.push(i);
+async function bring() { for (;;) { const i = order.shift(); if (i === undefined) return; const im = new Image(); im.src = `${folder}/${String(i).padStart(2, "0")}.webp`; try { await im.decode(); sides[i] = im; shown = -1; draw(); } catch {} } }
+bring().then(() => {}); for (let k = 0; k < 3; k++) bring();
+new IntersectionObserver((e) => { seen = e[0].isIntersecting; if (seen) requestAnimationFrame(tick); }, { rootMargin: "80px" }).observe(canvas);
+let last = 0;
+function tick(now) { if (!seen) { last = 0; return; } const dt = last ? Math.min(50, now - last) / 16.7 : 0; last = now; if (!dragging && spin && sides.every(Boolean)) { at = (at + spin * dt + MANY) % MANY; } draw(); requestAnimationFrame(tick); }
+const stop = () => { spin = 0; hint.style.visibility = "hidden"; };
+canvas.addEventListener("pointerdown", (e) => { dragging = { x: e.clientX, at }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", (e) => { if (!dragging) return; if (Math.abs(e.clientX - dragging.x) > 3) stop(); at = ((dragging.at + (e.clientX - dragging.x) / canvas.clientWidth * -MANY * .75) % MANY + MANY) % MANY; draw(); });
+for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => { dragging = null; });
+canvas.addEventListener("keydown", (e) => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); stop(); at = (Math.round(at) + d + MANY) % MANY; draw(); });
+}</script>
+</body></html>

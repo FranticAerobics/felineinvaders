@@ -9,7 +9,7 @@ import numpy as np
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from form import OUT, opening, px
-from fur import flow, noise, normals, places, ramp, spread, unit
+from helpers import flow, noise, normals, places, ramp, spread, unit
 from skin import in_eye, lid_edges, line_of_mouth, nose_pad, on_nail, straight
 
 rng = np.random.default_rng(2)

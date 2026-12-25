@@ -4,7 +4,7 @@
 """
 import numpy as np
 from form import OUT, opening
-from fur import normals, ramp, spread, unit
+from helpers import normals, ramp, spread, unit
 from skin import in_eye, line_of_mouth, straight
 
 step = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
@@ -13,7 +13,7 @@ step = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 def blink(p, d, s):
     """The upper lid turns down round the ball until it meets the lower one, which comes up a little."""
     a, b, o = in_eye(p, d, s); r = .0498; at_ = np.clip(a, -.037, .042); up, low = opening(at_, s); deep = lambda h: np.arctan2(h, np.sqrt(np.maximum(r * r - at_ * at_ - h * h, 1e-6))); up, low = deep(up + .0012), deep(low - .0012); gap = np.maximum(up - low, 0) * ramp(.062, .036, a) * ramp(-.056, -.030, a)
-    at = np.arctan2(b, o); mid = (up + low) / 2; dist = np.sqrt(a * a + b * b + o * o); hold = ramp(.098, .070, dist) * ramp(.0472, .0494, dist) * (o > -.004); turn = np.where(at > mid, -.86 * gap * (1 - step((at - up) / .92)), .17 * gap * (1 - step((low - at) / .55))) * hold
+    at = np.arctan2(b, o); dist = np.sqrt(a * a + b * b + o * o); hold = ramp(.098, .070, dist) * ramp(.038, .042, dist) * (o > -.004); above, below = -.86 * gap * (1 - step((at - up) / .92)), .17 * gap * (1 - step((low - at) / .55)); part = step((at - low - .18 * (up - low)) / np.maximum(.64 * (up - low), 1e-4)); turn = (above * part + below * (1 - part)) * hold      # the flesh in the corner is pressed together between the lids
     q = np.hypot(b, o); T = d["turn"][0 if s > 0 else 1]; ahead = 1 if T[0][0] > 0 else -1; move = np.stack([np.zeros(len(p)), q * np.sin(at + turn) - b, q * np.cos(at + turn) - o], 1); return move @ T
 
 

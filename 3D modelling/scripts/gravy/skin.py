@@ -7,7 +7,7 @@ import sys
 import numpy as np
 from scipy.spatial import cKDTree
 from form import OUT, lived_in, measures, bend, opening
-from fur import finer, noise, normals, ramp, spread, unit
+from helpers import finer, noise, normals, ramp, spread, unit
 
 
 def straight(v):

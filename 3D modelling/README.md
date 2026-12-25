@@ -32,7 +32,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
-| `scripts/gravy/` | Gravy the capybara, a clay figure for films and pictures: the body from numbers, then thousands of tool strokes. `make.sh` runs it all. |
+| `scripts/gravy/` | Gravy the capybara, a film character: the body from numbers, 1.17 million strands of fur, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
@@ -114,22 +114,31 @@ The light version is over the 10,000 points a piece on a page may have. It is th
 
 ```
 cd scripts/gravy
-./make.sh quick     # two minutes: a rough one, to see what a changed number does
-./make.sh film      # a quarter of an hour: 4.4 million points, gravy.blend and nine pictures
-./make.sh page      # after film, five minutes: a light one and a page he can be turned round on
+./make.sh quick     # five to ten minutes: a rough one, to see what a changed number does
+./make.sh actor     # a quarter of an hour: the real one, models/gravy/gravy.blend
+./make.sh frames    # after actor, ten minutes: him at the bar, on a wet street, at the market
+./make.sh page      # after frames, two hours: poses, a six second clip, him from 72 sides, and a page with all of it
 ```
 
-1. `form.py` is the body without fur. Every part is a rule for how far a point lies from the clay, and the parts are blended the way clay is. The proportions were measured off his character sheet (`fit.py` finds the camera of each drawing and corrects the numbers in `shape.json`, `compare.py` draws where the outline is off). What a drawing cannot tell, how round he is, is set by hand in `form.py`, and the hand wins.
-2. `fur.py` draws the coat. A field of directions runs from the nose back over the body and down the legs. Along it 3,000 grooves are laid, each keeping its distance from its neighbours, with 12,000 fine ones between them. The ridges left standing are the fur. The colours go in at the same time.
-3. `render.py` is the studio: warm paper, one big soft lamp, a small one for the eyes. The lamps turn with the camera.
-4. `web.py` cuts him down to 60,000 faces and draws the strokes back on as pictures, `ground.py` makes the shade under him. The page is `viewer/gravy.html`.
+To put him in a scene of your own: append the collection "Gravy" from `gravy.blend`, or open the file and build around him. `poses.py` holds the poses and small words to move him with: `turn("head", z=20)`, `eyes(up, side)`, `face(blink_left=.5, sniff=1)`, `chew(t)`, `walk(t)`. `stage.py` shows how a finished frame is put together, `clip.py` how he moves through time.
+
+1. `form.py` is the body without fur. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. The proportions were measured off his character sheet (`fit.py` finds the camera of each drawing and corrects the numbers in `shape.json`, `compare.py` draws where the outline is off, `look.py` takes quick pictures of the bare form). What a drawing cannot tell, how round he is, is set by hand, and the hand wins. The table `ODD` makes his two sides different.
+2. `skin.py` puts in what you see from close by: pores, creases, folds of the lids, the leather of the nose, whisker pits. `light_skin.py` brings it down to 800,000 faces and measures how open to the air every point is: nothing grows inside the mouth or behind the lids.
+3. `face.py` works out the moves of the face: lids that slide round the eyeball, brows, a smile on each side, a sniff, the upper lip, breath, and what the jaw takes along.
+4. `groom.py` grows the coat: a soft undercoat, longer hair over it, tufts that part and fall over each other. Towards the nose, the lids and the feet the hair gets shorter, thinner and rarer, so nowhere is there a line where it ends.
+5. `rig.py` gives him bones, teeth, gums and a tongue, `actor.py` the materials, the eyes and the studio, and saves him.
+6. `stage.py` is the sets. Rooms, stones and props come from Poly Haven (CC0, `fetch_sets.py`); the burger is built there.
 
 What we learned:
 
-- **The bare body first, from every side.** Fur hides a wrong shape only until he turns. The body went past the art director before a single stroke was drawn.
+- **The bare body first, from every side.** Fur hides a wrong shape only until he turns.
 - **Drawings of one character do not agree with each other.** Follow them for the face and the proportions, and let smooth, round forms win over the last few pixels of an outline.
-- **Fur made of clay is what is left between the grooves.** So the strokes are cut in, never laid on top.
-- **A light model stays smooth.** Too few points that try to follow every groove look like beads. The body carries the shape, the pictures on it carry the strokes.
+- **Strokes cut into a surface look like bark.** Fur is separate strands, with light between them.
+- **An edge between skin and fur looks like clothing.** Length, thickness, number and colour of the hair each fade out over their own distance.
+- **What is uneven makes him someone.** One lid hangs lower, one ear has a nick, the nostrils do not match, the mouth is a little off.
+- **A small mouth.** The wider it is, the stiffer he looks.
+- **A lid is one piece.** Its inside has to move with its outside, and the flesh in the corner is pressed together between the two, or it tears.
+- **Judge him in a set.** A character that holds up in a grey studio can still be too pale at noon and too dark at night: put the frames next to each other and match the coat.
 
 ## Turnable viewer
 

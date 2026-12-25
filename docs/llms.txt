@@ -54,16 +54,19 @@ It works for a picture of one thing on a plain or clear background. The shape co
 
 ## How to build Gravy the capybara
 
-A clay figure with a coat of single tool strokes, made from numbers alone. In the folder `3D modelling/scripts/gravy`:
+A film character made from numbers alone: a coat of 1.17 million strands, bones, lids that close, a jaw that opens. In the folder `3D modelling/scripts/gravy`:
 
     ./make.sh quick
-    ./make.sh film
+    ./make.sh actor
+    ./make.sh frames
     ./make.sh page
 
-- `quick` takes about two minutes and leaves one small picture, `models/gravy/raw/quick.png`.
-- `film` takes about a quarter of an hour on a fast Mac and leaves `models/gravy/gravy.blend`, to open in Blender, and nine pictures.
-- `page`, after `film`, leaves a light model, `models/gravy/gravy-web.glb`, and the folder `models/gravy/page`, a web page he can be turned round on.
-- His proportions are the numbers in `shape.json` and `form.py`; the length, depth and direction of the strokes are in `fur.py`.
+- `quick` takes five to ten minutes and leaves one small picture, `models/gravy/raw/quick.png`.
+- `actor` takes about a quarter of an hour on a fast Mac and leaves `models/gravy/gravy.blend`, to open in Blender.
+- `frames`, after `actor`, fetches free sets from Poly Haven and leaves three finished pictures in `models/gravy/raw/renders/frames`: at the bar, on a wet street, at the market.
+- `page`, after `frames`, takes about two hours and leaves the folder `models/gravy/page`: poses, a six second clip and a web page he can be turned round on. It needs ffmpeg.
+- To use him in your own scene, append the collection "Gravy" from `gravy.blend`. Poses and the words to move him with are in `poses.py`; `stage.py` is an example of a finished frame.
+- His proportions are the numbers in `shape.json` and `form.py`; the length, thickness and colour of the fur are in `groom.py`.
 
 ## How to have a picture looked at
 
