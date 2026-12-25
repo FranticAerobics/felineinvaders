@@ -8,3 +8,8 @@ The typeface on the page is Rubik (docs/rubik.woff2 and docs/rubik-text.woff2),
 cut down to the letters the page needs. Copyright 2015 The Rubik Project Authors
 (https://github.com/googlefonts/rubik), SIL Open Font License 1.1, see
 docs/rubik-licence.txt.
+
+The folder reliaburger/ comes from https://github.com/reliaburger/reliaburger
+(its marketing/ folder, commit 758f1b963a8d78ac94b509a8f640910af54cf488), where
+it was published under the Apache License 2.0. It stays under that licence. The
+paths in it were changed to fit its new place.

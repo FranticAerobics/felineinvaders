@@ -15,6 +15,7 @@ Everything in the repository except the two cats and the logos, which stay with 
 
 - `3D modelling`: a kit that turns flat artwork into 3D with Blender and free tools, and the models made with it. How each one was built, and what was learned, is in `3D modelling/README.md`.
 - `Art director`: a tool that looks at every new picture before it goes out, first as a flat idea, then as the finished piece.
+- `reliaburger`: films, characters and slides for Reliaburger (https://reliaburger.com), and the generator that turns a text file into a slide deck. How to use it is in `reliaburger/slides/README.md`.
 - `docs`: this page, with the live 3D logo.
 
 ## How to get the tools
