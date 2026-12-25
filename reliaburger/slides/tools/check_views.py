@@ -9,11 +9,13 @@ nothing may be cut off sideways, and Gravy may not stand on the words. Exits 1
 if a slide fails. --shots also saves one contact sheet per deck and shape, to
 look at: a slide can fit and still be ugly. Standard library only.
 """
+import contextlib
 import html
 import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -156,6 +158,16 @@ def chrome(page, profile, *args):
         capture_output=True, text=True, timeout=180).stdout
 
 
+@contextlib.contextmanager
+def scratch():
+    """A throwaway folder; Chrome may still be writing into it when it goes."""
+    tmp = tempfile.mkdtemp(prefix="slides-views-")
+    try:
+        yield tmp
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     args = sys.argv[1:]
     shots = None
@@ -166,7 +178,7 @@ def main():
         del args[at:at + 2]
     decks = args or sorted(p.parent.name for p in OUT.glob("*/index.html"))
     failed = False
-    with tempfile.TemporaryDirectory(prefix="slides-views-", ignore_cleanup_errors=True) as tmp:
+    with scratch() as tmp:
         tmp = pathlib.Path(tmp)
         for deck in decks:
             folder = OUT / deck
