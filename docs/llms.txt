@@ -54,7 +54,7 @@ It works for a picture of one thing on a plain or clear background. The shape co
 
 ## How to build Gravy the capybara
 
-A film character in clay: a coat of about 11,000 strokes, bones, lids that close, a jaw that opens. In the folder `3D modelling/scripts/gravy`:
+A film character in clay: a coat of about 10,000 strokes with cuts pressed between them, hard dark skin on the nose and the legs, bones, lids that close, a jaw that opens. In the folder `3D modelling/scripts/gravy`:
 
     ./make.sh quick
     ./make.sh actor
@@ -66,7 +66,7 @@ A film character in clay: a coat of about 11,000 strokes, bones, lids that close
 - `frames`, after `actor`, builds three sets in clay and leaves three finished pictures in `models/gravy/raw/renders/frames`: at the bar, on a wet street, at the market.
 - `page`, after `frames`, takes under an hour and leaves the folder `models/gravy/page`: poses, a six second clip and a web page he can be turned round on. It needs ffmpeg.
 - To use him in your own scene, append the collection "Gravy" from `gravy.blend`. Poses and the words to move him with are in `poses.py`; `stage.py` is an example of a finished frame.
-- His proportions are the numbers in `shape.json` and `form.py`; the length and thickness of the strokes are in `fur.py`, the colours in `paint.py`.
+- His proportions are the numbers in `shape.json` and `form.py`; the length and thickness of the strokes and the number of the cuts are in `fur.py`, the colours in `paint.py`, the surfaces of the clay and the skin in `actor.py`.
 
 ## How to have a picture looked at
 

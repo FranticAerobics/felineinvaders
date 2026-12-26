@@ -14,7 +14,8 @@ Gravy, the pub's capybara, as a clay figure that can carry a finished shot: made
 
 - He is that capybara. The face decides: a tall, narrow muzzle like the toe of a boot, clear of full cheeks; two heavy lobes of the upper lip with one groove between them; small round nostrils on the corners; a big round smooth lid with a short slit low in it; a small mouth tucked in under the lip; small thumb-pressed ears far back.
 - Calm and content, half asleep, a little smug. Never surprised, never cute on purpose.
-- The fur is clay: soft tongues of clay with pointed tips, laid over each other, thick on the body, finer on the cheeks, tiny on the forehead. It reads as the coat of a fluffball, never as bark, scales or feathers.
-- Fur and smooth clay run into each other: the tongues get smaller, flatter and fewer towards the muzzle and down the legs, and the red turns to brown-grey in patches. No line, nothing like boots or a mask.
-- Smooth clay on the muzzle, the lids, the ears and the feet, with traces of the hand that made it: a soft dent, a faint fingerprint. Three blunt toes on every foot.
+- Two materials that nobody can mix up. The coat is clay fur: one mass of rust-brown clay, combed into rounded ridges with dark cuts pressed between them, dull and soft. The muzzle and the lower legs are hard dark skin: slate to dark brown, finely pebbled like old leather, a few wrinkles, a faint shine; only the two lobes of the lip are warmer.
+- The ridges are longest on the body, finer on the cheeks, tiny on the forehead. They read as a coat, never as bark, scales, feathers or holes in a sponge.
+- Coat and skin run into each other: the ridges get smaller, flatter and fewer towards the muzzle and down the legs. No line, nothing like boots or a mask.
+- Lids and ears are clay thumbed smooth, with traces of the hand that made it. Three blunt toes on every foot, parted well up the foot.
 - He is not the same on both sides. One lid hangs lower, an ear has a nick, the mouth is a little crooked. Small things, never a flaw that looks like a mistake.

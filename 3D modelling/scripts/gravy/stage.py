@@ -51,12 +51,19 @@ def slab(size, mat, M=Matrix(), fine=None, wobble=.004, round_=2):
     x, y, z = (q / 2 for q in size); v = [(a * x, b * y, c * z) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]; o = raw("slab", v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mat, M); return handmade(o, fine or max(min(size) / 7, max(size) / 260), wobble, round_=round_)
 
 
-def turned(profile, mat, M=Matrix(), wobble=.002, seams=72, squash=1.):
+def pushed(p, dents):
+    """Where a thumb went in: (x, y, z), how wide, how deep. The clay goes inwards there and swells a little round it."""
+    p = np.array(p, float); mid = np.array([0, 0, p[..., 2].mean() if p.ndim > 1 else .070]); move = np.zeros_like(p)
+    for at, wide, deep in dents: d = np.linalg.norm(p - np.array(at), axis=-1, keepdims=True) / wide; move += (np.array(at) - mid) / np.linalg.norm(np.array(at) - mid) * deep * (.38 * np.exp(-((d - 1.35) / .45) ** 2) - np.exp(-d ** 4 * .8))
+    return p + move
+
+
+def turned(profile, mat, M=Matrix(), wobble=.002, seams=72, squash=1., dents=()):
     """Made on a wheel: (radius, height) from the bottom to the top."""
     p = np.array(profile, float); t = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; q = np.linspace(0, t[-1], max(24, int(len(p) * 8))); p = np.stack([np.interp(q, t, p[:, k]) for k in (0, 1)], 1)
     for _ in range(4): p[1:-1] = .5 * p[1:-1] + .25 * (p[2:] + p[:-2])
     a = np.arange(seams) * 2 * math.pi / seams; v = [(max(r, 1e-4) * math.cos(u), squash * max(r, 1e-4) * math.sin(u), z) for r, z in p for u in a]; n = len(p); f = [(j * seams + i, j * seams + (i + 1) % seams, (j + 1) * seams + (i + 1) % seams, (j + 1) * seams + i) for j in range(n - 1) for i in range(seams)] + [tuple(range(seams))[::-1], tuple((n - 1) * seams + i for i in range(seams))]
-    o = raw("turned", v, f, mat, M); t = bpy.data.textures.new("hand", "CLOUDS"); t.noise_scale = .05; m = o.modifiers.new("hand", "DISPLACE"); m.texture = t; m.texture_coords = "GLOBAL"; m.strength = 2 * wobble; m.mid_level = .5; return o
+    v = pushed(v, dents).tolist() if len(dents) else v; o = raw("turned", v, f, mat, M); t = bpy.data.textures.new("hand", "CLOUDS"); t.noise_scale = .05; m = o.modifiers.new("hand", "DISPLACE"); m.texture = t; m.texture_coords = "GLOBAL"; m.strength = 2 * wobble; m.mid_level = .5; return o
 
 
 def roll(pts, r, mat, M=Matrix(), wobble=.10, seed=0, sides=20):
@@ -75,12 +82,12 @@ def sheet(name, f, mat, M=Matrix(), rings=26, round_=140, thick=.002):
 
 def burger(at, size=1.3, turn=0):
     """All of it clay, and it still has to make him hungry."""
-    M = at_(*at, turn) @ Matrix.Scale(size, 4); R = .050; r = np.random.default_rng(6); crust = clay("bun", (206, 124, 52), .50, .22); inside = clay("crumb", (240, 205, 142))
+    M = at_(*at, turn) @ Matrix.Scale(size, 4); R = .050; r = np.random.default_rng(6); crust = clay("bun", (197, 116, 52), .64, .03, 1.5); inside = clay("crumb", (240, 205, 142))
     turned([(0, 0), (.040, 0), (.049, .003), (.0535, .010), (.053, .018), (.049, .0225), (.046, .0235)], crust, M, .0008); turned([(0, .0205), (.040, .0208), (.0475, .0225), (.046, .0245), (0, .0248)], inside, M, .0005)
-    dome = [(0, .0565), (.045, .0565), (.0535, .0585), (.0570, .0650), (.0555, .0755), (.0480, .0880), (.0350, .0985), (.0180, .1040), (0, .1055)]; turned(dome, crust, M, .0012); top = np.array(dome[3:]); seed = clay("sesame", (247, 226, 176), .5, .1)
+    dome = [(0, .0565), (.045, .0565), (.0535, .0585), (.0570, .0650), (.0555, .0755), (.0480, .0880), (.0350, .0985), (.0180, .1040), (0, .1055)]; thumbs = [((.057 * math.cos(a) * math.cos(h), .057 * math.sin(a) * math.cos(h), .062 + .046 * math.sin(h)), w, d) for a, h, w, d in ((-2.2, .55, .0125, .0036), (-.9, .30, .0105, .0030), (1.9, .60, .0130, .0034), (.5, .85, .0110, .0022))]; turned(dome, crust, M, .0015, 144, dents=thumbs); top = np.array(dome[3:]); seed = clay("sesame", (247, 226, 176), .5, .1)
     for i in range(44):                                                 # each seed is a small drop of clay, pushed on by hand
-        a, h = i * 2.39996 + r.normal(0, .12), .10 + .88 * math.sqrt((i + .5) / 44); s = (1 - h) * (len(top) - 1); k = min(int(s), len(top) - 2); w = s - k; q = top[k] * (1 - w) + top[k + 1] * w; e = top[k + 1] - top[k]; n = np.array([e[1], -e[0]]); n /= np.linalg.norm(n); out = Vector((n[0] * math.cos(a), n[0] * math.sin(a), n[1])); spin = out.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(r.uniform(0, 6.3), 4, "Z")
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1); o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(seed); o.matrix_world = M @ Matrix.Translation((q[0] * math.cos(a), q[0] * math.sin(a), q[1])) @ Matrix.Translation(out * .0004) @ spin @ Matrix.Diagonal((.0036 * r.uniform(.85, 1.15), .0022, .0013, 1))
+        a, h = i * 2.39996 + r.normal(0, .22), .10 + .88 * math.sqrt((i + .5) / 44); s = (1 - h) * (len(top) - 1); k = min(int(s), len(top) - 2); w = s - k; q = top[k] * (1 - w) + top[k + 1] * w; e = top[k + 1] - top[k]; n = np.array([e[1], -e[0]]); n /= np.linalg.norm(n); out = Vector((n[0] * math.cos(a), n[0] * math.sin(a), n[1])); spin = out.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(r.uniform(0, 6.3), 4, "Z")
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1); o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(seed); o.matrix_world = M @ Matrix.Translation(pushed((q[0] * math.cos(a), q[0] * math.sin(a), q[1]), thumbs)) @ Matrix.Translation(out * .0004) @ spin @ Matrix.Diagonal((.0036 * r.uniform(.75, 1.2), .0022 * r.uniform(.8, 1.2), .0014, 1))
     waves = [(k, r.uniform(0, 6.3), r.uniform(.4, 1)) for k in (2, 3, 5, 8, 13, 19)]; edge = lambda a, g=1.: sum(w * math.sin(k * a + p) for k, p, w in waves) / 6 * g
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=160, v_segments=60, radius=1)
     for q in bm.verts: a = math.atan2(q.co.y, q.co.x); h = math.hypot(q.co.x, q.co.y); q.co = Vector((q.co.x, q.co.y, 0)).normalized() * (min(1, h * 1.02) ** .55 * (R * 1.12) * (1 + .035 * edge(a))) + Vector((0, 0, .0355 + math.copysign(abs(q.co.z) ** .6, q.co.z) * .0092))

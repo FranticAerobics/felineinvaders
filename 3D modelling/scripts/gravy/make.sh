@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Gravy the capybara: from numbers to a clay actor with bones and a face.
 #   ./make.sh quick     a rough one and one small picture, raw/quick.png. A few minutes.
-#   ./make.sh actor     the real one: 11,000 strokes of clay, models/gravy/gravy.blend. Ten minutes, 25 GB of memory at the most.
+#   ./make.sh actor     the real one: 10,000 strokes of clay and the cuts between them, models/gravy/gravy.blend. Ten minutes, 25 GB of memory at the most.
 #   ./make.sh frames    after actor: him at the bar, on a wet street and at the market, 2560 pixels wide. Ten minutes.
 #   ./make.sh page      after frames: poses, a six second clip, him from 72 sides, and a page with all of it, models/gravy/page. Under an hour.
 set -e; cd "${0:h}"; PY="$PWD/../../tools/venv/bin/python"; OUT="$PWD/../../models/gravy"; NEW="$OUT/raw/renders"; mkdir -p "$NEW"

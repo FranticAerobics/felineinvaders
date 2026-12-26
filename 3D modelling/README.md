@@ -32,7 +32,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
-| `scripts/gravy/` | Gravy the capybara, a film character in clay: the body from numbers, a coat of 11,000 strokes, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
+| `scripts/gravy/` | Gravy the capybara, a film character in clay: the body from numbers, a coat of 10,000 strokes, hard dark skin on the nose and the legs, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
@@ -126,10 +126,10 @@ To put him in a scene of your own: append the collection "Gravy" from `gravy.ble
 
 1. `head.py` takes the form of his head out of his own pictures: TripoSG makes rough heads of three of them, and the script lays them over each other and averages them. The result is `head.npz`, so this step only runs again when the pictures change.
 2. `form.py` is the body without its coat. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. Nose, lips, lids, ears and feet are modelled on the head here. The table `ODD` makes his two sides different.
-3. `fur.py` lays about 11,000 strokes of clay on it, each one melted into the body at its root and lifted a little at its tip. Towards the nose, the lids and the feet they get shorter, flatter and fewer.
-4. `thin.py` brings the skin down to two million triangles, `paint.py` colours it, point by point and stroke by stroke.
+3. `fur.py` lays about 10,000 strokes of clay on it, melted into the body and into each other, and then presses nearly 7,000 cuts between them. Towards the nose, the lids and the feet all of it gets shorter, flatter and less. It ends halfway down the lower legs.
+4. `thin.py` brings the skin down to two million triangles, `paint.py` colours it, point by point and stroke by stroke, and says how much of every point is hard skin.
 5. `face.py` works out the moves of the face: lids that slide round the eyeball, brows, a smile on each side, a sniff, the upper lip, breath, and what the jaw takes along.
-6. `rig.py` gives him bones, teeth and a tongue, `actor.py` the clay, the eyes and the studio, and saves him.
+6. `rig.py` gives him bones, teeth and a tongue, `actor.py` the two surfaces, the eyes and the studio, and saves him. One material does both: dull, powdery clay on the coat, and dark skin on the muzzle and the lower legs, pebbled like old leather, with wrinkles and a faint shine.
 7. `stage.py` is the sets: a bar, a street, a market, a burger, a snail, all made there. Nothing is downloaded.
 8. `clip.py` moves him through six seconds, twelve pictures a second, each shown twice, as clay is filmed. `turntable.py` photographs him from 72 sides, `pack.py` makes it all light enough for a page.
 
@@ -138,7 +138,9 @@ What we learned:
 - **The bare body first, from every side.** A coat hides a wrong shape only until he turns.
 - **Lay his picture next to the render at the same angle.** Alone, a face looks fine. Side by side one sees at once that the head is too narrow and the mouth too short.
 - **The face is in the folds.** One groove, two lobes of the lip, a pad for the nose, a crease over the lid: without them a muzzle is a balloon.
-- **Fur made of clay is laid on, not cut in.** Grooves in a surface look like bark. Strokes on top of it, each with a tip of its own, look like a coat.
+- **Fur made of clay is laid on and cut in.** Strokes alone look like leaves or scales, grooves alone look like bark. Rounded strokes that melt into each other, with deep cuts pressed along their sides, look like a coat. On the head the cuts have to be small and shallow, or it turns into a sponge.
+- **Nothing finer than the grid.** A cut thinner than one step of the grid comes out as a row of stitches. The field is smoothed by less than a step before the skin is taken from it.
+- **Two materials need more than two colours.** The nose only looked like skin once it had a surface of its own: pebbles, wrinkles, a different shine, no light passing through.
 - **An edge between coat and skin looks like clothing.** Length, height, number and colour each fade out over their own distance.
 - **What is uneven makes him someone.** One lid hangs lower, one ear has a nick, the nostrils do not match, the mouth is a little off.
 - **Spread a movement by distance, not by triangles.** Where the triangles are uneven, a jaw that was smoothed from point to point opens in steps, like a staircase.
