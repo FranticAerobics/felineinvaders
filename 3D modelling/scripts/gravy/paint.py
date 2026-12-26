@@ -16,7 +16,7 @@ def mask(p, d, proud):
     """How grey-brown the clay is: the muzzle, in patches up the bridge of the nose and never along a line, and the legs."""
     x, y, z = p.T; ay = np.abs(y); muzzle, _, leg, _, _ = places(p, d, proud); m = muzzle - .026 * ramp(.88, .76, z) * ramp(.05, .11, ay) + .012 * np.sign(y) * ramp(.02, .08, ay)
     m = m + .050 * noise(p, .075, 103) + .030 * noise(p, .022, 104) + .030 * noise(p * (.22, 1, 1), .017, 114, 2); half, mid = d["mouth"][:2]; m = m + .075 * np.exp(-((ay - half) / .030) ** 2 - ((z - mid) / .026) ** 2) * ramp(.48, .54, x)      # the corners of the mouth belong to the skin
-    return m, leg + .044 * noise(p, .06, 107) + .012 * noise(p, .018, 108) + .020 * np.sign(x * y)
+    return m, leg + .044 * noise(p, .06, 107) + .012 * noise(p, .018, 108) + .020 * np.sign(x * y) + .010 * np.sign(y)
 
 
 def even(v, t, full):
@@ -30,7 +30,7 @@ def main():
     d = dict(np.load(OUT / "form.npz")); full = np.load(OUT / "clay.npz"); q = dict(np.load(OUT / "thin.npz")); q["v"] = even(q["v"].astype(np.float64), q["t"], full).astype(np.float32); far, i = cKDTree(full["v"]).query(q["v"], k=3, workers=-1); w = 1 / (far + 1e-6); w /= w.sum(1, keepdims=True); mean = lambda a: (a[i] * (w if a.ndim == 1 else w[..., None])).sum(1)      # what the full skin knows is handed to the thinner one
     c = {k: mean(full[k]) for k in ("height", "along", "calm", "proud")}; c["stroke"] = full["stroke"][i[:, 0]]; p = q["v"].astype(np.float64) + mean(full["even"].astype(np.float64) - full["v"]); x, y, z = p.T; ay = np.abs(y); proud = c["proud"]; h = c["height"]; calm = c["calm"]; m = measures(); k = int(c["stroke"].max()) + 1; r = np.random.default_rng(9)
     L = np.load(OUT / "strokes.npz")["line"]; spot = L[:, 3]; mix = r.normal(0, 1, (k, 2)); M, G = mask(p, d, proud); m0, g0 = mask(spot[:k].astype(np.float64), d, np.zeros(k)); on = .75 * ramp(.0004, .0020, h) * ramp(.85, .40, calm)      # near the border every stroke is of one clay or of the other
-    M = M + (m0[c["stroke"]] + .022 * mix[c["stroke"], 0] - M) * on; G = G + (g0[c["stroke"]] + .026 * mix[c["stroke"], 1] - G) * on; high_up = ramp(.86, .96, z); grey, leg = ramp(0, 1, (M + .052 + .010 * high_up + .035 * high_up * noise(p * (.18, 1, 1), .016, 119, 2)) / (.070 + .045 * high_up)), ramp(-.056, .030, G)      # up the bridge of the nose the dark fades slowly
+    M = M + (m0[c["stroke"]] + .022 * mix[c["stroke"], 0] - M) * on; G = G + (g0[c["stroke"]] + .026 * mix[c["stroke"], 1] - G) * on; high_up = ramp(.86, .96, z); grey, leg = ramp(0, 1, (M + .052 + .010 * high_up + .035 * high_up * noise(p * (.18, 1, 1), .016, 119, 2)) / (.070 + .045 * high_up)), ramp(-.084, .040, G)      # up the bridge of the nose the dark fades slowly
     one, warm = r.normal(0, 1, k)[c["stroke"]] * (1 - calm), r.normal(0, 1, k)[c["stroke"]] * (1 - calm); cloud = noise(p, .16, 110)
     pale = ramp(.44, .30, z) * .7 + .5 * ramp(.86, .74, z) * ramp(.36, .46, x); back = ramp(.62, .90, z) * ramp(.16, .02, np.abs(y) + .05 * cloud) * (1 - ramp(.2, .4, x)); coat = RUST + (PALE - RUST) * (.7 * pale)[:, None] + (lin(104, 67, 53) - RUST) * (.6 * back)[:, None]
     low = ramp(.0008, -.0024, h) * (1 - calm); high = ramp(.0020, .0052, h) * (.35 + .65 * c["along"]); coat = coat + (DEEP - coat) * (.55 * low)[:, None] + (TIP - coat) * (.55 * high)[:, None]; coat = coat * np.exp(.055 * one + .075 * cloud)[:, None] * (1 + .03 * warm[:, None] * np.array([1, -.6, -1]))

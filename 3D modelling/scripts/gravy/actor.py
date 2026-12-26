@@ -43,7 +43,8 @@ def clay_look():
     bump = node(nt, "ShaderNodeBump", i_Strength=.62, i_Distance=.0018); link(mix(h, clay, hard), bump.inputs["Height"]); link(bump.outputs["Normal"], b.inputs["Normal"])
     crack = mul(add(mul(pebble, .13), .87), add(mul(plate, .06), .94), add(mul(long, .15), .85), add(mul(across, .10), .90)); dust = mul(step(cells(150., shaken(60., .02)).outputs["Distance"], .13, .06), step(cloud(21., 2.), .54, .66)); shade = mix(h, add(mul(grain, .16), .92), add(mul(crack, add(mul(worn, .20), .90)), mul(dust, .9)))
     tint = node(nt, "ShaderNodeVectorMath", operation="SCALE"); link(c.outputs["Color"], tint.inputs[0]); link(shade, tint.inputs["Scale"]); link(tint.outputs[0], b.inputs["Base Color"])
-    rough = mix(h, add(mul(grain, .16), .62), add(mul(worn, -.13), mul(fine, .14), mul(crack, -.10), .62)); link(maths("SUBTRACT", rough, mul(w, .34)), b.inputs["Roughness"]); link(mix(h, .22, .46), b.inputs["Specular IOR Level"])
+    rough = mix(h, add(mul(grain, .16), .62), add(mul(worn, -.13), mul(fine, .14), mul(crack, -.10), .62)); link(maths("SUBTRACT", rough, mul(w, .34)), b.inputs["Roughness"])
+    rim = node(nt, "ShaderNodeLayerWeight"); rim.inputs["Blend"].default_value = .5; rim = step(rim.outputs["Facing"], .45, .95); link(mix(h, .22, mix(rim, .46, .05)), b.inputs["Specular IOR Level"])      # along his outline a lamp behind him would burn the skin white
     link(mix(h, .11, .02), b.inputs["Subsurface Weight"]); b.inputs["Subsurface Radius"].default_value = (.010, .004, .0025); b.inputs["Subsurface Scale"].default_value = 1.; link(mix(h, .06, 0.), b.inputs["Sheen Weight"]); b.inputs["Sheen Roughness"].default_value = .6; b.inputs["Sheen Tint"].default_value = (1, .72, .55, 1); return m
 
 
