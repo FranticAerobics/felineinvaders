@@ -61,7 +61,9 @@ def turned(profile, mat, M=Matrix(), wobble=.002, seams=72, squash=1.):
 
 def roll(pts, r, mat, M=Matrix(), wobble=.10, seed=0, sides=20):
     """A sausage of clay along a line, never quite even."""
-    p = np.array(pts, float); g = np.random.default_rng(seed); n = len(p); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); up = np.where(np.abs(d[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); s = np.cross(d, up); s /= np.linalg.norm(s, axis=1, keepdims=True); u = np.cross(s, d); w = np.interp(np.arange(n), np.linspace(0, n - 1, max(3, n // 5)), g.normal(1, wobble, max(3, n // 5))) * r * np.sqrt(np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 1.5, .05, 1))
+    p = np.array(pts, float); g = np.random.default_rng(seed); n = len(p); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); s = np.zeros_like(p); q = np.cross(d[0], (1., 0, 0) if abs(d[0, 2]) > .9 else (0, 0, 1.))
+    for i in range(n): q = q - (q @ d[i]) * d[i]; q = q / np.linalg.norm(q); s[i] = q                    # carried along, so that it never twists
+    u = np.cross(s, d); w = np.interp(np.arange(n), np.linspace(0, n - 1, max(3, n // 5)), g.normal(1, wobble, max(3, n // 5))) * r * np.sqrt(np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 1.5, .05, 1))
     a = np.arange(sides) * 2 * math.pi / sides; v = (p[:, None] + w[:, None, None] * (s[:, None] * np.cos(a)[None, :, None] + u[:, None] * np.sin(a)[None, :, None])).reshape(-1, 3); f = [(j * sides + i, j * sides + (i + 1) % sides, (j + 1) * sides + (i + 1) % sides, (j + 1) * sides + i) for j in range(n - 1) for i in range(sides)] + [tuple(range(sides))[::-1], tuple((n - 1) * sides + i for i in range(sides))]; return raw("roll", v.tolist(), f, mat, M)
 
 
@@ -113,7 +115,7 @@ def house(M, wide, high, wall, roof, lit=(), seed=0, trim=(236, 218, 186)):
     for z in np.arange(.40, high - .15, .52):
         for y in (-.26, .24):
             if z < .5 and y < 0: k += 1; continue
-            on = k in lit; k += 1; w, t = .25 * wide, .30; slab((.05, w + .07, t + .07), T, M @ at_(.004, y * wide, z + .06, 0, 0, r.uniform(-2.5, 2.5)), None, .003); slab((.05, w, t), shine("home", (255, 148, 44), 2.0) if on else clay("dark window", (58, 62, 74), .35, .5), M @ at_(.016, y * wide, z + .06), None, .002); roll([(.044, y * wide, z + .06 - t / 2 + q * t / 9) for q in range(10)], .010, T, M); roll([(.044, y * wide - w / 2 + q * w / 9, z + .06) for q in range(10)], .010, T, M)
+            on = k in lit; k += 1; w, t = .25 * wide, .30; slab((.05, w + .07, t + .07), T, M @ at_(.004, y * wide, z + .06, 0, 0, r.uniform(-2.5, 2.5)), None, .003); slab((.05, w, t), shine("home", (255, 148, 44), 1.3) if on else clay("dark window", (58, 62, 74), .35, .5), M @ at_(.016, y * wide, z + .06), None, .002); roll([(.044, y * wide, z + .06 - t / 2 + q * t / 9) for q in range(10)], .010, T, M); roll([(.044, y * wide - w / 2 + q * w / 9, z + .06) for q in range(10)], .010, T, M)
 
 
 def crate(M, long=.52, deep=.36, high=.30, colour=(186, 132, 82), seed=0):
@@ -216,12 +218,12 @@ def bar():
 
 def street():
     """The night walk. It has just stopped raining, and somebody else is out too. He lets him go first."""
-    poses.rest(); poses.walk(.13); poses.turn("neck", z=-9, y=9); poses.turn("head", z=-15, x=7, y=11); poses.eyes(-12, 0); poses.face(wide_left=.40, wide_right=.35, smile_right=.45, brow_left=.6); poses.turn("ear.R", z=-16); snail(at_(.80, -.36, .004, 128) @ Matrix.Scale(1.45, 4))
-    cobbles(12, .150, .030, ((112, 116, 132), (96, 100, 118), (128, 124, 130), (104, 96, 104)), 3, 2000, puddles=.55); A, B = (3.55, -2.25, .56), (.10, -.02, .485)
+    poses.rest(); poses.walk(.13); poses.turn("neck", z=-9, y=9); poses.turn("head", z=-15, x=7, y=11); poses.eyes(-12, 0); poses.face(wide_left=.40, wide_right=.35, smile_right=.45, brow_left=.6); poses.turn("ear.R", z=-16); snail(at_(.86, -.30, .004, 44) @ Matrix.Scale(1.6, 4))
+    cobbles(12, .150, .030, ((112, 116, 132), (96, 100, 118), (128, 124, 130), (104, 96, 104)), 3, 2000, puddles=.55); A, B = (3.55, -2.25, .66), (.12, -.02, .455)
     for far, side, w, h, wall, roof, lit in ((3.1, -2.35, 1.15, 1.75, (150, 92, 74), (70, 62, 78), (2, 5)), (3.5, -1.10, 1.10, 1.30, (178, 148, 104), (112, 56, 50), (1, 2)), (3.3, .12, 1.20, 1.95, (92, 116, 122), (62, 54, 66), (1, 3, 4)), (3.7, 1.36, 1.10, 1.45, (168, 116, 92), (74, 66, 84), (3,)), (3.2, 2.60, 1.20, 1.85, (120, 112, 130), (108, 54, 48), (1, 2, 5))): house(behind(A, B, far, side) @ at_(turn=side * 6), w, h, wall, roof, lit, int(h * 100))
     P = behind(A, B, 1.55, -.98); iron = clay("iron", (46, 48, 58), .45, .3); roll([P @ Vector((0, 0, 1.16 * q / 15)) for q in range(16)], .024, iron); turned([(0, 0), (.075, 0), (.070, .03), (.045, .05), (.034, .10), (.026, .13), (0, .13)], iron, P, .002, 40); roll([P @ Vector((.0 + .20 * math.sin(q / 9 * math.pi / 2), 0, 1.145 + .07 * math.sin(q / 9 * math.pi))) for q in range(10)], .018, iron); lantern(P @ at_(.20, 0, .985), 1.10, 30, 5, .04)
-    sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 175, 1.4, (1, .82, .62)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); glint(4); look(.1)
-    lens(A, B, 68, 2.0, eye())
+    sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 190, 1.4, (1, .82, .62)); lamp((2.5, -2.2, 1.35), (.55, -.15, .70), 62, .9, (1, .74, .46)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); glint(4); look(.1)
+    lens(A, B, 63, 2.4, eye())
 
 
 def market():

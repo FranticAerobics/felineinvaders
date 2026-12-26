@@ -111,7 +111,7 @@ def frame(out, up=(0, 0, 1)):
     return np.stack([a, np.cross(out, a), out])
 
 
-# ---- his measurements. fit.py corrects them against the pictures and keeps the result in shape.json ----
+# ---- his measurements, off the character sheet. shape.json holds what a fit against the drawings corrected ----
 _t = np.array([(72, 440, 605, .115), (100, 382, 672, .172), (165, 302, 745, .225), (270, 226, 800, .264), (410, 196, 826, .283), (560, 203, 840, .288), (700, 226, 843, .280), (820, 240, 838, .266), (920, 262, 822, .243), (1000, 330, 800, .216), (1050, 400, 768, .184), (1088, 480, 715, .140)], float)
 P0 = dict(
     torso_x=np.array([px(62, 0)[0], px(1112, 0)[0]]), torso_top=px(_t[:, 0], _t[:, 1])[1], torso_low=px(_t[:, 0], _t[:, 2])[1], torso_wide=_t[:, 3].copy(),

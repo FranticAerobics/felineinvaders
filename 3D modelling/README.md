@@ -32,7 +32,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
-| `scripts/gravy/` | Gravy the capybara, a film character: the body from numbers, 1.17 million strands of fur, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
+| `scripts/gravy/` | Gravy the capybara, a film character in clay: the body from numbers, a coat of 11,000 strokes, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
@@ -114,33 +114,36 @@ The light version is over the 10,000 points a piece on a page may have. It is th
 
 ```
 cd scripts/gravy
-./make.sh quick     # five to ten minutes: a rough one, to see what a changed number does
-./make.sh actor     # a quarter of an hour: the real one, models/gravy/gravy.blend
+./make.sh quick     # a few minutes: a rough one, to see what a changed number does
+./make.sh actor     # ten minutes, 25 GB of memory at the most: the real one, models/gravy/gravy.blend
 ./make.sh frames    # after actor, ten minutes: him at the bar, on a wet street, at the market
-./make.sh page      # after frames, two hours: poses, a six second clip, him from 72 sides, and a page with all of it
+./make.sh page      # after frames, under an hour: poses, a six second clip, him from 72 sides, and a page with all of it
 ```
 
-To put him in a scene of your own: append the collection "Gravy" from `gravy.blend`, or open the file and build around him. `poses.py` holds the poses and small words to move him with: `turn("head", z=20)`, `eyes(up, side)`, `face(blink_left=.5, sniff=1)`, `chew(t)`, `walk(t)`. `stage.py` shows how a finished frame is put together, `clip.py` how he moves through time.
+He is a clay figure, the way his pictures show him, and so is everything around him.
 
-1. `form.py` is the body without fur. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. The proportions were measured off his character sheet (`fit.py` finds the camera of each drawing and corrects the numbers in `shape.json`, `compare.py` draws where the outline is off, `look.py` takes quick pictures of the bare form). What a drawing cannot tell, how round he is, is set by hand, and the hand wins. The table `ODD` makes his two sides different.
-2. `skin.py` puts in what you see from close by: pores, creases, folds of the lids, the leather of the nose, whisker pits. `light_skin.py` brings it down to 800,000 faces and measures how open to the air every point is: nothing grows inside the mouth or behind the lids.
-3. `face.py` works out the moves of the face: lids that slide round the eyeball, brows, a smile on each side, a sniff, the upper lip, breath, and what the jaw takes along.
-4. `groom.py` grows the coat: a soft undercoat, longer hair over it, tufts that part and fall over each other. Towards the nose, the lids and the feet the hair gets shorter, thinner and rarer, so nowhere is there a line where it ends.
-5. `rig.py` gives him bones, teeth, gums and a tongue, `actor.py` the materials, the eyes and the studio, and saves him.
-6. `stage.py` is the sets. Rooms, stones and props come from Poly Haven (CC0, `fetch_sets.py`); the burger is built there.
-7. `clip.py` moves him through six seconds, `steady.py` takes the shimmer out of the fur, `turntable.py` photographs him from 72 sides, `pack.py` makes it all light enough for a page.
+To put him in a scene of your own: append the collection "Gravy" from `gravy.blend`, or open the file and build around him. `poses.py` holds the poses and small words to move him with: `turn("head", z=20)`, `eyes(up, side)`, `face(blink_left=.5, wide=.3, sniff=1)`, `chew(t)`, `walk(t)`, and `spark()`, which puts a light in his eyes where the lens sees it. `stage.py` shows how a finished frame is put together, `clip.py` how he moves through time.
+
+1. `head.py` takes the form of his head out of his own pictures: TripoSG makes rough heads of three of them, and the script lays them over each other and averages them. The result is `head.npz`, so this step only runs again when the pictures change.
+2. `form.py` is the body without its coat. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. Nose, lips, lids, ears and feet are modelled on the head here. The table `ODD` makes his two sides different.
+3. `fur.py` lays about 11,000 strokes of clay on it, each one melted into the body at its root and lifted a little at its tip. Towards the nose, the lids and the feet they get shorter, flatter and fewer.
+4. `thin.py` brings the skin down to two million triangles, `paint.py` colours it, point by point and stroke by stroke.
+5. `face.py` works out the moves of the face: lids that slide round the eyeball, brows, a smile on each side, a sniff, the upper lip, breath, and what the jaw takes along.
+6. `rig.py` gives him bones, teeth and a tongue, `actor.py` the clay, the eyes and the studio, and saves him.
+7. `stage.py` is the sets: a bar, a street, a market, a burger, a snail, all made there. Nothing is downloaded.
+8. `clip.py` moves him through six seconds, twelve pictures a second, each shown twice, as clay is filmed. `turntable.py` photographs him from 72 sides, `pack.py` makes it all light enough for a page.
 
 What we learned:
 
-- **The bare body first, from every side.** Fur hides a wrong shape only until he turns.
-- **Drawings of one character do not agree with each other.** Follow them for the face and the proportions, and let smooth, round forms win over the last few pixels of an outline.
-- **Strokes cut into a surface look like bark.** Fur is separate strands, with light between them.
-- **An edge between skin and fur looks like clothing.** Length, thickness, number and colour of the hair each fade out over their own distance. The same goes for the dark of the muzzle: along a line it is a mask, in patches it is a face.
+- **The bare body first, from every side.** A coat hides a wrong shape only until he turns.
+- **Lay his picture next to the render at the same angle.** Alone, a face looks fine. Side by side one sees at once that the head is too narrow and the mouth too short.
+- **The face is in the folds.** One groove, two lobes of the lip, a pad for the nose, a crease over the lid: without them a muzzle is a balloon.
+- **Fur made of clay is laid on, not cut in.** Grooves in a surface look like bark. Strokes on top of it, each with a tip of its own, look like a coat.
+- **An edge between coat and skin looks like clothing.** Length, height, number and colour each fade out over their own distance.
 - **What is uneven makes him someone.** One lid hangs lower, one ear has a nick, the nostrils do not match, the mouth is a little off.
-- **A small mouth.** The wider it is, the stiffer he looks.
-- **A lid is one piece.** Its inside has to move with its outside, and the flesh in the corner is pressed together between the two, or it tears.
-- **Fur boils in a film.** A strand is thinner than a pixel, so every picture draws it a little differently. Averaging each spot along its own movement takes two thirds of that away; rendering it away would take four times as long and more.
-- **Judge him in a set.** A character that holds up in a grey studio can still be too pale at noon and too dark at night: put the frames next to each other and match the coat.
+- **Spread a movement by distance, not by triangles.** Where the triangles are uneven, a jaw that was smoothed from point to point opens in steps, like a staircase.
+- **A clay figure needs a clay world.** On photographed stones he looks pasted in.
+- **Give him something small to do.** A snail in his way says more about him than a pose.
 
 ## Turnable viewer
 

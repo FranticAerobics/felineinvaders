@@ -1,6 +1,6 @@
 """Makes the pictures ready for a page: smaller, lighter, and the round of him cut free with a warm shadow that fades out before the picture ends.
 
-    ../../tools/venv/bin/python pack.py <folder with the renders> <page folder>      renders: turn/*.png from turntable.py, clip/*.png from clip.py (clip-steady after steady.py), frames/*.png from stage.py, pics/*.png from poses.py
+    ../../tools/venv/bin/python pack.py <folder with the renders> <page folder>      renders: turn/*.png from turntable.py, clip/*.png from clip.py, frames/*.png from stage.py, pics/*.png from poses.py
     ../../tools/venv/bin/python pack.py paper <pictures>      puts pictures with a clear background on warm paper
 """
 import subprocess, sys
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     for f in sorted((a / "turn").glob("[0-9][0-9].png")): round_(f, out)
     for f in (a / "frames").glob("*.png"): photo(f, out / f"{f.stem}.jpg", 2400)
     for f in (a / "pics").glob("*.png"): photo(f, out / f"{f.stem}.jpg", 1500)
-    clip = next((a / k for k in ("clip-steady", "clip") if (a / k).is_dir()), None)
-    if clip:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "24", "-i", str(clip / "%04d.png"), "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / "bar.mp4")], check=True); photo(clip / "0000.png", out / "bar-first.jpg", 1280)
+    clip = a / "clip"
+    if clip.is_dir():
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "12", "-i", str(clip / "%04d.png"), "-r", "24", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / "bar.mp4")], check=True); photo(clip / "0000.png", out / "bar-first.jpg", 1280)
     print("page folder", round(sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) / 1e6, 1), "MB")
