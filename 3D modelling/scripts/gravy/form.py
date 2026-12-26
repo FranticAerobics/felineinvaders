@@ -267,8 +267,8 @@ def build(step, p=None):
     lip = cut(head, np.maximum(c.z - line, .50 - c.x), .0070); chin = cut(head + .0015, np.maximum(line - .0005 - c.z, .50 - c.x), .0080)
     back = np.clip((.625 - c.x) / .07, 0, 1); one = np.maximum(shut, back * back * (3 - 2 * back)).astype(np.float32); face = union(lip, chin, .004 + .012 * np.clip((u - .70) / .35, 0, 1)) * (1 - one) + head * one                    # the lower lip closes against the upper one; past the corners the cheek runs through
     # behind them a real mouth, so that he can yawn and chew
-    room = np.maximum(c.blob((lx - .080, 0, mid - .002), (.095, .056, .034)), face + .016)
-    slit = np.maximum(np.abs(c.z - line) - .0046 * np.sqrt(np.clip(1 - (u / 1.06) ** 2, 0, 1)) + .0026 + .012 * np.clip(u - .98, 0, 1), lx - .075 - c.x); face = cut(face, slit, .0060); face = np.maximum(face, -room)
+    room = np.maximum(c.blob((lx - .080, 0, mid - .002), (.095, .056, .034)), head + .016)
+    slit = np.maximum(np.abs(c.z - line) - .0042 * np.sqrt(np.clip(1 - (u / 1.06) ** 2, 0, 1)) + .0026 + .012 * np.clip(u - .98, 0, 1), lx - .075 - c.x); face = cut(face, slit, .0060); face = np.maximum(face, -room)
     hit = lambda y, z: (skin(c, face, (0, y, z), 0, .78, .4), y, z)
     for s in (1, -1):
         odd = ODD[s]
@@ -288,7 +288,7 @@ def build(step, p=None):
         heavy = .0042 * smooth((b - opening(fwd, s)[0] + .003) / .004) * smooth((.050 - np.abs(fwd)) / .022)      # the upper lid is thick and hangs over the lower one
         face = union(face, cut(union(far - (r + .0078) - heavy, c.blob(put(-.002, .006, -.004), (.0660, .0440, .0420), T), .020), o + .012, .016), .015)                                                    # the lid: it lies on the ball, thicker above
         over, under = opening(fwd, s); almond = np.maximum(np.maximum(b - over, under - b), np.maximum(fwd - SLIT[1], SLIT[0] - fwd)); face = cut(face, np.maximum(np.maximum(almond, r * .25 - o), far - .080), .0062)
-    for at_, way, r, deep in (((.655, .5, .800), (0, 1, 0), .030, .0050), ((.60, -.5, .845), (0, -1, 0), .034, .0045), ((.565, -.05, 1.2), (0, -.2, 1), .036, .0040), ((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.50, .5, .15), (0, 1, 0), .034, .0050)):
+    for at_, way, r, deep in (((.655, .5, .800), (0, 1, 0), .030, .0050), ((.60, -.5, .845), (0, -1, 0), .034, .0045), ((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.50, .5, .15), (0, 1, 0), .034, .0050)):
         q = np.array(at_); w = -np.array(way) / np.linalg.norm(way); steps_ = q + w * np.linspace(0, .5, 500)[:, None]; hit_ = map_coordinates(face, ((steps_ - LO) / c.step).T, order=1, cval=1) < 0
         if hit_.any(): q = steps_[np.argmax(hit_)]; face = cut(face, c.blob(tuple(q - w * (.8 * r - deep)), (r, r, r * .8), frame(w, (1, 0, .2))), .012)      # where a thumb rested
     alone = face; body = union(alone, ears(c, p), .030)

@@ -43,14 +43,14 @@ def eyes(up=0, side=0):
 
 
 def stand():
-    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=2); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=-.14, blink_right=-.08, breath=.3, brow_left=.22)
+    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=2); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=.0, blink_right=.10, breath=.3, brow_left=.22, smile_left=.25)
 
 
 def sit():
     """On his haunches, front legs straight, the way they sit for hours."""
     turn("hips", y=-30); shift("hips", x=.02, z=-.188); turn("belly", y=2); turn("chest", y=8)
     for k, s in ((".L", 1), (".R", -1)): shift("foot goal" + k, x=.20, y=s * .085); turn("foot goal" + k, z=s * 16); shift("hand goal" + k, x=-.055 - .02 * s, y=-s * .012)
-    turn("neck", y=9); turn("head", y=13, z=6, x=-3); turn("ear.R", z=-12); face(blink_left=-.12, blink_right=-.02, breath=.4, smile_left=.45, smile_right=.2)
+    turn("neck", y=9); turn("head", y=13, z=6, x=-3); turn("ear.R", z=-12); face(blink_left=.05, blink_right=.22, breath=.4, smile_left=.45, smile_right=.2)
 
 
 def walk(t=.0):
@@ -68,10 +68,11 @@ def chew(t=.25, wide=1.):
 
 
 def yawn():
-    turn("neck", y=-6); turn("head", y=-14); turn("jaw", y=21); face(blink=.96, lip_up=1., sniff=.7, brow=.6); turn("ear.L", z=20); turn("ear.R", z=-20)
+    """Sitting down, nose up, as on his picture."""
+    sit(); turn("neck", y=-12); turn("head", y=-26); turn("jaw", y=27); shift("tongue", z=.010); turn("tongue", y=-24); face(blink=.96, lip_up=1., sniff=.7, brow=.6); turn("ear.L", z=20); turn("ear.R", z=-20)
 
 
-ALL = dict(rest=lambda: None, stand=stand, sit=sit, walk=lambda: walk(.1), chew=lambda: (stand(), chew(.4)), yawn=yawn, blink=lambda: face(blink=1.), half=lambda: face(blink=.5), look=lambda: (stand(), turn("neck", z=18), turn("head", z=26, x=5), eyes(4, 10)))
+ALL = dict(rest=lambda: None, stand=stand, sit=sit, walk=lambda: walk(.1), chew=lambda: (stand(), chew(.4)), yawn=yawn, blink=lambda: face(blink=1.), wide=lambda: (stand(), face(blink=0, wide=1.)), look=lambda: (stand(), turn("neck", z=18), turn("head", z=26, x=5), eyes(4, 10), face(wide=.45, blink=0)))
 
 
 def pose(name): rest(); ALL[name]()
