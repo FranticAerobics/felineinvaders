@@ -8,13 +8,14 @@ blueprint: ../reliaburger/explainer/characters/gravy 4.png
 
 ## Asked for
 
-Gravy, the pub's capybara, as a character who can carry a finished shot: a real coat of single strands, a face with detail and personality, a skeleton to pose him with. The sheets give his proportions, colours and temper. They show a clay figure; the coat is now real fur.
+Gravy, the pub's capybara, as a clay figure that can carry a finished shot: made of clay the way his own pictures show him, with a face full of personality and a skeleton to pose him with. Clay on purpose, never realistic: a figure from a stop-motion film, photographed.
 
 ## Must be right
 
-- He is that capybara: blunt square muzzle, small round ears high at the back of the head, eyes high on the side, a barrel of a body, short legs, no tail.
-- Calm and content: heavy upper lids, a small, soft, closed mouth. Never surprised, never cute on purpose.
-- The coat reads as fur at first sight: soft strands and tufts on a fluffball, running back from the nose, down the neck and along the body. Never carved, never like bark.
-- Skin and fur run into each other: the hair gets shorter, thinner and darker towards the muzzle and down the legs. No line where one ends, nothing like boots or a mask.
-- Bare grey-brown skin with pores and creases on the nose, inside the ears and on the feet. Three toes on every foot, with blunt nails.
-- He is not the same on both sides. One lid hangs lower, an ear has a nick, the mouth is a little crooked, the coat is ruffled here and there. Small things, never a flaw that looks like a mistake.
+- He is that capybara. The face decides: a tall, narrow muzzle like the toe of a boot, clear of full cheeks; two heavy lobes of the upper lip with one groove between them; small round nostrils on the corners; a big round smooth lid with a short slit low in it; a small mouth tucked in under the lip; small thumb-pressed ears far back.
+- Calm and content, half asleep, a little smug. Never surprised, never cute on purpose.
+- Two materials that nobody can mix up. The coat is clay fur: one mass of rust-brown clay, combed into rounded ridges with dark cuts pressed between them, dull and soft. The muzzle and the lower legs are hard dark skin: slate to dark brown, finely pebbled like old leather, a few wrinkles, a faint shine; only the two lobes of the lip are warmer.
+- The ridges are longest on the body, finer on the cheeks, tiny on the forehead. They read as a coat, never as bark, scales, feathers or holes in a sponge.
+- Coat and skin run into each other: the ridges get smaller, flatter and fewer towards the muzzle and down the legs. No line, nothing like boots or a mask.
+- Lids and ears are clay thumbed smooth, with traces of the hand that made it. Three blunt toes on every foot, parted well up the foot.
+- He is not the same on both sides. One lid hangs lower, an ear has a nick, the mouth is a little crooked. Small things, never a flaw that looks like a mistake.

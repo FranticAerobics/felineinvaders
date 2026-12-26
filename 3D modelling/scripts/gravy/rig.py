@@ -40,15 +40,15 @@ def carry(body, arm, bones, jaw, d):
     bpy.data.objects.remove(q); full = np.maximum(full - .004, 0); full /= full.sum(1, keepdims=True).clip(1e-6); at = {k: i for i, k in enumerate(names)}; own = {k: full[:, i].copy() for k, i in at.items()}
     skull = np.clip((v[:, 0] - .30) / .12, 0, 1) * np.clip((v[:, 2] - .62) / .06, 0, 1); skull = skull * skull * (3 - 2 * skull)                                                                                  # the head is bone: it does not bend
     for k in own: own[k] = own[k] * (1 - skull) + (skull if k == "head" else 0)
-    leaf = np.load(RAW / "paint.npz")["ear"]; J = jaw * np.clip(own["head"] + own["neck"], 0, 1); ears = {}
+    leaf = np.load(RAW / "skin.npz")["ear"]; J = jaw * np.clip(own["head"] + own["neck"], 0, 1); ears = {}
     for s, k in ((1, ".L"), (-1, ".R")):
         r = np.array(bones["ear" + k][0]); top = np.array(bones["ear" + k][1]); h = ((v - r) @ (top - r)) / ((top - r) @ (top - r)); w = np.clip((h + .05) / .45, 0, 1); ears["ear" + k] = w * w * (3 - 2 * w) * leaf * (v[:, 1] * s > 0)
     rest = 1 - J - ears["ear.L"] - ears["ear.R"]
     for k in own: own[k] = own[k] * rest.clip(0, 1)
     own.update(jaw=J, **ears)
     for k, w in own.items():
-        g = body.vertex_groups.new(name=k); keep = np.flatnonzero(w > .002); val = np.round(w[keep], 3); order = np.argsort(val); keep, val = keep[order], val[order]; cuts = np.flatnonzero(np.diff(val)) + 1
-        for ids, x in zip(np.split(keep, cuts), val[np.r_[0, cuts]] if len(val) else []): g.add(ids.tolist(), float(x), "REPLACE")
+        g = body.vertex_groups.new(name=k); keep = np.flatnonzero(w > 1e-4)      # point by point: a rounded weight leaves steps in the skin where it stretches
+        for i, x in zip(keep.tolist(), w[keep].tolist()): g.add((i,), x, "REPLACE")
 
 
 def tooth(name, at, long, wide, deep, bow, mat, up):
@@ -68,10 +68,10 @@ def plain(name, colour, rough, sss=0., coat=0.):
 
 
 def mouth(d):
-    mid, front = float(d["mouth"][1]), float(d["mouth"][2]); enamel = plain("Gravy teeth", (.62, .43, .20), .28, .25, .4); gum = plain("Gravy tongue", (.30, .125, .11), .36, .35, .5); out = []
-    for y, dz, tilt in ((.0068, 0, .02), (-.0066, .0012, -.03)):      # one hangs a little lower than the other
-        out.append((tooth(f"Gravy tooth up {y > 0}", (front - .040, y, mid + .031 + dz), .0300, .0061, .0052, .005, enamel, False), "head")); out.append((tooth(f"Gravy tooth low {y > 0}", (front - .0775, y * .86, mid - .036 + dz), .0310, .0050, .0046, -.003, enamel, True), "jaw"))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1); t = bpy.context.object; t.name = "Gravy tongue"; t.data.shade_smooth(); t.data.materials.append(gum); c = np.array([v.co[:] for v in t.data.vertices]); c = c * (.046, .024, .0095); c[:, 2] -= .0045 * np.exp(-(c[:, 1] / .005) ** 2) * (c[:, 2] > 0); c[:, 2] += .010 * np.clip((c[:, 0] + .01) / .06, 0, 1) ** 2; t.data.vertices.foreach_set("co", (c + (front - .112, 0, mid - .0265)).astype(np.float32).ravel()); out.append((t, "tongue")); return out
+    mid, front = float(d["mouth"][1]), float(d["mouth"][2]); enamel = plain("Gravy teeth", (.66, .56, .40), .55, .12); gum = plain("Gravy tongue", (.36, .15, .125), .50, .15); out = []
+    for y, dz, tilt in ((.0098, 0, .02), (-.0094, .0014, -.03)):      # one hangs a little lower than the other
+        out.append((tooth(f"Gravy tooth up {y > 0}", (front - .048, y, mid + .029 + dz), .0290, .0089, .0070, .004, enamel, False), "head")); out.append((tooth(f"Gravy tooth low {y > 0}", (front - .0790, y * .86, mid - .030 + dz), .0290, .0074, .0062, -.003, enamel, True), "jaw"))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1); t = bpy.context.object; t.name = "Gravy tongue"; t.data.shade_smooth(); t.data.materials.append(gum); c = np.array([v.co[:] for v in t.data.vertices]); c = c * (.052, .033, .0125); c[:, 2] -= .0050 * np.exp(-(c[:, 1] / .007) ** 2) * (c[:, 2] > 0); c[:, 2] += .010 * np.clip((c[:, 0] + .01) / .06, 0, 1) ** 2; t.data.vertices.foreach_set("co", (c + (front - .118, 0, mid - .0235)).astype(np.float32).ravel()); out.append((t, "tongue")); return out
 
 
 def rig(out):
@@ -86,7 +86,7 @@ def rig(out):
     body.shape_key_add(name="Basis"); rest = np.empty(len(body.data.vertices) * 3, np.float32); body.data.vertices.foreach_get("co", rest)
     for k, m in zip(f["names"], f["move"]): s = body.shape_key_add(name=str(k)); s.data.foreach_set("co", rest + m.ravel()); s.slider_min, s.slider_max, s.value = -.5, 1.2, 0.
     body.parent = arm; m = body.modifiers.new("Bones", "ARMATURE"); m.object = arm; m.use_deform_preserve_volume = True
-    hold = [(x, "eye" + k) for x, k in zip(out["eyes"], (".L", ".R"))] + mouth(d); out["mouth"] = [x for x, _ in hold[2:]]; hold += [(x, "head") for x in out["tears"] + out["glints"]]
+    hold = [(x, "eye" + k) for x, k in zip(out["eyes"], (".L", ".R"))] + mouth(d); out["mouth"] = [x for x, _ in hold[2:]]; hold += [(x, "head") for x in out["glints"]]
     for x, bone in hold: w = x.matrix_world.copy() if x.matrix_world != Matrix() else x.matrix_basis.copy(); x.parent = arm; x.parent_type = "BONE"; x.parent_bone = bone; b = a.bones[bone]; x.matrix_parent_inverse = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted(); x.matrix_basis = w
     P = arm.pose.bones
     for k in (".L", ".R"):
