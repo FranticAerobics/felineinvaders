@@ -31,8 +31,8 @@ def where(p, d, proud, air, near):
     many = 1 + 3.6 * ramp(.034, .008, long); many *= (1 - .985 * nose) * (1 - .93 * lip) * (1 - .30 * ramp(.10, .20, leg)) * ramp(.010, .040, z) * (1 - .25 * lids) * (1 - .45 * ear) * ramp(.42, .62, air)
     for s in (1, -1): a, b, o = in_eye(p, d, s); over, under, dist = lid_edges(a, b, o, s); edge = np.maximum(over / 1.45, under) + .030 * noise(p, .006, 86) + .025 * noise(p, .016, 85); here = (o > 0) * (np.hypot(a, b) < .075) * (dist < .085); many *= 1 - here * np.maximum(ramp(.150, .050, edge), .62 * ramp(.75, .25, edge)); long = long * (1 - .45 * here * ramp(.60, .10, edge))      # the edge of the lids is bare, and thinly haired round it
     for m in d["nails"]: many *= 1 - on_nail((p - m[:3]) @ np.stack([m[3:6], m[6:9], m[9:12]]).T)
-    legs = ramp(-.085, .175, leg); cheek = ramp(.90, .74, z) * ramp(.030, .095, ay); bridge = ramp(.075, .015, ay) * ramp(.86, .95, z); mask = muzzle - .052 * cheek + .030 * bridge + .012 * np.sign(y) * ramp(.02, .08, ay) + .050 * noise(p, .105, 103) + .020 * noise(p, .030, 104)      # the dark of the muzzle runs up the bridge of the nose and gives way to red on the cheeks, in patches, never along a line
-    grey = np.maximum(ramp(-.155, .078, mask), .92 * ear); return dict(long=long, many=np.clip(many, 0, None), grey=grey, legs=legs, nose=nose, lip=lip, head=head, ear=ear, lids=lids, muzzle=muzzle, leg=leg, chest=chest)
+    legs = ramp(-.085, .175, leg); cheek = ramp(.90, .74, z) * ramp(.030, .095, ay); bridge = ramp(.075, .015, ay) * ramp(.86, .95, z); mask = muzzle - .052 * cheek + .030 * bridge + .012 * np.sign(y) * ramp(.02, .08, ay) + .060 * noise(p, .085, 103) + .022 * noise(p, .030, 104)      # the dark of the muzzle runs up the bridge of the nose and gives way to red on the cheeks, in patches, never along a line
+    grey = np.maximum(ramp(-.165, .085, mask) * (1 - .46 * ramp(.862, .935, z) * (1 - nose)), .92 * ear); return dict(long=long, many=np.clip(many, 0, None), grey=grey, legs=legs, nose=nose, lip=lip, head=head, ear=ear, lids=lids, muzzle=muzzle, leg=leg, chest=chest)
 
 
 def shade(z, legs, grey, red):
@@ -90,11 +90,11 @@ def whiskers(v, t, uv, n, p, d, fine, tree):
     for s in (1, -1):
         e = np.array(d["eyes"][0 if s > 0 else 1]); T3 = d["turn"][0 if s > 0 else 1]; ahead = 1 if T3[0][0] > 0 else -1; put = lambda a, b, o: e + T3.T @ np.array([ahead * a, b, o])
         a_, b_, o_ = in_eye(p, d, s); over, under, dist = lid_edges(a_, b_, o_, s); air = (o_ > .008) & (over > .015) & (over < .05) & (over > under) & (dist > .0525) & (dist < .06)
-        for k in range(13):                                             # a few lashes on the back half of the upper lid
-            a = np.interp(k + r.normal(0, .3), [0, 12], [-.036, .006]); own = np.flatnonzero(air & (np.abs(a_ - a) < .0022))
+        for k in range(24):                                             # lashes on the back two thirds of the upper lid, hanging out over the eye
+            a = np.interp(k + r.normal(0, .5), [0, 23], [-.037, .014]); own = np.flatnonzero(air & (np.abs(a_ - a) < .0022))
             if len(own) == 0: continue
-            i = r.choice(own); add(v[i], T3.T @ np.array([ahead * (a * 12 + r.normal(0, .15)), -.10 + r.normal(0, .12), 1.]), r.uniform(.009, .016) * (1.15 if a < 0 else .8), .00026, r.uniform(-.5, -.1), lin(30, 21, 18))
-        for k in range(5): add(put(-.026 + .013 * k + r.normal(0, .002), .053 + r.normal(0, .003), .035), T3.T @ np.array([ahead * (-.55 + r.normal(0, .07)), .55, 1.]), r.uniform(.030, .062), .00034, r.uniform(.05, .25), lin(60, 42, 34))
+            i = r.choice(own); add(v[i], T3.T @ np.array([ahead * (a * 14 + r.normal(0, .16)), -.62 + r.normal(0, .14), 1.]), r.uniform(.010, .019) * (1.15 if a < -.01 else .8), .00021, r.uniform(-.35, .05), lin(38, 26, 21))
+        for k in range(5): add(put(-.026 + .013 * k + r.normal(0, .002), .053 + r.normal(0, .003), .035), T3.T @ np.array([ahead * (-.85 + r.normal(0, .12)), .50 + r.normal(0, .12), .75]), r.uniform(.026, .058), .00027, r.uniform(.15, .45), lin(150, 112, 84))
     for k in range(9): add((r.uniform(.56, .62), r.uniform(-.05, .05), .665), (r.uniform(-.1, .6), r.normal(0, .5), -1), r.uniform(.018, .045), .00036, .1, lin(60, 44, 36))
     at = np.array(at); f = face[at]; own = (t[f] == at[:, None]); spot = (uv[f] * own[..., None]).sum(1); return dict(w_p=np.array(line, np.float32), w_uv=spot.astype(np.float32), w_thick=np.array(thick, np.float32), w_tint=np.array(tint, np.float32))
 

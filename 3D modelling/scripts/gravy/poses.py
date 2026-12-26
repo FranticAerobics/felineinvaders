@@ -43,7 +43,7 @@ def eyes(up=0, side=0):
 
 
 def stand():
-    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=2); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=-.22, blink_right=-.10, breath=.3, brow_left=.30)
+    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=2); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=-.14, blink_right=-.08, breath=.3, brow_left=.22)
 
 
 def sit():
@@ -80,4 +80,5 @@ def pose(name): rest(); ALL[name]()
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import actor
     a = sys.argv[sys.argv.index("--") + 1:]; actor.studio(True); actor.metal(int(os.environ.get("SAMPLES", 48))); os.makedirs(a[0], exist_ok=True)
-    for q in a[1:]: name, view = q.split(":"); pose(name); actor.shoot(a[0], [view], float(os.environ.get("SCALE", .7)), f"{name}-")
+    eye = lambda: bones().matrix_world @ bones().pose.bones["eye.R"].tail; rest(); home = eye(); at, to, *more = actor.VIEWS["eye"]
+    for q in a[1:]: name, view = q.split(":"); pose(name); by = eye() - home; actor.VIEWS["eye"] = (Vector(at) + by, Vector(to) + by, *more); actor.shoot(a[0], [view], float(os.environ.get("SCALE", .7)), f"{name}-")
