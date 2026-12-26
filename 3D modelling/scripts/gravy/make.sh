@@ -13,6 +13,6 @@ case "$1" in
   frames) "$PY" fetch_sets.py; for k in bar street market; do blender "$OUT/gravy.blend" --python stage.py -- "$NEW/frames" $k 1.3334 224; done ;;
   page) SCALE=2 SAMPLES=160 blender "$OUT/gravy.blend" --python poses.py -- "$NEW/pics" stand:face stand:near stand:eye stand:feet stand:back sit:whole walk:whole yawn:whole
         blender "$OUT/gravy.blend" --python clip.py -- "$NEW/clip" .6667 48; "$PY" steady.py "$NEW/clip" "$NEW/clip-steady"; blender "$OUT/gravy.blend" --python turntable.py -- "$NEW/turn" 72 72
-        "$PY" pack.py "$NEW" "$OUT/page"; cp ../../viewer/gravy.html "$OUT/page/index.html"; echo "python3 -m http.server -d '$OUT/page' 8000, then open http://localhost:8000" ;;
+        "$PY" pack.py "$NEW" "$OUT/page"; cp ../../viewer/gravy.html "$OUT/page/index.html"; mkdir -p "$OUT/angles"; cp "$OUT"/page/{bar,street,market,stand-*,sit-*,walk-*,yawn-*}.jpg "$OUT/angles/"; cp "$OUT/page/bar.mp4" "$OUT/gravy-bar.mp4"; echo "python3 -m http.server -d '$OUT/page' 8000, then open http://localhost:8000" ;;
   *) sed -n 2,6p "${0:t}" ;;
 esac
