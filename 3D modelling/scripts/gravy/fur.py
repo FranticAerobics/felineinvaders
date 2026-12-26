@@ -26,7 +26,7 @@ def where(p, d, proud):
     long = .086 + .012 * ramp(.42, .28, z) * torso + .010 * ramp(-.45, -.68, x) + .014 * neck; wide = np.full(len(p), .0098) + .0012 * ramp(-.45, -.68, x)
     cheek = ramp(.90, .78, z) * ramp(.05, .11, ay); crown = ramp(.97, 1.03, z) * ramp(.44, .36, x)
     long = long * (1 - head) + head * (.042 + .034 * cheek + .016 * crown); wide = wide * (1 - head) + head * (.0062 + .0014 * cheek + .0018 * crown)
-    bare = .55 * ramp(-.075, .005, muzzle) + .45 * ramp(-.010, .085, muzzle); shin = .55 * ramp(-.190, -.030, leg) + .45 * ramp(-.030, .125, leg); lids = ramp(-.42, -.02, eye); ear = ramp(.0005, .009, proud); sole = ramp(.05, .02, z); half, mid = d["mouth"][:2]; lips = ramp(.52, .57, x) * ramp(half * 2.0, half * 1.5, ay) * ramp(mid + .040, mid + .024, z) * ramp(mid - .050, mid - .034, z)      # nothing grows on the lips or in the mouth
+    bare = .55 * ramp(-.075, .005, muzzle) + .45 * ramp(-.010, .085, muzzle); shin = .55 * ramp(-.190, -.030, leg) + .45 * ramp(-.030, .125, leg); lids = ramp(-.42, -.02, eye); ear = ramp(.0005, .009, proud); sole = ramp(.05, .02, z); half, mid = d["mouth"][:2]; lips = ramp(.52, .57, x) * ramp(half * 1.6, half * 1.2, ay) * ramp(mid + .040, mid + .024, z) * ramp(mid - .050, mid - .034, z)      # nothing grows on the lips or in the mouth
     calm = np.maximum.reduce([bare, shin, lids, ear, sole, lips]); long = long * (1 - .52 * calm) * (1 + .22 * noise(p, .10, 92)); wide = wide * (1 - .38 * calm) * (1 + .16 * noise(p, .07, 93))
     high = (1 - calm ** 2.4) * (1 + .30 * noise(p, .13, 94)); many = np.where(calm < .90, 1 - .62 * calm ** 2.5, 0); return dict(long=long, wide=wide, high=np.clip(high, 0, 1.4), many=many, calm=calm)
 

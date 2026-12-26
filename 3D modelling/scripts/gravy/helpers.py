@@ -63,5 +63,5 @@ def places(p, d, proud):
     outer = proud - .0085 + q * .35                                    # an ear is what stands out of the head
     leg = np.interp(x, [-.62, -.52, -.43, -.32], [.226, .236, .234, .203]) - z + q * 1.8
     e = eyes(dict(eye=d["spots"][0])); m = p * np.array([1, 1, 1.]); m[:, 1] = np.abs(y); u = (m - e["at"]) @ e["turn"][1].T
-    eye = 1 - np.sqrt((u[:, 0] / .064) ** 2 + ((u[:, 1] - .008) / .060) ** 2) + 9 * (u[:, 2] < -.02) * -1 + q * 4
+    eye = 1 - np.sqrt((u[:, 0] / .058) ** 2 + ((u[:, 1] - .004) / .050) ** 2) + 9 * (u[:, 2] < -.02) * -1 + q * 4
     return muzzle, outer, leg, eye, ramp(px(900, 0)[0], px(1060, 0)[0], x + .35 * (z - .8))
