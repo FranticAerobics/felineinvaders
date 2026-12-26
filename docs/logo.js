@@ -3,7 +3,7 @@
 // How logo.bin is made: "3D modelling/scripts/feline-invaders" in this repository.
 
 const FRAME = 1160, CAM = 2800;                       // the canvas shows a square of 1160 units, seen from 2800 units away
-const lin = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c > .04045 ? ((c + .055) / 1.055) ** 2.4 : c / 12.92 });
+const light = rgb => rgb.map(v => { const c = v / 255; return c > .04045 ? ((c + .055) / 1.055) ** 2.4 : c / 12.92 }), lin = h => light([1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
 
 // ---------------------------------------------------------------- the file
 
@@ -82,7 +82,7 @@ vec3 o;if(k.x>.5){o=(base+(1.-base)*F)*room(R,k.y+q)*mix(.05,1.,so);}
 else{vec3 A=max(vec3(ao),((ao*(2.0404*base-.3324)+(-4.7951*base+.6417))*ao+(2.7552*base+.6903))*ao);o=base*D*A;
 if(k.z>0.)o=o*(1.-k.z*(.0255+.9745*F))+k.z*(.0255+.9745*F)*room(R,.03+q)*so;if(k.w>0.)o+=(k.w+(1.-k.w)*F*.35)*room(R,k.y+q)*so;}
 o+=base*g.x;if(g.y>0.)o*=1.-g.y*(.5+.5*sin(y*.045+g.z));
-float m=max(max(o.r,o.g),max(o.b,1e-5)),t=m<.86?m:1.-.14*exp((.86-m)/.14);o*=t/m;m=.8*ss(1.05,4.2,m)*(k.x>.5&&base.g<.1?.45:1.);o=mix(o,vec3(t),m);O=vec4(o,1.);}`;                // light as light: the picture it goes into does the rest
+float m=max(max(o.r,o.g),max(o.b,1e-5)),t=m<.86?m:1.-.14*exp((.86-m)/.14);o*=t/m;m=.8*ss(1.05,4.2,m)*(k.x>.5&&min(base.r,min(base.g,base.b))<.1?.45:1.);o=mix(o,vec3(t),m);O=vec4(o,1.);}`;                // light as light: the picture it goes into does the rest
 
 // The last step: from the big picture to the pixels of the screen. Averaged as light, not as numbers, over a little more than a pixel; that is what makes an edge calm.
 const LAST = `#version 300 es
@@ -133,7 +133,7 @@ export async function Logo(canvas, url) {
   }
 
   // pose: everything that moves, all of it 0 when the logo stands as it is drawn
-  const cat = () => ({ hop: 0, squash: 0, feel: [0, 0], lids: 0 }), still = self.still = { nod: 0, turn: 0, time: 0, ufo: [0, 0, 0, 0], lime: cat(), cyan: cat(), letters: LETTERS.map(() => 0), lamps: [0, 0, 0], beam: 0 };
+  const cat = () => ({ hop: 0, squash: 0, feel: [0, 0], lids: 0 }), still = self.still = { nod: 0, turn: 0, time: 0, ufo: [0, 0, 0, 0], lime: cat(), cyan: cat(), letters: LETTERS.map(() => 0), lamps: [0, 0, 0], beam: 0, feline: PINK };
   self.draw = s => {
     let n = min(most, Math.round(canvas.width * self.sharp)); const looks = can.includes(self.looks) ? self.looks : can[0]; if (size != n + " " + looks) n = room(n, looks);
     gl.bindFramebuffer(gl.FRAMEBUFFER, big); gl.viewport(0, 0, n, n); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(P); gl.bindVertexArray(body);
@@ -149,7 +149,7 @@ export async function Logo(canvas, url) {
       }
       if (p.name.startsWith("lamp_")) glow += s.lamps["lcr".indexOf(p.name[5])];
       if (p.name == "beam") wave = s.beam;
-      gl.uniformMatrix4fv(U.m, false, m); gl.uniform4f(U.f, foot ? foot[0] : 0, foot ? foot[1] : 0, foot ? cat.feel[0] : 0, foot ? cat.feel[1] : 0); gl.uniform2f(U.d, foot ? foot[2] : 0, foot ? foot[3] : 0); gl.uniform3fv(U.base, l.base); gl.uniform4f(U.k, l.metal || 0, l.blur || 0, l.coat || 0, l.glint || 0); gl.uniform4f(U.g, glow, wave, s.time * 5, foot ? 1 : 0);
+      gl.uniformMatrix4fv(U.m, false, m); gl.uniform4f(U.f, foot ? foot[0] : 0, foot ? foot[1] : 0, foot ? cat.feel[0] : 0, foot ? cat.feel[1] : 0); gl.uniform2f(U.d, foot ? foot[2] : 0, foot ? foot[3] : 0); gl.uniform3fv(U.base, p.name.startsWith("top_") ? s.feline : l.base); gl.uniform4f(U.k, l.metal || 0, l.blur || 0, l.coat || 0, l.glint || 0); gl.uniform4f(U.g, glow, wave, s.time * 5, foot ? 1 : 0);
       gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_SHORT, p.first);
     }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, big); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, flat); gl.blitFramebuffer(0, 0, n, n, 0, 0, n, n, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
@@ -159,4 +159,4 @@ export async function Logo(canvas, url) {
   };
   return self;
 }
-export { Spring };
+export { Spring, light };

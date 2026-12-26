@@ -1,5 +1,5 @@
 // What the logo does on the page: it looks at the pointer, breathes, blinks, and minds being poked.
-import { Logo, Spring } from "./logo.js";
+import { Logo, Spring, light } from "./logo.js";
 
 const $ = q => document.querySelector(q), root = document.documentElement, box = $(".logo"), canvas = $("canvas"), beam = $(".beam");
 const { sin, cos, min, max, abs, hypot, random, PI } = Math, clamp = (x, a, b) => min(b, max(a, x));
@@ -21,7 +21,7 @@ async function start() {
   const L = await Logo(canvas, "logo.bin"), S = structuredClone(L.still), N = L.LETTERS.length, CATS = ["lime", "cyan"];
   const turn = new Spring(.9, .8), nod = new Spring(.9, .8), dip = new Spring(1.5, .3), hop = { lime: new Spring(1.9, .3), cyan: new Spring(2.1, .3) }, letters = L.LETTERS.map(() => new Spring(2.6, .28));
   const feel = { lime: new Antenna([-170, 212, 57], 148, .2, 2.3), cyan: new Antenna([258, 212, 57], 92, -.25, 2.8) }, lids = { lime: 1.6, cyan: 2.9 }, later = []; hop.lime.kick = hop.cyan.kick = 0;
-  let to = [0, 0], since = -9, drag = null, sky = 0, last = 0, time = 0, woke = 0, skip = false, unit = 1;
+  let to = [0, 0], since = -9, drag = null, sky = 0, fading = 0, last = 0, time = 0, woke = 0, skip = false, unit = 1;
 
   // How sharp: the canvas has exactly the pixels of the screen it is on, and sits exactly on them. The logo is drawn up to twice as big as that, and brought down for calm edges.
   // A machine that cannot keep up gets a smaller drawing; the canvas stays as it is.
@@ -45,7 +45,7 @@ async function start() {
   const ripple = (from, power = 1) => letters.forEach((l, i) => later.push([time + abs(i - from) * .035, () => l.v += 15 * power * .93 ** abs(i - from)]));
   const LEFT = [[67, 214, 354, 479, 547, 719], [48, 107, 264, 334, 460, 572, 668, 773]];
   function poke(x, y) {                                                                 // in pixels of the drawn logo
-    if (hypot((x - 509) / 172, (y - 146) / 104) < 1) { dip.v -= 260; sky = (sky + 1) % SKIES.length; root.style.setProperty("--sky", SKIES[sky]); $("meta[name=theme-color]").content = SKIES[sky]; feel.lime.vs -= 1.7; feel.cyan.vs += 1.7 }
+    if (hypot((x - 509) / 172, (y - 146) / 104) < 1) { dip.v -= 260; sky = (sky + 1) % SKIES.length; root.style.setProperty("--sky", SKIES[sky]); $("meta[name=theme-color]").content = SKIES[sky]; fading = time + 1; feel.lime.vs -= 1.7; feel.cyan.vs += 1.7 }
     else if (y > 594 && y < 938) { const row = y < 780 ? 0 : 1, c = LEFT[row], i = max(0, c.filter(l => l < x + 12).length - 1); ripple(i + (row ? 6 : 0)) }
     else if (hypot(x - 300, y - 420) < 205 || hypot(x - 282, y - 133) < 62 || (x > 90 && x < 480 && y > 200 && y < 600)) jump("lime");
     else if (hypot(x - 700, y - 430) < 200 || hypot(x - 746, y - 188) < 60 || (x > 510 && x < 885 && y > 230 && y < 600)) jump("cyan");
@@ -68,6 +68,7 @@ async function start() {
       const v = CATS.map(k => hop[k].v - hop[k].kick), t0 = turn.v, n0 = nod.v; turn.step(h, tt); nod.step(h, nn); dip.step(h); letters.forEach(l => l.step(h));
       const t = (turn.v - t0) / h, n = (nod.v - n0) / h; CATS.forEach((k, i) => { hop[k].step(h); const [x, y, z] = feel[k].foot, up = (hop[k].v - v[i]) / h; hop[k].kick = 0; feel[k].step(h, (z + 90) * t, up - z * n, y * n - x * t + up * .3) });
     }
+    if (time < fading) S.feline = light(getComputedStyle(root).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number));      // the word FELINE has the colour of the page, also while that fades
     S.time = time; S.turn = turn.x; S.nod = nod.x; S.ufo = [3 * sin(time * 1.05), max(-34, 5 * sin(time * 1.7) + dip.x), .022 * sin(time * 1.3) - turn.v * .05, max(0, -dip.x) * .004]; S.beam = .09; S.lamps = [0, 1, 2].map(i => .8 * max(0, sin(time * 3.2 - i * .9)) ** 6); S.letters = letters.map(l => clamp(l.x, -.35, 1.6));
     for (const k of CATS) {
       const c = S[k], x = hop[k].x; c.hop = 70 * Math.tanh(max(0, x) / 70); c.squash = clamp(-x * .0036, 0, .07) - clamp(x * .0007, 0, .025); c.feel = feel[k].bend;
