@@ -42,6 +42,17 @@ def eyes(up=0, side=0):
     for k in (".L", ".R"): turn("eye" + k, y=-up, z=side)
 
 
+def spark():
+    """Puts the small window in each eye where the lens sees it, in the open part between the lids."""
+    a = bones(); h = a.pose.bones["head"]; M = a.matrix_world @ h.matrix @ h.bone.matrix_local.inverted(); cam = bpy.context.scene.camera
+    if not cam: return
+    bpy.context.view_layer.update(); at = cam.matrix_world.translation
+    for l in bpy.data.objects:
+        if not l.name.startswith("Gravy glint") or "out" not in l: continue
+        R = M.to_3x3(); e = M @ Vector(l["eye"]); out, up = (R @ Vector(l["out"])).normalized(), (R @ Vector(l["up"])).normalized(); see = (at - e).normalized(); side = out.cross(up); u = max(-.34, min(.34, see.dot(side))); n = (out - .085 * up + side * u).normalized(); p = e + n * l["ball"]; v = (at - p).normalized(); to = (2 * n.dot(v) * n - v).normalized(); l.data.size = .15; l.data.size_y = .19; l.matrix_world = Matrix.LocRotScale(p + to * .55, (-to).to_track_quat("-Z", "Y"), None)
+    bpy.context.view_layer.update()
+
+
 def stand():
     shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=8); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=.0, blink_right=.10, breath=.3, brow_left=.22, smile_left=.25)
 

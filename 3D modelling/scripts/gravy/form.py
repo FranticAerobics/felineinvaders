@@ -269,6 +269,7 @@ def build(step, p=None):
     # behind them a real mouth, so that he can yawn and chew
     room = np.maximum(c.blob((lx - .080, 0, mid - .002), (.095, .064, .034)), head + .016)
     slit = np.maximum(np.abs(c.z - line) - .0042 * np.sqrt(np.clip(1 - (u / 1.06) ** 2, 0, 1)) + .0026 + .012 * np.clip(u - .98, 0, 1), lx - .075 - c.x); face = cut(face, slit, .0060); face = np.maximum(face, -room)
+    nz = at["nostril"][2]; pad = smooth(1.9 * (1 - np.sqrt((c.y / (.094 - .020 * np.clip((c.z - nz) / .04, -1, 1))) ** 2 + ((c.z - nz - .003) / .046) ** 2))) * smooth((c.x - .60) / .05); face = face - .0024 * pad.astype(np.float32)      # the nose: a pad of its own, laid on round both nostrils
     hit = lambda y, z: (skin(c, face, (0, y, z), 0, .78, .4), y, z)
     for s in (1, -1):
         odd = ODD[s]
@@ -280,6 +281,7 @@ def build(step, p=None):
     top = at["nostril"][2] - .044
     face = cut(face, limb(c, [hit(.0008 + .0014 * np.sin(k * 3), z) for k, z in zip(np.linspace(0, 1, 40), np.linspace(top, mid + .020, 40))] + [(hit(0, mid + .020)[0], .002, mid + .008)], list(np.linspace(.0020, .0098, 40)) + [.0105], .004), .0150)      # one groove, pressed with the edge of a tool, runs from the nose down to the notch
     for s in (1, -1): face = groove(c, face, [hit(s * u, w) for u, w in bend([(.004, top - .004), (.018, top + .012), (.040, top + .020), (.054, top + .020)], 20)], .0034, .0140)      # and from its upper end a soft fold runs under each nostril: the nose is a pad of its own
+    face = groove(c, face, [np.array(hit(u, w)) for u, w in bend([(-.074, nz + .030), (-.040, nz + .044), (.002, nz + .048), (.042, nz + .043), (.075, nz + .029)], 26)], .0014, .0130)      # the crease over it
     for s in (1, -1):
         # the eye: a ball in the side of the head and a round, heavy lid of clay over it, smooth as an egg, with a short slit
         e = np.array(EYE["at"]) * (1, s, 1); T = EYE["turn"][s]; r = EYE["ball"]; ahead = 1 if T[0][0] > 0 else -1
@@ -290,7 +292,8 @@ def build(step, p=None):
         face = union(face, cut(union(far - (r + .0078) - heavy, c.blob(put(-.002, .006, -.004), (.0660, .0420, .0420), T), .020), o + .012, .016), .024)                                                    # the lid: it lies on the ball, thicker above
         for line_, thick in (([(-.044, .004), (-.026, .027), (.002, .0345), (.030, .024), (.046, .000)], .0034), ([(-.038, -.018), (-.014, -.0285), (.014, -.0290), (.040, -.020)], .0028)): face = groove(c, face, on(line_, 24), thick, .0080)      # a fold above it and a bag under it
         over, under = opening(fwd, s); almond = np.maximum(np.maximum(b - over, under - b), np.maximum(fwd - SLIT[1], SLIT[0] - fwd)); face = cut(face, np.maximum(np.maximum(almond, r * .25 - o), far - .080), .0062)
-    for at_, way, r, deep in (((.655, .5, .800), (0, 1, 0), .030, .0050), ((.60, -.5, .845), (0, -1, 0), .034, .0045), ((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.50, .5, .15), (0, 1, 0), .034, .0050)):
+    for at_, way, r, deep in (((.655, .5, .800), (0, 1, 0), .030, .0050), ((.60, -.5, .845), (0, -1, 0), .034, .0045), ((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.50, .5, .15), (0, 1, 0), .034, .0050),
+                               ((.645, .5, .770), (0, 1, 0), .026, .0026), ((.665, -.5, .795), (0, -1, 0), .025, .0028), ((.60, .5, .855), (0, 1, 0), .027, .0026), ((.625, -.5, .765), (0, -1, 0), .024, .0024), ((1.0, .040, .768), (1, 0, 0), .022, .0020), ((1.0, -.046, .752), (1, 0, 0), .023, .0022)):
         q = np.array(at_); w = -np.array(way) / np.linalg.norm(way); steps_ = q + w * np.linspace(0, .5, 500)[:, None]; hit_ = map_coordinates(face, ((steps_ - LO) / c.step).T, order=1, cval=1) < 0
         if hit_.any(): q = steps_[np.argmax(hit_)]; face = cut(face, c.blob(tuple(q - w * (.8 * r - deep)), (r, r, r * .8), frame(w, (1, 0, .2))), .012)      # where a thumb rested
     alone = face; body = union(alone, ears(c, p), .030)

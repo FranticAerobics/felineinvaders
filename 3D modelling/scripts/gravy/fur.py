@@ -28,7 +28,7 @@ def where(p, d, proud):
     long = long * (1 - head) + head * (.042 + .034 * cheek + .016 * crown); wide = wide * (1 - head) + head * (.0062 + .0014 * cheek + .0018 * crown)
     bare = .55 * ramp(-.075, .005, muzzle) + .45 * ramp(-.010, .085, muzzle); shin = .55 * ramp(-.190, -.030, leg) + .45 * ramp(-.030, .125, leg); lids = ramp(-.42, -.02, eye); ear = ramp(.0005, .009, proud); sole = ramp(.05, .02, z); half, mid = d["mouth"][:2]; lips = ramp(.52, .57, x) * ramp(half * 1.6, half * 1.2, ay) * ramp(mid + .040, mid + .024, z) * ramp(mid - .050, mid - .034, z)      # nothing grows on the lips or in the mouth
     calm = np.maximum.reduce([bare, shin, lids, ear, sole, lips]); long = long * (1 - .52 * calm) * (1 + .22 * noise(p, .10, 92)); wide = wide * (1 - .38 * calm) * (1 + .16 * noise(p, .07, 93))
-    high = (1 - calm ** 2.4) * (1 + .30 * noise(p, .13, 94)); many = np.where(calm < .90, 1 - .62 * calm ** 2.5, 0); return dict(long=long, wide=wide, high=np.clip(high, 0, 1.4), many=many, calm=calm)
+    high = (1 - calm ** 2.4) * (1 + .30 * noise(p, .13, 94)); many = np.where(calm < .92, 1 - .55 * calm ** 2.5, 0); return dict(long=long, wide=wide, high=np.clip(high, 0, 1.4), many=many, calm=calm)
 
 
 def way(p, n):
@@ -50,7 +50,9 @@ def sow(v, t, n, f, w):
 
 def lay(tree, v, n, f, root, long, bend, steps=8):
     """Along the skin, wherever the coat runs. Gives the line on the skin and the way up at every step."""
-    q = root.copy(); i = tree.query(q, workers=-1)[1]; F, N = f[i], n[i]; P, U = [q.copy()], [N.copy()]
+    q = root.copy()
+    for _ in range(3): i = tree.query(q, workers=-1)[1]; q = q - ((q - v[i]) * n[i]).sum(1, keepdims=True) * n[i]      # the root was set back in a straight line: down onto the skin with it
+    F, N = f[i], n[i]; P, U = [q.copy()], [N.copy()]
     for k in range(1, steps):
         s = np.cross(N, F); d = unit(F + s * (bend * (k / steps - .35))[:, None]); q = q + d * (long / (steps - 1))[:, None]; i = tree.query(q, workers=-1)[1]; N = unit(.45 * N + .55 * n[i]); F = unit(.5 * F + .5 * f[i]); q = q - ((q - v[i]) * n[i]).sum(1, keepdims=True) * n[i]; P.append(q.copy()); U.append(N.copy())
     return np.stack(P, 1), np.stack(U, 1)
@@ -102,8 +104,8 @@ def main():
     w = where(v, d, proud); f = way(v, n); root, own = sow(v, t, n, f, w); k = len(root); tree = cKDTree(v); L = w["long"][own] * rng.normal(1, .17, k).clip(.55, 1.5); W = w["wide"][own] * rng.normal(1, .17, k).clip(.6, 1.5); high = w["high"][own] * rng.normal(1, .22, k).clip(.35, 1.7)
     line, up = lay(tree, v, n, f, root - f[own] * (.45 * L)[:, None], L, rng.normal(0, .42, k)); T = np.linspace(0, 1, line.shape[1])
     fat = np.interp(T, [0, .16, .45, .72, .90, 1], [.45, .82, 1.0, .90, .62, .22]); wide = .5 * W[:, None] * fat[None] * 1.18; thick = np.maximum(.62 * wide, .0011)
-    lift = np.interp(T, [0, .30, .70, 1], [-1.10, -.25, .45, .80])[None] * (.5 * W * .60)[:, None] + (rng.random(k) < .16)[:, None] * T[None] ** 3 * (.26 * W * np.clip(high, 0, 1) ** 2)[:, None]; lift = lift - (1 - np.clip(high, 0, 1.3))[:, None] * (.80 * W)[:, None]      # towards the smooth parts they sink in until nothing is left
-    seen = ((lift + thick > .0009).sum(1) >= 4) & (np.linalg.norm(line[:, -1] - line[:, 0], axis=1) > .62 * L); line, up, lift, wide, thick = (q[seen] for q in (line, up, lift, wide, thick)); k = len(line)      # one that shows only its tip would be a pimple, one that curled up a wart
+    lift = np.interp(T, [0, .30, .70, 1], [-1.10, -.25, .45, .80])[None] * (.5 * W * .60)[:, None] + (rng.random(k) < .16)[:, None] * T[None] ** 3 * (.26 * W * np.clip(high, 0, 1) ** 2)[:, None]; lift = lift - (1 - np.clip(high, 0, 1.3))[:, None] * (.50 * W)[:, None]      # towards the smooth parts they sink in until nothing is left
+    seen = ((lift + thick > .0004).sum(1) >= 5) & (np.linalg.norm(line[:, -1] - line[:, 0], axis=1) > .78 * L); line, up, lift, wide, thick = (q[seen] for q in (line, up, lift, wide, thick)); k = len(line)      # one that shows only its tip would be a pimple, one that curled up a wart
     line = line + up * lift[..., None]; line[..., 2] = np.maximum(line[..., 2], thick + .001); np.savez(OUT / "strokes.npz", line=line.astype(np.float32), up=up.astype(np.float32), wide=wide.astype(np.float32), thick=thick.astype(np.float32)); print("strokes", k, flush=True)
     shape = tuple(int((q - 1) * step / FINE) + 1 for q in FIELD["field"].shape); mem = shared_memory.SharedMemory(create=True, size=int(np.prod(shape, dtype=np.int64)) * 4); vol = np.ndarray(shape, np.float32, buffer=mem.buf)
     try:

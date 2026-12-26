@@ -9,13 +9,13 @@ from helpers import noise, normals, places, ramp, spread
 
 lin = lambda *c: (np.array(c) / 255.) ** 2.2
 RUST, DEEP, TIP, PALE = lin(133, 87, 66), lin(58, 37, 30), lin(151, 104, 83), lin(139, 96, 77)
-GREY, NOSE, LIP, SHIN, FOOT, EAR, LID = lin(110, 96, 87), lin(80, 71, 66), lin(128, 104, 91), lin(101, 82, 70), lin(82, 68, 60), lin(112, 85, 71), lin(142, 104, 84)
+GREY, NOSE, LIP, SHIN, FOOT, EAR, LID = lin(110, 96, 87), lin(80, 71, 66), lin(136, 98, 78), lin(101, 82, 70), lin(82, 68, 60), lin(112, 85, 71), lin(142, 104, 84)
 
 
 def mask(p, d, proud):
     """How grey-brown the clay is: the muzzle, in patches up the bridge of the nose and never along a line, and the legs."""
     x, y, z = p.T; ay = np.abs(y); muzzle, _, leg, _, _ = places(p, d, proud); m = muzzle - .026 * ramp(.88, .76, z) * ramp(.05, .11, ay) + .012 * np.sign(y) * ramp(.02, .08, ay)
-    m = m + .050 * noise(p, .075, 103) + .030 * noise(p, .022, 104); return m, leg + .044 * noise(p, .06, 107) + .012 * noise(p, .018, 108) + .020 * np.sign(x * y)
+    m = m + .050 * noise(p, .075, 103) + .030 * noise(p, .022, 104) + .030 * noise(p * (.22, 1, 1), .017, 114, 2); return m, leg + .044 * noise(p, .06, 107) + .012 * noise(p, .018, 108) + .020 * np.sign(x * y)
 
 
 def even(v, t, full):
@@ -33,7 +33,8 @@ def main():
     one, warm = r.normal(0, 1, k)[c["stroke"]] * (1 - calm), r.normal(0, 1, k)[c["stroke"]] * (1 - calm); cloud = noise(p, .16, 110)
     pale = ramp(.44, .30, z) * .7 + .5 * ramp(.86, .74, z) * ramp(.36, .46, x); back = ramp(.62, .90, z) * ramp(.16, .02, np.abs(y) + .05 * cloud) * (1 - ramp(.2, .4, x)); coat = RUST + (PALE - RUST) * (.7 * pale)[:, None] + (lin(104, 67, 53) - RUST) * (.6 * back)[:, None]
     low = ramp(.0020, -.0012, h) * (1 - calm); high = ramp(.0020, .0052, h) * (.35 + .65 * c["along"]); coat = coat + (DEEP - coat) * (.72 * low)[:, None] + (TIP - coat) * (.55 * high)[:, None]; coat = coat * np.exp(.055 * one + .075 * cloud)[:, None] * (1 + .03 * warm[:, None] * np.array([1, -.6, -1]))
-    top = ramp(.80, .90, z); snout = GREY + (NOSE - GREY) * (ramp(.66, .72, x) * .55 + .35 * top)[:, None] + (LIP - GREY) * (.75 * np.exp(-((z - .750) / .034) ** 2) * ramp(.58, .66, x))[:, None]; shin = SHIN + (FOOT - SHIN) * ramp(.14, .04, z)[:, None]
+    top = ramp(.80, .90, z); snout = GREY + (NOSE - GREY) * (ramp(.66, .72, x) * .55 + .35 * top)[:, None] + (LIP - GREY) * (.85 * np.exp(-((z + .012 * noise(p, .05, 113) - .748) / .044) ** 2) * ramp(.58, .66, x))[:, None]; shin = SHIN + (FOOT - SHIN) * ramp(.14, .04, z)[:, None]
+    pad = ramp(1.12, .78, np.sqrt((y / .092) ** 2 + ((z - d["spots"][1][2] - .003) / .047) ** 2) + .10 * noise(p, .03, 115)) * ramp(.62, .66, x); snout = snout + (lin(78, 68, 63) - snout) * (.42 * pad)[:, None]; snout = snout * (1 + .13 * noise(p * (.35, 1, 1), .022, 116))[:, None]      # the pad of the nose is darker, and the rest was rubbed with a thumb, not sprayed
     col = coat + (shin - coat) * leg[:, None]; col = col + (snout - col) * grey[:, None]; e = (ramp(-.004, .010, proud) * ramp(1.65, 1.35, np.sqrt(((x - m["ear"][0]) ** 2 + (z - m["ear"][2] - .004) ** 2 + (ay - m["ear"][1]) ** 2)) / m["ear"][3]))[:, None]; col = col + (EAR * (1 + .10 * noise(p, .03, 100))[:, None] - col) * e
     o = p - d["eye"] * np.c_[np.ones(len(p)), np.sign(y), np.ones(len(p))]; near = ramp(.076, .044, np.sqrt((o * o).sum(1)) + .008 * noise(p, .02, 111)) * ramp(.3, .8, calm); col = col + (LID * (1 + .06 * noise(p, .02, 112))[:, None] - col) * (.75 * near)[:, None]      # the lids are thumbed smooth and a little greyer
     smooth = np.maximum(calm, e[:, 0]); col = col * (1 + smooth * (.07 * noise(p, .035, 96) + .05 * noise(p, .008, 97, 2)))[:, None]
