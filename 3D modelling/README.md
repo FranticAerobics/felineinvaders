@@ -127,7 +127,7 @@ To put him in a scene of your own: append the collection "Gravy" from `gravy.ble
 1. `head.py` takes the form of his head out of his own pictures: TripoSG makes rough heads of three of them, and the script lays them over each other and averages them. The result is `head.npz`, so this step only runs again when the pictures change.
 2. `form.py` is the body without its coat. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. Nose, lips, lids, ears and feet are modelled on the head here. The table `ODD` makes his two sides different.
 3. `fur.py` lays about 10,000 strokes of clay on it, melted into the body and into each other, and then presses nearly 7,000 cuts between them. Towards the nose, the lids and the feet all of it gets shorter, flatter and less. It ends halfway down the lower legs.
-4. `thin.py` brings the skin down to two million triangles, `paint.py` colours it, point by point and stroke by stroke, and says how much of every point is hard skin.
+4. `thin.py` brings the skin down to 2.8 million triangles, `paint.py` colours it, point by point and stroke by stroke, and says how much of every point is hard skin.
 5. `face.py` works out the moves of the face: lids that slide round the eyeball, brows, a smile on each side, a sniff, the upper lip, breath, and what the jaw takes along.
 6. `rig.py` gives him bones, teeth and a tongue, `actor.py` the two surfaces, the eyes and the studio, and saves him. One material does both: dull, powdery clay on the coat, and dark skin on the muzzle and the lower legs, pebbled like old leather, with wrinkles and a faint shine.
 7. `stage.py` is the sets: a bar, a street, a market, a burger, a snail, all made there. Nothing is downloaded.
