@@ -93,4 +93,4 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import actor
     a = sys.argv[sys.argv.index("--") + 1:]; actor.studio(True); actor.metal(int(os.environ.get("SAMPLES", 48))); os.makedirs(a[0], exist_ok=True)
     eye = lambda: bones().matrix_world @ bones().pose.bones["eye.R"].tail; rest(); home = eye(); at, to, *more = actor.VIEWS["eye"]
-    for q in a[1:]: name, view = q.split(":"); pose(name); by = eye() - home; actor.VIEWS["eye"] = (Vector(at) + by, Vector(to) + by, *more); actor.shoot(a[0], [view], float(os.environ.get("SCALE", .7)), f"{name}-")
+    for q in a[1:]: name, view = q.split(":"); pose(name); by = eye() - home; actor.VIEWS["eye"] = (Vector(at) + by, Vector(to) + by, *more); actor.VIEWS["whole"] = ((2.8, -2.2, 1.0), (0, 0, .60 if name == "yawn" else .52), 1.76 if name == "yawn" else 1.62, (1500, 1200)); actor.shoot(a[0], [view], float(os.environ.get("SCALE", .7)), f"{name}-")
