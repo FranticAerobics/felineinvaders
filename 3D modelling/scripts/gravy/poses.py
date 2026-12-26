@@ -43,7 +43,7 @@ def eyes(up=0, side=0):
 
 
 def stand():
-    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=2); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=.0, blink_right=.10, breath=.3, brow_left=.22, smile_left=.25)
+    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=8); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=.0, blink_right=.10, breath=.3, brow_left=.22, smile_left=.25)
 
 
 def sit():

@@ -24,13 +24,13 @@ def clay_look():
     m = bpy.data.materials.new("Gravy clay"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; link = nt.links.new
     c, w, s, at = (node(nt, "ShaderNodeAttribute", attribute_name=k) for k in ("tint", "wet", "smooth", "rest_position")); link(c.outputs["Color"], b.inputs["Base Color"]); maths = lambda op, x, y: (lambda n: ([link(q, n.inputs[i]) if hasattr(q, "node") else setattr(n.inputs[i], "default_value", q) for i, q in enumerate((x, y))], n.outputs[0])[1])(node(nt, "ShaderNodeMath", operation=op))
     def cloud(scale, detail=2., rough=.5): n = node(nt, "ShaderNodeTexNoise", i_Scale=scale, i_Detail=detail, i_Roughness=rough); link(at.outputs["Vector"], n.inputs["Vector"]); return n.outputs["Fac"]
-    grain, dent, lump = cloud(620., 3., .6), cloud(95., 2.), cloud(26., 1.)
+    grain, dent, lump = cloud(620., 3., .6), cloud(95., 3.), cloud(26., 1.)
     cell = node(nt, "ShaderNodeTexVoronoi", i_Scale=13.); bend = node(nt, "ShaderNodeVectorMath", operation="ADD"); wob = node(nt, "ShaderNodeTexNoise", i_Scale=30.); link(at.outputs["Vector"], wob.inputs["Vector"]); less = node(nt, "ShaderNodeVectorMath", operation="SCALE"); less.inputs["Scale"].default_value = .012; link(wob.outputs["Color"], less.inputs[0]); link(at.outputs["Vector"], bend.inputs[0]); link(less.outputs[0], bend.inputs[1]); link(bend.outputs[0], cell.inputs["Vector"])
     ridge = maths("ADD", maths("MULTIPLY", maths("SINE", maths("MULTIPLY", cell.outputs["Distance"], 2 * math.pi * 1 / (13 * .0042)), 0), .5), .5); near = node(nt, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); near.inputs["From Min"].default_value = .34; near.inputs["From Max"].default_value = .16; link(cell.outputs["Distance"], near.inputs["Value"]); some = node(nt, "ShaderNodeSeparateColor"); link(cell.outputs["Color"], some.inputs[0])
-    prints = maths("MULTIPLY", maths("MULTIPLY", ridge, maths("MULTIPLY", near.outputs["Result"], maths("GREATER_THAN", some.outputs[0], .60))), s.outputs["Fac"]); height = maths("ADD", maths("ADD", maths("MULTIPLY", grain, .16), maths("MULTIPLY", dent, .55)), maths("ADD", maths("MULTIPLY", lump, .9), maths("MULTIPLY", prints, .30)))
+    prints = maths("MULTIPLY", maths("MULTIPLY", ridge, maths("MULTIPLY", near.outputs["Result"], maths("GREATER_THAN", some.outputs[0], .60))), s.outputs["Fac"]); height = maths("ADD", maths("ADD", maths("MULTIPLY", grain, .16), maths("MULTIPLY", dent, maths("ADD", maths("MULTIPLY", s.outputs["Fac"], .75), .45))), maths("ADD", maths("MULTIPLY", lump, .9), maths("MULTIPLY", prints, .30)))
     bump = node(nt, "ShaderNodeBump", i_Strength=.55, i_Distance=.0016); link(height, bump.inputs["Height"]); link(bump.outputs["Normal"], b.inputs["Normal"])
-    dull = maths("ADD", maths("MULTIPLY", grain, .16), maths("SUBTRACT", .50, maths("MULTIPLY", w.outputs["Fac"], .34))); link(dull, b.inputs["Roughness"])
-    b.inputs["Subsurface Weight"].default_value = .10; b.inputs["Subsurface Radius"].default_value = (.010, .004, .0025); b.inputs["Subsurface Scale"].default_value = 1.; b.inputs["Specular IOR Level"].default_value = .38; return m
+    dull = maths("ADD", maths("MULTIPLY", grain, .16), maths("SUBTRACT", .55, maths("MULTIPLY", w.outputs["Fac"], .34))); link(dull, b.inputs["Roughness"])
+    b.inputs["Subsurface Weight"].default_value = .10; b.inputs["Subsurface Radius"].default_value = (.010, .004, .0025); b.inputs["Subsurface Scale"].default_value = 1.; b.inputs["Specular IOR Level"].default_value = .30; return m
 
 
 def eye_look():

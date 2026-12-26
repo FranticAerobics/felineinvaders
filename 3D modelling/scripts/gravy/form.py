@@ -124,7 +124,7 @@ P0 = dict(
     eye=np.array([.459, .099, .937]), nostril=np.array([.056, .853]), mouth=np.array([.062, 0, .714]))   # the middle of the eyeball; y and z; half the width of the mouth, and its height
 SHAPE = Path(__file__).resolve().parent / "shape.json"
 # Set by eye after the fit. The pictures do not quite agree with each other, and what counts in the end is the right look of the face.
-BY_HAND = dict(ear={0: .298, 1: .130, 2: 1.003, 3: .0485, 4: .60}, eye={0: .457, 1: .0925, 2: .938}, nostril={0: .0640, 1: .853}, mouth={0: .078, 1: 0, 2: .714}, throat={3: .345, 4: .700, 5: .100},
+BY_HAND = dict(ear={0: .298, 1: .139, 2: 1.000, 3: .0500, 4: .72}, eye={0: .457, 1: .0995, 2: .938}, nostril={0: .0640, 1: .853}, mouth={0: .086, 1: 0, 2: .714}, throat={3: .345, 4: .700, 5: .100},
                # the body: the pictures only show outlines, so its roundness is set by hand. The rump closes like an egg, the belly and the back run in one line
                torso_top=dict(enumerate((.700, .765, .838, .885, .900, .886, .862, .832, .798, .740, .672, .590))), torso_low=dict(enumerate((.470, .392, .312, .272, .260, .257, .262, .268, .270, .285, .320, .375))),
                torso_wide=dict(enumerate((.092, .162, .232, .277, .289, .284, .275, .264, .243, .212, .188, .158))),
@@ -167,7 +167,7 @@ def masses(c, p):
     torso = tube("torso", px(_t[:, 0], 0)[0], (0, 0), 2.15, .06)
     n = p["neck"]; neck = limb(c, [(n[0], 0, n[1]), (n[3], 0, n[4]), (n[6], 0, n[7])], [n[2], n[5], n[8]], .08)
     r = p["throat"]; neck = union(neck, c.cone((r[0], 0, r[1]), (r[3], 0, r[4]), r[2], r[5]), .20)
-    slim = 1 + .085 * smooth((.67 - c.x) / .22); head = cut(c.slim(load(c.x, c.y, c.z), slim), .62 * (c.x - .30) + .78 * (c.z - .765), .10)                    # out of the pictures (head.py), without its neck
+    slim = 1 + .015 * smooth((.67 - c.x) / .22); head = cut(c.slim(load(c.x, c.y, c.z), slim), .62 * (c.x - .30) + .78 * (c.z - .765), .10)                    # out of the pictures (head.py), without its neck
     body = union(torso, neck, .16)
     for i, s in enumerate((-1, 1)):
         q = p["shoulder"]; body = union(body, c.blob((q[0], s * q[2], q[1]), (.125 * q[3], .098 * q[3], .185 * q[3])), .10)
@@ -204,7 +204,7 @@ def ears(c, p):
     x, y, z, r0, turn0 = p["ear"]; f = None
     for s in (1, -1):
         odd = ODD[s]; r, turn = r0 * odd["ear"], turn0 + odd["turn"]
-        m = np.array((x, s * y, z + odd["high"])); T = frame((turn, s * np.sqrt(max(.1, 1 - turn * turn)), .10)); ahead = 1 if T[0][0] > 0 else -1; put = lambda u, v, w: m + T.T @ np.array([ahead * u, v, w])
+        m = np.array((x, s * y, z + odd["high"])); T = frame((turn, s * np.sqrt(max(.1, 1 - turn * turn)), -.10)); ahead = 1 if T[0][0] > 0 else -1; put = lambda u, v, w: m + T.T @ np.array([ahead * u, v, w])
         q = np.stack(np.broadcast_arrays(c.x - m[0], c.y - m[1], c.z - m[2])); a, b, o = np.einsum("ij,jabc->iabc", T.astype(np.float32), q); a = a * ahead
         lean = odd["lean"]; u, v = (a + lean * b) / r, b / r                                                                              # its top leans back a little
         wide = PchipInterpolator([-1.8, -1.0, -.2, .40, 1.2], [.66, .74, .84, .82, .78])(np.clip(v, -1.8, 1.2)).astype(np.float32); leaf = (np.sqrt((u / wide) ** 2 + (np.maximum(v, 0) / 1.10) ** 2 + (np.minimum(v, 0) / 1.9) ** 2) - 1) * r * .84
@@ -251,18 +251,18 @@ def spots(c, face, p):
 def mouth_line(y, p):
     """The line of the mouth: two lobes of the lip hang over it, a notch between them, and the corners go up, one more than the other: he is content."""
     half, _, mid = p["mouth"]; ay = np.abs(y); u = ay / half; up = np.where(y > 0, ODD[1]["corner"], ODD[-1]["corner"])
-    return mid + .0065 * np.exp(-((y - .002) / .013) ** 2) - .0050 * np.exp(-((ay - .036) / .026) ** 2) + up * np.clip(u, 0, 1.2) ** 2 + .0010 * np.sin(y * 60 + 1)
+    return mid + .0052 * np.exp(-((y - .002) / .014) ** 2) - .0036 * np.exp(-((ay - .036) / .026) ** 2) + up * np.clip(u, 0, 1.2) ** 2 + .0010 * np.sin(y * 60 + 1)
 
 
 def build(step, p=None):
     c = Clay(step); p = p or measures(); body, head = masses(c, p); at = spots(c, head, p); EYE = eyes(at); half, _, mid = p["mouth"]; ay = np.abs(c.y); u = ay / half; line = mouth_line(c.y, p).astype(np.float32)
     # the two lobes of the upper lip, heavy and soft, his left one a little larger; the lower lip is tucked in under them
     lx = at["middle"][0]; head = union(body, head + .005 * smooth((.68 - c.x) / .24), .10)
-    soft = lambda q, r: r * np.logaddexp(0, q / r); slab = .1165 + .42 * soft(.628 - c.x, .040) - .30 * soft(c.z - .925, .030) - ay; head = cut(head, slab, .070)      # from the cheeks to the nose he narrows in one line, and in front the muzzle has sides of its own, like the toe of a boot
+    soft = lambda q, r: r * np.logaddexp(0, q / r); slab = .1130 + .42 * soft(.628 - c.x, .040) - .30 * soft(c.z - .925, .030) - ay; head = cut(head, slab, .070)      # from the cheeks to the nose he narrows in one line, and in front the muzzle has sides of its own, like the toe of a boot
     head = cut(head, c.blob((lx + .016, 0, mid - .014), (.052, .105, .034)), .030)                                                     # under the nose it goes back, to make room for the lip
     head = c.blunt(head, (lx + .020, 0, .862), .100, .024)                                                                               # the end of the nose is a thumb-worn corner, not a point
     for s in (1, -1): head = union(head, c.blob((lx - .044, s * .0510, mid + .057), (.0640, .0515 + .001 * s, .0640)), .016)
-    under = np.linspace(-1, 1, 21); head = union(head, limb(c, [(lx - .050 - .034 * q * q, q * .073, mid - .0125 + .0060 * q * q) for q in under], list(.0125 - .0045 * under ** 2), .004), .026)      # the lower lip, a soft roll
+    under = np.linspace(-1, 1, 21); head = union(head, limb(c, [(lx - .050 - .034 * q * q, q * .080, mid - .0125 + .0060 * q * q) for q in under], list(.0125 - .0045 * under ** 2), .004), .026)      # the lower lip, a soft roll
     shut = np.clip((u - .84) / .55, 0, 1); shut = shut * shut * (3 - 2 * shut)
     lip = cut(head, np.maximum(c.z - line, .50 - c.x), .0070); chin = cut(head + .0015, np.maximum(line - .0005 - c.z, .50 - c.x), .0080)
     back = np.clip((.625 - c.x) / .07, 0, 1); one = np.maximum(shut, back * back * (3 - 2 * back)).astype(np.float32); face = union(lip, chin, .004 + .012 * np.clip((u - .70) / .35, 0, 1)) * (1 - one) + head * one                    # the lower lip closes against the upper one; past the corners the cheek runs through
@@ -279,7 +279,7 @@ def build(step, p=None):
         tail = limb(c, bend([np.array(at_(y, z + .001)) - (.003, 0, 0), np.array(at_(y + .009, z + .0035)) - (.001, 0, 0), np.array(at_(y + .021, z + .0085)) + (.001, 0, 0)], 12), list(np.linspace(.0088, .0030, 12) * big), .004); face = cut(face, union(hole, tail, .006), .0085)      # its tail runs out over the edge
     top = at["nostril"][2] - .044
     face = cut(face, limb(c, [hit(.0008 + .0014 * np.sin(k * 3), z) for k, z in zip(np.linspace(0, 1, 40), np.linspace(top, mid + .020, 40))] + [(hit(0, mid + .020)[0], .002, mid + .008)], list(np.linspace(.0020, .0098, 40)) + [.0105], .004), .0150)      # one groove, pressed with the edge of a tool, runs from the nose down to the notch
-    for s in (1, -1): face = groove(c, face, [hit(s * u, w) for u, w in bend([(.004, top - .004), (.018, top + .012), (.040, top + .020), (.060, top + .021)], 20)], .0050, .0140)      # and from its upper end a soft fold runs under each nostril: the nose is a pad of its own
+    for s in (1, -1): face = groove(c, face, [hit(s * u, w) for u, w in bend([(.004, top - .004), (.018, top + .012), (.040, top + .020), (.054, top + .020)], 20)], .0034, .0140)      # and from its upper end a soft fold runs under each nostril: the nose is a pad of its own
     for s in (1, -1):
         # the eye: a ball in the side of the head and a round, heavy lid of clay over it, smooth as an egg, with a short slit
         e = np.array(EYE["at"]) * (1, s, 1); T = EYE["turn"][s]; r = EYE["ball"]; ahead = 1 if T[0][0] > 0 else -1
