@@ -2,7 +2,8 @@
 """Six seconds at the bar: he looks at the burger, blinks, checks whether we saw that, sniffs, and chews on the thought. It loops.
 
     Blender -b ../../models/gravy/gravy.blend --python clip.py -- <out folder> [share of 1920, .6667] [samples, 64] [single frames, for a look]
-    ffmpeg -framerate 24 -i <out folder>/%04d.png -c:v libx264 -crf 17 -pix_fmt yuv420p gravy-bar.mp4
+    ../../tools/venv/bin/python steady.py <out folder> <steady folder>      takes the shimmer out of the fur
+    ffmpeg -framerate 24 -i <steady folder>/%04d.png -c:v libx264 -crf 17 -pix_fmt yuv420p gravy-bar.mp4
 """
 import math, os, sys, time
 import bpy

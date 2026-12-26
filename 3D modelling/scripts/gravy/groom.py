@@ -31,7 +31,8 @@ def where(p, d, proud, air, near):
     many = 1 + 3.6 * ramp(.034, .008, long); many *= (1 - .985 * nose) * (1 - .93 * lip) * (1 - .30 * ramp(.10, .20, leg)) * ramp(.010, .040, z) * (1 - .25 * lids) * (1 - .45 * ear) * ramp(.42, .62, air)
     for s in (1, -1): a, b, o = in_eye(p, d, s); over, under, dist = lid_edges(a, b, o, s); edge = np.maximum(over / 1.45, under) + .030 * noise(p, .006, 86) + .025 * noise(p, .016, 85); here = (o > 0) * (np.hypot(a, b) < .075) * (dist < .085); many *= 1 - here * np.maximum(ramp(.150, .050, edge), .62 * ramp(.75, .25, edge)); long = long * (1 - .45 * here * ramp(.60, .10, edge))      # the edge of the lids is bare, and thinly haired round it
     for m in d["nails"]: many *= 1 - on_nail((p - m[:3]) @ np.stack([m[3:6], m[6:9], m[9:12]]).T)
-    legs = ramp(-.085, .175, leg); grey = np.maximum(ramp(-.100, .060, muzzle), .92 * ear); return dict(long=long, many=np.clip(many, 0, None), grey=grey, legs=legs, nose=nose, lip=lip, head=head, ear=ear, lids=lids, muzzle=muzzle, leg=leg, chest=chest)
+    legs = ramp(-.085, .175, leg); cheek = ramp(.90, .74, z) * ramp(.030, .095, ay); bridge = ramp(.075, .015, ay) * ramp(.86, .95, z); mask = muzzle - .052 * cheek + .030 * bridge + .012 * np.sign(y) * ramp(.02, .08, ay) + .050 * noise(p, .105, 103) + .020 * noise(p, .030, 104)      # the dark of the muzzle runs up the bridge of the nose and gives way to red on the cheeks, in patches, never along a line
+    grey = np.maximum(ramp(-.155, .078, mask), .92 * ear); return dict(long=long, many=np.clip(many, 0, None), grey=grey, legs=legs, nose=nose, lip=lip, head=head, ear=ear, lids=lids, muzzle=muzzle, leg=leg, chest=chest)
 
 
 def shade(z, legs, grey, red):
@@ -130,7 +131,7 @@ def main():
     # nothing goes under the skin
     flat = strand[:, 1:].reshape(-1, 3); i = T.query(flat, workers=-1)[1]; up = ((flat - v[i]) * sm[i]).sum(1); need = np.repeat(np.minimum(.0016, .10 * own), steps - 1); flat += sm[i] * np.clip(need - up, 0, .02)[:, None]; strand[:, 1:] = flat.reshape(total, -1, 3); strand[..., 2] = np.maximum(strand[..., 2], .0015)
     # the colours change from tuft to tuft and from hair to hair; grey hairs mingle with the red ones long before the skin turns grey
-    big = rng.normal(0, 1, len(tuft[0][0]))[tuft[0][1]]; one = rng.normal(0, 1, total); cloud = noise(P, .16, 110); mix = lambda q, by: np.clip(q + rng.normal(0, by, total) * np.clip(4 * q * (1.15 - q), 0, 1), 0, 1); legs, grey = mix(legs, .30), mix(grey, .26)
+    big = rng.normal(0, 1, len(tuft[0][0]))[tuft[0][1]]; one = rng.normal(0, 1, total); cloud = noise(P, .16, 110); mix = lambda q, by: np.clip(q + rng.normal(0, by, total) * np.clip(4 * q * (1.15 - q), 0, 1), 0, 1); legs, grey = mix(legs, .30), mix(grey, .33)
     back = ramp(.62, .90, P[:, 2]) * ramp(.16, .02, np.abs(P[:, 1]) + .05 * cloud) * (1 - .55 * head); pale = ramp(.44, .30, P[:, 2]) * ramp(-.03, -.12, at(w["leg"])) + .55 * head * ramp(.86, .74, P[:, 2]); coat = FOX + (lin(104, 60, 41) - FOX) * (.75 * back)[:, None] + (lin(160, 106, 74) - FOX) * (.65 * pale)[:, None]      # darker along the spine, paler on the belly and the cheeks
     c = shade(P[:, 2], legs, grey, coat) * np.exp(.11 * big + .13 * one + .12 * cloud)[:, None]; m = np.maximum(grey, legs); guard = rng.random(total) < (.06 + .16 * back) * (1 - ear); c = np.where(guard[:, None], DARK * np.exp(.2 * one)[:, None], c)
     tip = c * 1.05 + (HONEY * np.exp(.10 * one)[:, None] - c) * (np.where(guard, .0, .30 + .10 * big.clip(-1, 1)) * (1 - .75 * m) * ramp(.002, .016, long))[:, None]; thick = np.where(kind == 0, .00036, np.where(kind == 2, .00042, .00050)) * np.clip(long / .045, .03, 1.05) ** .60 * rng.uniform(.75, 1.25, total) * np.where(guard, 1.15, 1)

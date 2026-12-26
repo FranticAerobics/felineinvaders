@@ -128,16 +128,18 @@ To put him in a scene of your own: append the collection "Gravy" from `gravy.ble
 4. `groom.py` grows the coat: a soft undercoat, longer hair over it, tufts that part and fall over each other. Towards the nose, the lids and the feet the hair gets shorter, thinner and rarer, so nowhere is there a line where it ends.
 5. `rig.py` gives him bones, teeth, gums and a tongue, `actor.py` the materials, the eyes and the studio, and saves him.
 6. `stage.py` is the sets. Rooms, stones and props come from Poly Haven (CC0, `fetch_sets.py`); the burger is built there.
+7. `clip.py` moves him through six seconds, `steady.py` takes the shimmer out of the fur, `turntable.py` photographs him from 72 sides, `pack.py` makes it all light enough for a page.
 
 What we learned:
 
 - **The bare body first, from every side.** Fur hides a wrong shape only until he turns.
 - **Drawings of one character do not agree with each other.** Follow them for the face and the proportions, and let smooth, round forms win over the last few pixels of an outline.
 - **Strokes cut into a surface look like bark.** Fur is separate strands, with light between them.
-- **An edge between skin and fur looks like clothing.** Length, thickness, number and colour of the hair each fade out over their own distance.
+- **An edge between skin and fur looks like clothing.** Length, thickness, number and colour of the hair each fade out over their own distance. The same goes for the dark of the muzzle: along a line it is a mask, in patches it is a face.
 - **What is uneven makes him someone.** One lid hangs lower, one ear has a nick, the nostrils do not match, the mouth is a little off.
 - **A small mouth.** The wider it is, the stiffer he looks.
 - **A lid is one piece.** Its inside has to move with its outside, and the flesh in the corner is pressed together between the two, or it tears.
+- **Fur boils in a film.** A strand is thinner than a pixel, so every picture draws it a little differently. Averaging each spot along its own movement takes two thirds of that away; rendering it away would take four times as long and more.
 - **Judge him in a set.** A character that holds up in a grey studio can still be too pale at noon and too dark at night: put the frames next to each other and match the coat.
 
 ## Turnable viewer

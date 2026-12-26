@@ -12,7 +12,7 @@ case "$1" in
   actor) body .002 1; blender --factory-startup --python actor.py -- save ;;
   frames) "$PY" fetch_sets.py; for k in bar street market; do blender "$OUT/gravy.blend" --python stage.py -- "$NEW/frames" $k 1.3334 224; done ;;
   page) SCALE=2 SAMPLES=160 blender "$OUT/gravy.blend" --python poses.py -- "$NEW/pics" stand:face stand:near stand:eye stand:feet stand:back sit:whole walk:whole yawn:whole
-        blender "$OUT/gravy.blend" --python clip.py -- "$NEW/clip" .6667 48; blender "$OUT/gravy.blend" --python turntable.py -- "$NEW/turn" 72 72
+        blender "$OUT/gravy.blend" --python clip.py -- "$NEW/clip" .6667 48; "$PY" steady.py "$NEW/clip" "$NEW/clip-steady"; blender "$OUT/gravy.blend" --python turntable.py -- "$NEW/turn" 72 72
         "$PY" pack.py "$NEW" "$OUT/page"; cp ../../viewer/gravy.html "$OUT/page/index.html"; echo "python3 -m http.server -d '$OUT/page' 8000, then open http://localhost:8000" ;;
   *) sed -n 2,6p "${0:t}" ;;
 esac
