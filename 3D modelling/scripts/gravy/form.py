@@ -157,6 +157,12 @@ def toes(c, x, y, s, long, wide, out=.68, short=.87, seed=0):
     return f
 
 
+def parted(c, foot, x, y, s, long, wide, out):
+    """A tool drawn from the top of the foot down between the toes."""
+    for g in (-1, 1): dx, dy = np.cos(.52 * g * out), s * np.sin(.52 * g * out) * wide; foot = cut(foot, c.cone((x + .020 * dx, y + (.012 * g + .3 * .020 * g) * s, .0865), (x + long * dx, y + long * dy, .0260), .0035, .0125), .012)
+    return foot
+
+
 def masses(c, p):
     """The big forms: what decides the outline. Gives the body and, apart, the head."""
     def tube(name, spots, mid, *more, **kw):
@@ -179,11 +185,11 @@ def masses(c, p):
     for i, s in enumerate((-1, 1)):
         fx, (fy, hy, r0, r1, r2) = p["front_x"][i], p["front_leg"]
         leg = limb(c, [(fx + .006, s * (fy + hy) / 2, .30), (fx + .002, s * fy, .205), (fx + .020, s * fy, .075)], [r1 + .40 * (r0 - r1), r1, r2], .05)
-        wide = p["foot"][2]; foot = union(c.blob((fx + .043, s * fy, .043), (.062, .060 * wide, .046)), toes(c, fx + .050, s * fy, s, p["foot"][0], 1.05 * wide, *p["foot"][3:], seed=10 + i), .022)
+        wide = p["foot"][2]; foot = union(c.blob((fx + .043, s * fy, .043), (.062, .060 * wide, .046)), toes(c, fx + .050, s * fy, s, p["foot"][0], 1.05 * wide, *p["foot"][3:], seed=10 + i), .022); foot = parted(c, foot, fx + .050, s * fy, s, p["foot"][0], 1.05 * wide, p["foot"][3])
         body = union(body, union(leg, foot, .04), .055)
         hx, (fy, hy, r0, r1, r2) = p["hind_x"][i], p["hind_leg"]
         shin = limb(c, [(hx + .034, s * (fy + hy) / 2, .315), (hx + .004, s * fy, .232), (hx + .012, s * fy, .165), (hx + .044, s * fy, .060)], [r1 + .36 * (r0 - r1), r1, r1 + .72 * (r2 - r1), r2], .05)
-        foot = union(c.cone((hx + .040, s * fy, .043), (hx + .082, s * fy, .040), .043, .042, (1, 1.12 * wide, 1)), toes(c, hx + .078, s * fy, s, p["foot"][1], .95 * wide, *p["foot"][3:], seed=20 + i), .022)
+        foot = union(c.cone((hx + .040, s * fy, .043), (hx + .082, s * fy, .040), .043, .042, (1, 1.12 * wide, 1)), toes(c, hx + .078, s * fy, s, p["foot"][1], .95 * wide, *p["foot"][3:], seed=20 + i), .022); foot = parted(c, foot, hx + .078, s * fy, s, p["foot"][1], .95 * wide, p["foot"][3])
         body = union(body, union(shin, foot, .035), .09)
     return body, head
 

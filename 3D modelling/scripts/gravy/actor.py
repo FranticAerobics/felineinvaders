@@ -20,18 +20,31 @@ def node(nt, kind, **kw):
 
 
 def clay_look():
-    """Modelling clay: soft, dull, a little see-through at the edges, with the grain of the clay and here and there the print of a finger on the smooth parts."""
-    m = bpy.data.materials.new("Gravy clay"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; link = nt.links.new
-    c, w, s, at = (node(nt, "ShaderNodeAttribute", attribute_name=k) for k in ("tint", "wet", "smooth", "rest_position")); link(c.outputs["Color"], b.inputs["Base Color"]); maths = lambda op, x, y: (lambda n: ([link(q, n.inputs[i]) if hasattr(q, "node") else setattr(n.inputs[i], "default_value", q) for i, q in enumerate((x, y))], n.outputs[0])[1])(node(nt, "ShaderNodeMath", operation=op))
-    def cloud(scale, detail=2., rough=.5): n = node(nt, "ShaderNodeTexNoise", i_Scale=scale, i_Detail=detail, i_Roughness=rough); link(at.outputs["Vector"], n.inputs["Vector"]); return n.outputs["Fac"]
-    way = node(nt, "ShaderNodeVectorMath", operation="MULTIPLY"); way.inputs[1].default_value = (.16, 1, 1); link(at.outputs["Vector"], way.inputs[0]); tool = node(nt, "ShaderNodeTexNoise", i_Scale=150., i_Detail=2., i_Roughness=.6); link(way.outputs[0], tool.inputs["Vector"])      # the marks a tool leaves when it is drawn along the clay
-    grain, dent, lump = cloud(620., 3., .6), cloud(95., 3.), cloud(26., 1.)
-    cell = node(nt, "ShaderNodeTexVoronoi", i_Scale=13.); bend = node(nt, "ShaderNodeVectorMath", operation="ADD"); wob = node(nt, "ShaderNodeTexNoise", i_Scale=30.); link(at.outputs["Vector"], wob.inputs["Vector"]); less = node(nt, "ShaderNodeVectorMath", operation="SCALE"); less.inputs["Scale"].default_value = .012; link(wob.outputs["Color"], less.inputs[0]); link(at.outputs["Vector"], bend.inputs[0]); link(less.outputs[0], bend.inputs[1]); link(bend.outputs[0], cell.inputs["Vector"])
-    ridge = maths("ADD", maths("MULTIPLY", maths("SINE", maths("MULTIPLY", cell.outputs["Distance"], 2 * math.pi * 1 / (13 * .0042)), 0), .5), .5); near = node(nt, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); near.inputs["From Min"].default_value = .34; near.inputs["From Max"].default_value = .16; link(cell.outputs["Distance"], near.inputs["Value"]); some = node(nt, "ShaderNodeSeparateColor"); link(cell.outputs["Color"], some.inputs[0])
-    prints = maths("MULTIPLY", maths("MULTIPLY", ridge, maths("MULTIPLY", near.outputs["Result"], maths("GREATER_THAN", some.outputs[0], .60))), s.outputs["Fac"]); height = maths("ADD", maths("ADD", maths("MULTIPLY", grain, .16), maths("MULTIPLY", dent, maths("ADD", maths("MULTIPLY", s.outputs["Fac"], .75), .45))), maths("ADD", maths("MULTIPLY", lump, .9), maths("ADD", maths("MULTIPLY", prints, .30), maths("MULTIPLY", maths("MULTIPLY", tool.outputs["Fac"], s.outputs["Fac"]), .62))))
-    bump = node(nt, "ShaderNodeBump", i_Strength=.55, i_Distance=.0016); link(height, bump.inputs["Height"]); link(bump.outputs["Normal"], b.inputs["Normal"])
-    dull = maths("ADD", maths("MULTIPLY", grain, .16), maths("SUBTRACT", .55, maths("MULTIPLY", w.outputs["Fac"], .34))); link(dull, b.inputs["Roughness"])
-    b.inputs["Subsurface Weight"].default_value = .10; b.inputs["Subsurface Radius"].default_value = (.010, .004, .0025); b.inputs["Subsurface Scale"].default_value = 1.; b.inputs["Specular IOR Level"].default_value = .30; return m
+    """Two things in one skin, and where they meet one turns into the other. The coat is modelling clay: dull, a little powdery, soft at the edges, with the grain of the clay and here and there the print of a finger.
+    The muzzle and the lower legs are hard dark skin: fine pebbles with cracks between them, a few long wrinkles, a faint shine that is worn unevenly, and a little dust. paint.py says how much of which."""
+    m = bpy.data.materials.new("Gravy skin"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; link = nt.links.new
+    c, w, s, at, h = (node(nt, "ShaderNodeAttribute", attribute_name=k) for k in ("tint", "wet", "smooth", "rest_position", "hide")); at = at.outputs["Vector"]; s, h, w = s.outputs["Fac"], h.outputs["Fac"], w.outputs["Fac"]
+    def maths(op, *x):
+        n = node(nt, "ShaderNodeMath", operation=op); [link(q, n.inputs[i]) if hasattr(q, "node") else setattr(n.inputs[i], "default_value", q) for i, q in enumerate(x)]; return n.outputs[0]
+    add, mul = (lambda *x: x[0] if len(x) == 1 else maths("ADD", x[0], add(*x[1:]))), (lambda *x: x[0] if len(x) == 1 else maths("MULTIPLY", x[0], mul(*x[1:])))
+    mix = lambda k, x, y: add(mul(x, maths("SUBTRACT", 1., k)), mul(y, k))
+    def step(x, lo, hi): n = node(nt, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); n.inputs["From Min"].default_value = lo; n.inputs["From Max"].default_value = hi; link(x, n.inputs["Value"]); return n.outputs["Result"]
+    def cloud(scale, detail=2., rough=.5, where=at): n = node(nt, "ShaderNodeTexNoise", i_Scale=scale, i_Detail=detail, i_Roughness=rough); link(where, n.inputs["Vector"]); return n.outputs["Fac"]
+    def pulled(*k): n = node(nt, "ShaderNodeVectorMath", operation="MULTIPLY"); n.inputs[1].default_value = k; link(at, n.inputs[0]); return n.outputs[0]
+    def shaken(scale, much): n = node(nt, "ShaderNodeTexNoise", i_Scale=scale); link(at, n.inputs["Vector"]); k = node(nt, "ShaderNodeVectorMath", operation="SCALE"); k.inputs["Scale"].default_value = much; link(n.outputs["Color"], k.inputs[0]); o = node(nt, "ShaderNodeVectorMath", operation="ADD"); link(at, o.inputs[0]); link(k.outputs[0], o.inputs[1]); return o.outputs[0]
+    def cells(scale, where, what="F1"): n = node(nt, "ShaderNodeTexVoronoi", i_Scale=scale); n.feature = what; link(where, n.inputs["Vector"]); return n
+    grain, dent, lump, tool = cloud(620., 3., .6), cloud(95., 3.), cloud(26., 1.), cloud(150., 2., .6, pulled(.16, 1, 1))      # tool: the marks it leaves when it is drawn along the clay
+    cell = cells(13., shaken(30., .012)); some = node(nt, "ShaderNodeSeparateColor"); link(cell.outputs["Color"], some.inputs[0]); ridge = add(mul(maths("SINE", mul(cell.outputs["Distance"], 2 * math.pi / (13 * .0042))), .5), .5); prints = mul(ridge, step(cell.outputs["Distance"], .34, .16), maths("GREATER_THAN", some.outputs[0], .60), s)
+    clay = add(mul(grain, .30), mul(dent, add(mul(s, .55), .55)), mul(lump, .9), mul(prints, .30), mul(tool, s, .62))
+    edge = cells(410., shaken(260., .0026), "DISTANCE_TO_EDGE").outputs["Distance"]; big = cells(120., shaken(70., .010), "DISTANCE_TO_EDGE").outputs["Distance"]; pebble = step(edge, 0., .30); plate = step(big, 0., .16); worn = step(cloud(34., 3., .6), .36, .66)
+    fold = lambda scale, where, thin: step(maths("ABSOLUTE", maths("SUBTRACT", cloud(scale, 2.5, .55, where), .5)), 0., thin)      # a long wrinkle runs where a slow noise crosses its middle
+    long, across = fold(38., pulled(1, 1, .30), .034), fold(46., pulled(.55, .55, 1.7), .030); fine = cloud(900., 2., .6)
+    hard = add(mul(pebble, add(mul(worn, .17), .09)), mul(plate, .09), mul(long, .20), mul(across, .15), mul(dent, .55), mul(lump, .9), mul(fine, .10))
+    bump = node(nt, "ShaderNodeBump", i_Strength=.62, i_Distance=.0018); link(mix(h, clay, hard), bump.inputs["Height"]); link(bump.outputs["Normal"], b.inputs["Normal"])
+    crack = mul(add(mul(pebble, .13), .87), add(mul(plate, .06), .94), add(mul(long, .15), .85), add(mul(across, .10), .90)); dust = mul(step(cells(150., shaken(60., .02)).outputs["Distance"], .13, .06), step(cloud(21., 2.), .54, .66)); shade = mix(h, add(mul(grain, .16), .92), add(mul(crack, add(mul(worn, .20), .90)), mul(dust, .9)))
+    tint = node(nt, "ShaderNodeVectorMath", operation="SCALE"); link(c.outputs["Color"], tint.inputs[0]); link(shade, tint.inputs["Scale"]); link(tint.outputs[0], b.inputs["Base Color"])
+    rough = mix(h, add(mul(grain, .16), .62), add(mul(worn, -.13), mul(fine, .14), mul(crack, -.10), .62)); link(maths("SUBTRACT", rough, mul(w, .34)), b.inputs["Roughness"]); link(mix(h, .22, .46), b.inputs["Specular IOR Level"])
+    link(mix(h, .11, .02), b.inputs["Subsurface Weight"]); b.inputs["Subsurface Radius"].default_value = (.010, .004, .0025); b.inputs["Subsurface Scale"].default_value = 1.; link(mix(h, .06, 0.), b.inputs["Sheen Weight"]); b.inputs["Sheen Roughness"].default_value = .6; b.inputs["Sheen Tint"].default_value = (1, .72, .55, 1); return m
 
 
 def eye_look():
@@ -49,7 +62,7 @@ def iris(o, way):
 def build():
     d = dict(np.load(RAW / "form.npz")); s = pt = np.load(RAW / "skin.npz"); sc = bpy.context.scene; v, t = s["v"], s["t"]
     me = bpy.data.meshes.new("Gravy"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel()); me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3)); me.update(); me.shade_smooth()
-    me.color_attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[pt["col"], np.ones(len(v))].astype(np.float32).ravel()); [me.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", pt[k]) for k in ("wet", "smooth")]
+    me.color_attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[pt["col"], np.ones(len(v))].astype(np.float32).ravel()); [me.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", pt[k]) for k in ("wet", "smooth", "hide")]
     body = bpy.data.objects.new("Gravy", me); sc.collection.objects.link(body); me.materials.append(clay_look()); me.attributes.new("rest_position", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", v.ravel())
     out = dict(body=body, form=d, eyes=[], glints=[]); mat = eye_look()
     for q, e, name in zip((1, -1), d["eyes"], ("left", "right")):

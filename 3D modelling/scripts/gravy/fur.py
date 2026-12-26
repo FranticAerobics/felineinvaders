@@ -7,26 +7,27 @@ Reads raw/form.npz, raw/field.npz and raw/field-head.npz, writes raw/clay.npz: t
 import sys
 from multiprocessing import get_context, shared_memory
 import numpy as np
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from skimage import measure
-from form import OUT, lived_in, mouth_line, measures, smooth, union
+from form import OUT, cut, lived_in, mouth_line, measures, smooth, union
 from helpers import flow, noise, places, ramp, unit
 
 FINE = float(sys.argv[1]) if len(sys.argv) > 1 else .00125
+CUTS = .80                                                            # so many strokes have a cut beside them
 rng = np.random.default_rng(5); FIELD = {}
 
 
 def where(p, d, proud):
     """How long a stroke is, how wide, how high, and how many there are, at every spot of the skin."""
-    x, y, z = p.T; ay = np.abs(y); muzzle, _, leg, eye, head = places(p, d, proud); muzzle = muzzle + .034 * noise(p, .040, 90); leg = leg + .040 * noise(p, .05, 91) + .020 * np.sign(x * y)
+    x, y, z = p.T; ay = np.abs(y); muzzle, _, leg, eye, head = places(p, d, proud); muzzle = muzzle + .034 * noise(p, .040, 90); leg = leg + .034 * noise(p, .05, 91) + .020 * np.sign(x * y)
     torso = 1 - ramp(.12, .34, x + .25 * (z - .7)); neck = np.exp(-(((x - .26) / .11) ** 2 + ((z - .66) / .15) ** 2))
     long = .086 + .012 * ramp(.42, .28, z) * torso + .010 * ramp(-.45, -.68, x) + .014 * neck; wide = np.full(len(p), .0098) + .0012 * ramp(-.45, -.68, x)
     cheek = ramp(.90, .78, z) * ramp(.05, .11, ay); crown = ramp(.97, 1.03, z) * ramp(.44, .36, x)
     long = long * (1 - head) + head * (.042 + .034 * cheek + .016 * crown); wide = wide * (1 - head) + head * (.0062 + .0014 * cheek + .0018 * crown)
-    bare = .55 * ramp(-.075, .005, muzzle) + .45 * ramp(-.010, .085, muzzle); shin = .55 * ramp(-.190, -.030, leg) + .45 * ramp(-.030, .125, leg); lids = ramp(-.42, -.02, eye); ear = ramp(.0005, .009, proud); sole = ramp(.05, .02, z); half, mid = d["mouth"][:2]; lips = ramp(.52, .57, x) * ramp(half * 1.6, half * 1.2, ay) * ramp(mid + .040, mid + .024, z) * ramp(mid - .050, mid - .034, z)      # nothing grows on the lips or in the mouth
+    bare = .55 * ramp(-.062, .008, muzzle) + .45 * ramp(-.004, .080, muzzle); shin = .55 * ramp(-.130, -.012, leg) + .45 * ramp(-.012, .062, leg); lids = ramp(-.42, -.02, eye); ear = ramp(.0005, .009, proud); sole = ramp(.05, .02, z); half, mid = d["mouth"][:2]; lips = ramp(.52, .57, x) * ramp(half * 1.6, half * 1.2, ay) * ramp(mid + .040, mid + .024, z) * ramp(mid - .050, mid - .034, z)      # nothing grows on the lips or in the mouth
     calm = np.maximum.reduce([bare, shin, lids, ear, sole, lips]); long = long * (1 - .52 * calm) * (1 + .22 * noise(p, .10, 92)); wide = wide * (1 - .38 * calm) * (1 + .16 * noise(p, .07, 93))
     high = (1 - calm ** 2.4) * (1 + .30 * noise(p, .13, 94)); many = np.where(calm < .92, 1 - .55 * calm ** 2.5, 0); return dict(long=long, wide=wide, high=np.clip(high, 0, 1.4), many=many, calm=calm)
 
@@ -81,36 +82,43 @@ def form(ax):
     return out
 
 
+def stamp(coat, near_him, ax, P, U, W, H, soft):
+    """One stroke, a chain of flattened balls, joined to the ones that are there already."""
+    pad = W.max() + .0045; lo, hi = P.min(0) - pad, P.max(0) + pad; r = [(max(int(np.ceil((lo[k] - ax[k][0]) / FINE)), 0), min(int((hi[k] - ax[k][0]) / FINE) + 1, len(ax[k]))) for k in range(3)]
+    if any(e <= s for s, e in r): return
+    at = tuple(slice(*q) for q in r); near = near_him[at]
+    if not near.any(): return
+    X = np.stack([q[near] for q in np.meshgrid(*[ax[k][at[k]] for k in range(3)], indexing="ij")], 1).astype(np.float32); best = np.full(len(X), .05, np.float32)
+    for k in range(len(P) - 1):
+        A, D = P[k], P[k + 1] - P[k]; ll = D @ D; o = X - A; q = np.clip(o @ D / ll, 0, 1); o = o - q[:, None] * D; F = D / np.sqrt(ll); N = U[k] - (U[k] @ F) * F; N /= np.linalg.norm(N); S = np.cross(N, F); w = W[k] + q * (W[k + 1] - W[k]); h = H[k] + q * (H[k + 1] - H[k])
+        e, u, g = o @ S, o @ N, o @ F; k0 = np.sqrt((e / w) ** 2 + (u / h) ** 2 + (g / w) ** 2); k1 = np.sqrt((e / w ** 2) ** 2 + (u / h ** 2) ** 2 + (g / w ** 2) ** 2) + 1e-6; best = np.minimum(best, k0 * (k0 - 1) / k1)
+    part = coat[at]; part[near] = union(part[near], best, soft); coat[at] = part
+
+
 def press(job):
-    """One slice of him: the body, and every stroke that touches the slice."""
-    name, shape, a, b, lo, own = job; mem = shared_memory.SharedMemory(name=name); vol = np.ndarray(shape, np.float32, buffer=mem.buf); L = np.load(OUT / "strokes.npz"); ax = [lo[0] + FINE * np.arange(a, b), lo[1] + FINE * np.arange(shape[1]), lo[2] + FINE * np.arange(shape[2])]
-    body = form(ax); coat = np.full(body.shape, .05, np.float32)
-    P, U, W, H = (L[k] for k in ("line", "up", "wide", "thick"))
-    for j in own:
-        pad = W[j].max() + .0045; lo_, hi_ = P[j].min(0) - pad, P[j].max(0) + pad; r = [(max(int(np.ceil((lo_[k] - ax[k][0]) / FINE)), 0), min(int((hi_[k] - ax[k][0]) / FINE) + 1, len(ax[k]))) for k in range(3)]
-        if any(e <= s for s, e in r): continue
-        cut_ = tuple(slice(*q) for q in r); near = body[cut_] < .022; 
-        if not near.any(): continue
-        X = np.stack([q[near] for q in np.meshgrid(*[ax[k][cut_[k]] for k in range(3)], indexing="ij")], 1).astype(np.float32); best = np.full(len(X), .05, np.float32)
-        for k in range(P.shape[1] - 1):
-            A, D = P[j, k], P[j, k + 1] - P[j, k]; ll = D @ D; o = X - A; q = np.clip(o @ D / ll, 0, 1); o = o - q[:, None] * D; F = D / np.sqrt(ll); N = U[j, k] - (U[j, k] @ F) * F; N /= np.linalg.norm(N); S = np.cross(N, F); w = W[j, k] + q * (W[j, k + 1] - W[j, k]); h = H[j, k] + q * (H[j, k + 1] - H[j, k])
-            e, u, g = o @ S, o @ N, o @ F; k0 = np.sqrt((e / w) ** 2 + (u / h) ** 2 + (g / w) ** 2); k1 = np.sqrt((e / w ** 2) ** 2 + (u / h ** 2) ** 2 + (g / w ** 2) ** 2) + 1e-6; best = np.minimum(best, k0 * (k0 - 1) / k1)
-        part = coat[cut_]; part[near] = union(part[near], best, .0017); coat[cut_] = part
-    vol[a:b] = union(body, coat, .0032); mem.close(); return a
+    """One slice of him: the body, every stroke that touches the slice, and then the cuts that the tool pressed between them."""
+    name, shape, a, b, lo, strokes, cuts = job; mem = shared_memory.SharedMemory(name=name); vol = np.ndarray(shape, np.float32, buffer=mem.buf); L = np.load(OUT / "strokes.npz"); a0, b0 = max(a - 4, 0), min(b + 4, shape[0]); ax = [lo[0] + FINE * np.arange(a0, b0), lo[1] + FINE * np.arange(shape[1]), lo[2] + FINE * np.arange(shape[2])]
+    body = form(ax); near = np.abs(body) < .022; coat, gap = np.full(body.shape, .05, np.float32), np.full(body.shape, .05, np.float32)
+    P, U, W, H = (L[k] for k in ("line", "up", "wide", "thick")); [stamp(coat, near, ax, P[j], U[j], W[j], H[j], .0013) for j in strokes]
+    P, U, W, H = (L[k] for k in ("cut", "cut_up", "cut_wide", "cut_deep")); [stamp(gap, near, ax, P[j], U[j], W[j], H[j], .0004) for j in cuts]
+    full = gaussian_filter(np.clip(cut(union(body, coat, .0026), gap, .0016), -.012, .012), .85, truncate=3.); vol[a:b] = full[a - a0:a - a0 + b - a]; mem.close(); return a      # nothing finer than the grid is left, or it would come out as stitches
 
 
 def main():
     FIELD.update({k: np.load(OUT / f"{k}.npz")["f"] for k in ("field", "field-head")}); d = dict(np.load(OUT / "form.npz")); v, t = d["even"].astype(np.float64), d["t"]; n = d["n"].astype(np.float64); step, lo = float(d["step"]), d["lo"]; proud = d["proud"]; inward = (np.einsum("ij,ij->i", n, v - v.mean(0)).mean() < 0); n = -n if inward else n
     w = where(v, d, proud); f = way(v, n); root, own = sow(v, t, n, f, w); k = len(root); tree = cKDTree(v); L = w["long"][own] * rng.normal(1, .17, k).clip(.55, 1.5); W = w["wide"][own] * rng.normal(1, .17, k).clip(.6, 1.5); high = w["high"][own] * rng.normal(1, .22, k).clip(.35, 1.7)
     line, up = lay(tree, v, n, f, root - f[own] * (.45 * L)[:, None], L, rng.normal(0, .42, k)); T = np.linspace(0, 1, line.shape[1])
-    fat = np.interp(T, [0, .16, .45, .72, .90, 1], [.45, .82, 1.0, .90, .62, .22]); wide = .5 * W[:, None] * fat[None] * 1.18; thick = np.maximum(.62 * wide, .0011)
-    lift = np.interp(T, [0, .30, .70, 1], [-1.10, -.25, .45, .80])[None] * (.5 * W * .60)[:, None] + (rng.random(k) < .16)[:, None] * T[None] ** 3 * (.26 * W * np.clip(high, 0, 1) ** 2)[:, None]; lift = lift - (1 - np.clip(high, 0, 1.3))[:, None] * (.50 * W)[:, None]      # towards the smooth parts they sink in until nothing is left
-    seen = ((lift + thick > .0004).sum(1) >= 5) & (np.linalg.norm(line[:, -1] - line[:, 0], axis=1) > .78 * L); line, up, lift, wide, thick = (q[seen] for q in (line, up, lift, wide, thick)); k = len(line)      # one that shows only its tip would be a pimple, one that curled up a wart
-    line = line + up * lift[..., None]; line[..., 2] = np.maximum(line[..., 2], thick + .001); np.savez(OUT / "strokes.npz", line=line.astype(np.float32), up=up.astype(np.float32), wide=wide.astype(np.float32), thick=thick.astype(np.float32)); print("strokes", k, flush=True)
+    fat = np.interp(T, [0, .16, .45, .72, .90, 1], [.45, .82, 1.0, .94, .70, .34]); wide = .5 * W[:, None] * fat[None] * 1.18; thick = np.maximum(.78 * wide, .0011)
+    lift = np.interp(T, [0, .30, .70, 1], [-1.10, -.10, .42, .22])[None] * (.5 * W * .60)[:, None] + (rng.random(k) < .16)[:, None] * T[None] ** 3 * (.26 * W * np.clip(high, 0, 1) ** 2)[:, None]; lift = lift - (1 - np.clip(high, 0, 1.3))[:, None] * (.50 * W)[:, None]      # towards the smooth parts they sink in until nothing is left
+    seen = ((lift + thick > .0004).sum(1) >= 5) & (np.linalg.norm(line[:, -1] - line[:, 0], axis=1) > .78 * L); line, up, lift, wide, thick, wide_ = (q[seen] for q in (line, up, lift, wide, thick, W)); k = len(line)      # one that shows only its tip would be a pimple, one that curled up a wart
+    skin = line; line = line + up * lift[..., None]; line[..., 2] = np.maximum(line[..., 2], thick + .001)
+    j = np.flatnonzero((rng.random(k) < CUTS * (.50 + .50 * ((wide_ / .0098 - .55) / .35).clip(0, 1)) * (1 - w["calm"][own[seen]] ** 3)) & (w["calm"][own[seen]] < .86)); s = np.where(rng.random(len(j)) < .5, 1, -1); a = rng.uniform(.04, .45, len(j)); e = np.minimum(a + rng.uniform(.22, .80, len(j)), 1); u = a[:, None] + (e - a)[:, None] * T[None]; g = u * (len(T) - 1); i0 = np.minimum(g.astype(int), len(T) - 2); g = (g - i0)[..., None]; q = skin[j[:, None], i0] * (1 - g) + skin[j[:, None], i0 + 1] * g; n1 = up[j[:, None], i0]      # a cut runs along the side of a stroke, where it meets the next one: a dark line that comes up out of the clay at both ends
+    ahead = unit(np.gradient(q, axis=1)); calm = w["calm"][own[seen]][j]; size = (wide_[j] / .0098).clip(.5, 1.15); much = np.exp(rng.normal(-.06, .30, len(j))).clip(.62, 1.9) * (1 - .25 * calm) * size; cw = np.maximum(.0020 * much, .0011)[:, None] * np.interp(T, [0, .35, .6, 1], [.62, 1, 1, .62])[None]; cut_ = q + np.cross(n1, ahead) * (s * .5 * wide_[j] * rng.uniform(.85, 1.25, len(j)))[:, None, None] + (n1 * (.0030 * size[:, None] + .0052 * np.abs(2 * T - 1)[None] ** 2.2)[..., None]); ch = .0066 * (much[:, None] * size[:, None]) ** .75 * np.ones(len(T))[None]; print("cuts", len(j), flush=True)
+    np.savez(OUT / "strokes.npz", cut=cut_.astype(np.float32), cut_up=n1.astype(np.float32), cut_wide=cw.astype(np.float32), cut_deep=ch.astype(np.float32), line=line.astype(np.float32), up=up.astype(np.float32), wide=wide.astype(np.float32), thick=thick.astype(np.float32)); print("strokes", k, flush=True)
     shape = tuple(int((q - 1) * step / FINE) + 1 for q in FIELD["field"].shape); mem = shared_memory.SharedMemory(create=True, size=int(np.prod(shape, dtype=np.int64)) * 4); vol = np.ndarray(shape, np.float32, buffer=mem.buf)
     try:
-        jobs = []; size = 24; x0, x1 = line[..., 0].min(1) - .012, line[..., 0].max(1) + .012
-        for a in range(0, shape[0], size): b = min(a + size, shape[0]); jobs.append((mem.name, shape, a, b, lo, np.flatnonzero((x1 > lo[0] + a * FINE) & (x0 < lo[0] + b * FINE))))
+        jobs = []; size = 24; ends = [(q[..., 0].min(1) - .018, q[..., 0].max(1) + .018) for q in (line, cut_)]
+        for a in range(0, shape[0], size): b = min(a + size, shape[0]); jobs.append((mem.name, shape, a, b, lo, *[np.flatnonzero((x1 > lo[0] + a * FINE) & (x0 < lo[0] + b * FINE)) for x0, x1 in ends]))
         with get_context("fork").Pool(14) as pool: list(pool.imap_unordered(press, jobs))
         vol[..., 0] = np.maximum(vol[..., 0], .0005); print("pressed", shape, flush=True); q, s, _, _ = measure.marching_cubes(vol, 0, spacing=(FINE,) * 3)
     finally: mem.close(); mem.unlink()
