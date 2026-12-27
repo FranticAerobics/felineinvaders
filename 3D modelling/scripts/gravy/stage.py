@@ -167,7 +167,7 @@ def shelves(M, wide=4.4):
     r = np.random.default_rng(4); slab((.08, wide, 3.2), clay("pub wall", (52, 78, 70)), M @ at_(-.24, 0, 1.4), .03, .012); wood = clay("pub wood", (122, 76, 48)); hues = ((58, 116, 78), (190, 104, 40), (48, 118, 126), (228, 196, 140), (150, 52, 40), (206, 156, 52), (84, 62, 92))
     for z in (.42, .88, 1.34, 1.80):
         slab((.28, wide, .040), wood, M @ at_(0, 0, z), .014, .005); y = -wide / 2 + .1
-        while y < wide / 2 - .1: s = r.uniform(.95, 1.25); hue = hues[r.integers(0, len(hues))]; turned(BOTTLES[r.choice(4, p=(.34, .26, .24, .16))], clay(f"glaze {hue}", hue, .32, .7), M @ at_(r.uniform(-.05, .05), y, z + .020, 0, r.uniform(-2, 2), r.uniform(-2, 2)) @ Matrix.Scale(s, 4), .002, 40); y += r.uniform(.105, .19)
+        while y < wide / 2 - .1: s = r.uniform(.95, 1.25); hue = hues[r.integers(0, len(hues))]; hue = hues[0 if -.25 < y < -.12 else 6] if z == .88 and -.40 < y < 0 else hue; turned(BOTTLES[r.choice(4, p=(.34, .26, .24, .16))], clay(f"glaze {hue}", hue, .32, .7), M @ at_(r.uniform(-.05, .05), y, z + .020, 0, r.uniform(-2, 2), r.uniform(-2, 2)) @ Matrix.Scale(s, 4), .002, 40); y += r.uniform(.105, .19)      # behind his head only dark ones: pale bottles stood up from it like horns
 
 
 def lantern(M, size=1., power=26., light=0., string=.8, colour=(255, 176, 84)):

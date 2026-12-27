@@ -71,7 +71,8 @@ def places(p, d, proud):
     top = ramp(.84, .93, z); edge = np.interp(z, [.62, .698, .722, .80, .85, .92], [.614, .618, .650, .664, .668, .655]) * (1 - top) + top * (.552 + .060 * np.minimum(np.abs(y) / .07, 1.5) ** 2)      # it runs up the bridge of the nose to between the eyes, and is narrow on the sides
     muzzle = x - edge + q * 1.2
     outer = proud - .0085 + q * .35                                    # an ear is what stands out of the head
-    leg = np.interp(x, [-.65, -.55, -.46, -.35], [.180, .188, .186, .203]) - z + q * 1.8
+    leg = np.interp(x, [-.65, -.55, -.46, -.35], [.166, .174, .174, .191]) - z + q * 1.8
     e = eyes(dict(eye=d["spots"][0])); m = p * np.array([1, 1, 1.]); m[:, 1] = np.abs(y); u = (m - e["at"]) @ e["turn"][1].T
-    eye = 1 - np.sqrt((u[:, 0] / .059) ** 2 + ((u[:, 1] + .001) / .055) ** 2) + 9 * (u[:, 2] < -.02) * -1 + q * 4
+    ahead, up = u[:, 0] * np.sign(e["turn"][1][0][0]), u[:, 1] + .001; long = np.where(ahead > 0, .060, .051); tall = .048 + .013 * ramp(.012, -.020, up)
+    eye = 1 - np.sqrt((ahead / long) ** 2 + (up / tall) ** 2) + 9 * (u[:, 2] < -.02) * -1 + q * 4      # the strokes come down to the fold of the lid and up to its back corner; under it and in front the thumb went further
     return muzzle, outer, leg, eye, ramp(px(900, 0)[0], px(1060, 0)[0], x + .35 * (z - .8))
