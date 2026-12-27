@@ -73,7 +73,7 @@ def scratches(v, t, n, f, w, tree, d):
     line, up = np.concatenate([line, np.stack([a for a, _ in folds])]), np.concatenate([up, np.stack([b for _, b in folds])]); wide = np.concatenate([wide, np.repeat(.0015 * np.interp(T, [0, .5, 1], [.4, 1, .4])[None], len(folds), 0)]); high = np.r_[high, np.full(len(folds), .00195)]
     spots = np.flatnonzero((v[:, 0] > .62) & (v[:, 2] > .78) & (w["calm"] > .93) & ((np.abs(v[:, 1]) > .026) | (v[:, 2] > .872))); at = []      # and shallow dents where a thumb pressed the nose into shape, never in the cleft of the lip, where it is thin
     for i in r.permutation(spots):
-        if len(at) < 13 and all(np.linalg.norm(v[i] - v[j]) > .036 for j in at) and np.linalg.norm(v[i] * (1, np.sign(v[i, 1]), 1) - d["spots"][1]) > .026: at.append(i)
+        if len(at) < 13 and all(np.linalg.norm(v[i] - v[j]) > .036 for j in at) and np.linalg.norm(v[i] * (1, np.sign(v[i, 1]), 1) - d["spots"][1]) > .044: at.append(i)
     at = np.array(at); size = r.uniform(.0120, .0175, len(at)); soft = lay(tree, v, n, f, v[at] - f[at] * (.5 * size)[:, None], size, r.normal(0, .3, len(at)))
     line, up, wide, high, much = np.concatenate([line, soft[0]]), np.concatenate([up, soft[1]]), np.concatenate([wide, np.repeat(size[:, None], len(T), 1)]), np.r_[high, np.full(len(at), .0043)], np.r_[much, np.full(len(folds), .81), np.full(len(at), 3.9)]; low = np.r_[np.full(len(wide) - len(at) - len(folds), .0034), np.full(len(folds), .0009), np.zeros(len(at))]
     return line + up * (high[:, None] + low[:, None] * np.abs(2 * T - 1)[None] ** 2.4)[..., None], up, wide, np.full(wide.shape, .0027) * (much ** .5)[:, None]
