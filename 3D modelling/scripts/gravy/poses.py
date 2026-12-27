@@ -49,19 +49,27 @@ def spark():
     bpy.context.view_layer.update(); at = cam.matrix_world.translation
     for l in bpy.data.objects:
         if not l.name.startswith("Gravy glint") or "out" not in l: continue
-        R = M.to_3x3(); e = M @ Vector(l["eye"]); out, up = (R @ Vector(l["out"])).normalized(), (R @ Vector(l["up"])).normalized(); see = (at - e).normalized(); side = out.cross(up); u = max(-.34, min(.34, see.dot(side))); n = (out - .085 * up + side * u).normalized(); p = e + n * l["ball"]; v = (at - p).normalized(); to = (2 * n.dot(v) * n - v).normalized(); l.data.size = .15; l.data.size_y = .19; l.matrix_world = Matrix.LocRotScale(p + to * .55, (-to).to_track_quat("-Z", "Y"), None)
+        R = M.to_3x3(); e = M @ Vector(l["eye"]); out, up = (R @ Vector(l["out"])).normalized(), (R @ Vector(l["up"])).normalized(); see = (at - e).normalized(); side = out.cross(up); u = max(-.34, min(.34, see.dot(side))); n = (out + .075 * up + side * u).normalized(); p = e + n * l["ball"]; v = (at - p).normalized(); to = (2 * n.dot(v) * n - v).normalized(); l.data.size = .13; l.data.size_y = .16; l.matrix_world = Matrix.LocRotScale(p + to * .55, (-to).to_track_quat("-Z", "Y"), None)
     bpy.context.view_layer.update()
 
 
+def carry(k=1.):
+    """How he carries his head in all his pictures: high on a long soft neck, a little ahead of him, the nose tipped down."""
+    turn("chest", y=-3 * k); shift("neck", x=.030 * k, z=.045 * k); turn("neck", y=-6 * k); shift("head", x=.050 * k, z=.045 * k); turn("head", y=18 * k)
+
+
 def stand():
-    shift("hips", y=.010, z=-.004); turn("chest", z=2); turn("neck", z=3, y=1); turn("head", z=5, x=-2.5, y=8); turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=.0, blink_right=.10, breath=.3, brow_left=.22, smile_left=.25)
+    """As in front of his cart: one front foot and the hind foot across from it ahead."""
+    carry(); shift("hips", x=-.02, y=.008, z=-.012); turn("chest", z=2); turn("neck", z=2); turn("head", z=4, x=-2.5)
+    for goal, x, y in (("hand goal.L", -.02, .010), ("hand goal.R", .15, -.018), ("foot goal.L", -.10, .022), ("foot goal.R", .08, -.010)): shift(goal, x=x, y=y)
+    turn("ear.R", z=-14); turn("ear.L", x=-4); face(blink_left=.14, blink_right=.22, breath=.3, brow_left=.22, smile_left=.25)
 
 
 def sit():
     """On his haunches, front legs straight, the way they sit for hours."""
     turn("hips", y=-30); shift("hips", x=.02, z=-.188); turn("belly", y=2); turn("chest", y=8)
     for k, s in ((".L", 1), (".R", -1)): shift("foot goal" + k, x=.20, y=s * .085); turn("foot goal" + k, z=s * 16); shift("hand goal" + k, x=-.055 - .02 * s, y=-s * .012)
-    turn("neck", y=9); turn("head", y=13, z=6, x=-3); turn("ear.R", z=-12); face(blink_left=.05, blink_right=.22, breath=.4, smile_left=.45, smile_right=.2)
+    shift("neck", x=.020, z=.030); turn("neck", y=5); shift("head", x=.035, z=.030); turn("head", y=19, z=6, x=-3); turn("ear.R", z=-12); face(blink_left=.05, blink_right=.22, breath=.4, smile_left=.45, smile_right=.2)
 
 
 def walk(t=.0):
@@ -71,7 +79,7 @@ def walk(t=.0):
         if q < .68: x = far * (.5 - g)
         else: g = (q - .68) / .32; x = far * (-.5 + (1 - math.cos(math.pi * g)) / 2); up = math.sin(math.pi * g)
         shift(name, x=x, z=.048 * up); turn(name, y=22 * up * (1 if q < .84 else .2))
-    w = 2 * math.pi * t; shift("hips", y=.013 * math.sin(w), z=.006 * math.sin(2 * w)); turn("hips", x=2.2 * math.sin(w), z=2.5 * math.cos(w)); turn("chest", z=-3 * math.cos(w), x=-1.5 * math.sin(w)); turn("neck", y=3 + 1.5 * math.sin(2 * w)); turn("head", y=4 - 1.5 * math.sin(2 * w), z=1.5 * math.cos(w)); face(breath=.2)
+    w = 2 * math.pi * t; carry(); shift("hips", y=.013 * math.sin(w), z=.006 * math.sin(2 * w)); turn("hips", x=2.2 * math.sin(w), z=2.5 * math.cos(w)); turn("chest", z=-3 * math.cos(w), x=-1.5 * math.sin(w)); turn("neck", y=1.5 * math.sin(2 * w)); turn("head", y=-1.5 * math.sin(2 * w), z=1.5 * math.cos(w)); face(breath=.2)
 
 
 def chew(t=.25, wide=1.):
@@ -93,4 +101,4 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import actor
     a = sys.argv[sys.argv.index("--") + 1:]; actor.studio(True); actor.metal(int(os.environ.get("SAMPLES", 48))); os.makedirs(a[0], exist_ok=True)
     eye = lambda: bones().matrix_world @ bones().pose.bones["eye.R"].tail; rest(); home = eye(); at, to, *more = actor.VIEWS["eye"]
-    for q in a[1:]: name, view = q.split(":"); pose(name); by = eye() - home; actor.VIEWS["eye"] = (Vector(at) + by, Vector(to) + by, *more); actor.VIEWS["whole"] = ((2.8, -2.2, 1.0), (0, 0, .60 if name == "yawn" else .52), 1.76 if name == "yawn" else 1.62, (1500, 1200)); actor.shoot(a[0], [view], float(os.environ.get("SCALE", .7)), f"{name}-")
+    for q in a[1:]: name, view = q.split(":"); pose(name); by = eye() - home; actor.VIEWS["eye"] = (Vector(at) + by, Vector(to) + by, *more); actor.VIEWS["whole"] = ((2.8, -2.2, 1.0), (.02, 0, .62 if name == "yawn" else .57), 1.84 if name == "yawn" else 1.76, (1500, 1200)); actor.shoot(a[0], [view], float(os.environ.get("SCALE", .7)), f"{name}-")

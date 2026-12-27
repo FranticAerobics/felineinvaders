@@ -11,13 +11,13 @@ RAW = Path(__file__).resolve().parents[2] / "models" / "gravy" / "raw"
 def layout(d):
     """name: (from, to, parent, does it carry skin)."""
     mid, front = float(d["mouth"][1]), float(d["mouth"][2]); ear = d["ear"]
-    b = {"root": ((-.15, 0, 0), (.15, 0, 0), None, False), "hips": ((-.28, 0, .60), (-.50, 0, .60), "root", True), "belly": ((-.28, 0, .60), (-.08, 0, .605), "hips", True), "chest": ((-.08, 0, .605), (.13, 0, .62), "belly", True),
+    b = {"root": ((-.15, 0, 0), (.15, 0, 0), None, False), "hips": ((-.28, 0, .60), (-.53, 0, .60), "root", True), "belly": ((-.28, 0, .60), (-.08, 0, .605), "hips", True), "chest": ((-.08, 0, .605), (.13, 0, .62), "belly", True),
          "neck": ((.13, 0, .62), (.28, 0, .74), "chest", True), "head": ((.28, 0, .74), (.60, 0, .88), "neck", True), "jaw": ((.405, 0, .755), (front - .005, 0, mid - .022), "head", False), "tongue": ((front - .135, 0, mid - .020), (front - .035, 0, mid - .018), "jaw", False)}
     for s, k in ((1, ".L"), (-1, ".R")):
         e = d["eyes"][0 if s > 0 else 1]; out = np.array(d["turn"][0 if s > 0 else 1][2])
         b.update({"ear" + k: ((ear[0], s * (ear[1] - .012), ear[2] - .062), (ear[0] - .01, s * (ear[1] + .012), ear[2] + .048), "head", False), "eye" + k: (tuple(e), tuple(e + out * .06), "head", False),
                   "arm" + k: ((.075, s * .150, .47), (.022, s * .136, .275), "chest", True), "forearm" + k: ((.022, s * .136, .275), (.055, s * .122, .080), "arm" + k, True), "hand" + k: ((.055, s * .122, .080), (.165, s * .122, .020), None, True), "hand goal" + k: ((.055, s * .122, .080), (.055, s * .122, .180), "root", False),
-                  "thigh" + k: ((-.455, s * .115, .46), (-.458, s * .134, .285), "hips", True), "shin" + k: ((-.458, s * .134, .285), (-.518, s * .138, .080), "thigh" + k, True), "foot" + k: ((-.518, s * .138, .080), (-.385, s * .138, .020), None, True), "foot goal" + k: ((-.518, s * .138, .080), (-.518, s * .138, .180), "root", False)})
+                  "thigh" + k: ((-.488, s * .115, .46), (-.492, s * .134, .285), "hips", True), "shin" + k: ((-.492, s * .134, .285), (-.553, s * .138, .080), "thigh" + k, True), "foot" + k: ((-.553, s * .138, .080), (-.418, s * .138, .020), None, True), "foot goal" + k: ((-.553, s * .138, .080), (-.553, s * .138, .180), "root", False)})
     b["look"] = ((1.5, 0, .93), (1.5, 0, 1.03), "root", False); return b
 
 
@@ -70,7 +70,7 @@ def plain(name, colour, rough, sss=0., coat=0.):
 def mouth(d):
     mid, front = float(d["mouth"][1]), float(d["mouth"][2]); enamel = plain("Gravy teeth", (.66, .56, .40), .55, .12); gum = plain("Gravy tongue", (.36, .15, .125), .50, .15); out = []
     for y, dz, tilt in ((.0098, 0, .02), (-.0094, .0014, -.03)):      # one hangs a little lower than the other
-        out.append((tooth(f"Gravy tooth up {y > 0}", (front - .048, y, mid + .029 + dz), .0290, .0089, .0070, .004, enamel, False), "head")); out.append((tooth(f"Gravy tooth low {y > 0}", (front - .0790, y * .86, mid - .030 + dz), .0290, .0074, .0062, -.003, enamel, True), "jaw"))
+        out.append((tooth(f"Gravy tooth up {y > 0}", (front - .048, y, mid + .0335 + dz), .0290, .0089, .0070, .004, enamel, False), "head")); out.append((tooth(f"Gravy tooth low {y > 0}", (front - .0790, y * .86, mid - .030 + dz), .0290, .0074, .0062, -.003, enamel, True), "jaw"))
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1); t = bpy.context.object; t.name = "Gravy tongue"; t.data.shade_smooth(); t.data.materials.append(gum); c = np.array([v.co[:] for v in t.data.vertices]); c = c * (.052, .033, .0125); c[:, 2] -= .0050 * np.exp(-(c[:, 1] / .007) ** 2) * (c[:, 2] > 0); c[:, 2] += .010 * np.clip((c[:, 0] + .01) / .06, 0, 1) ** 2; t.data.vertices.foreach_set("co", (c + (front - .118, 0, mid - .0235)).astype(np.float32).ravel()); out.append((t, "tongue")); return out
 
 

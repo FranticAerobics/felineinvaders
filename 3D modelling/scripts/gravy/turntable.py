@@ -13,7 +13,7 @@ import actor, poses
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]; many = int(a[1]) if len(a) > 1 else 72; os.makedirs(a[0], exist_ok=True); s = bpy.context.scene; poses.pose("stand"); there = set(bpy.data.objects); actor.studio(True); actor.metal(int(a[2]) if len(a) > 2 else 64)
     lamps = [o for o in bpy.data.objects if o not in there and o.type == "LIGHT"]; s.render.use_persistent_data = True
-    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); s.collection.objects.link(cam); s.camera = cam; to = Vector((0, 0, .50)); cam.location = (4.6, 0, 1.12); cam.rotation_euler = (to - cam.location).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 36 * (to - cam.location).length / 1.92; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1440, 1080, 100
+    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); s.collection.objects.link(cam); s.camera = cam; to = Vector((0, 0, .535)); cam.location = (4.6, 0, 1.12); cam.rotation_euler = (to - cam.location).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 36 * (to - cam.location).length / 1.98; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1440, 1080, 100
     bpy.context.view_layer.update(); start = {o: Matrix.Rotation(math.radians(38 if o in lamps else 0), 4, "Z") @ o.matrix_world for o in (*lamps, cam)}      # the big lamp stays to the left of the lens, all the way round
     for i in ([int(q) for q in a[3:]] or range(many)):
         path = f"{a[0]}/{i:02d}.png"

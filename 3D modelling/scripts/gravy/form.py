@@ -16,7 +16,7 @@ from skimage import measure
 from head import load
 
 OUT = Path(__file__).resolve().parents[2] / "models" / "gravy" / "raw"
-LO, HI = np.array([-.78, -.36, -.03]), np.array([.76, .36, 1.14])
+LO, HI = np.array([-.81, -.36, -.03]), np.array([.76, .36, 1.14])
 HEAD = "--head" in sys.argv                                            # only the head, for a quick look at the face
 if HEAD: LO, HI = np.array([.10, -.27, .56]), np.array([.76, .27, 1.12])
 FOOT = "--foot" in sys.argv                                            # or only his right front foot
@@ -122,13 +122,13 @@ P0 = dict(
     foot=np.array([.092, .098, 1., .68, .87]),                                  # length of the front toes, the hind toes, how wide the feet are; how far the outer toes turn out and how long they are
     ear=np.array([.225, .142, 1.044, .060, .50]),                     # x, y, z, size, how far it opens to the front
     eye=np.array([.459, .099, .937]), nostril=np.array([.056, .853]), mouth=np.array([.062, 0, .714]))   # the middle of the eyeball; y and z; half the width of the mouth, and its height
-SHAPE = Path(__file__).resolve().parent / "shape.json"
+SHAPE, FIT = [Path(__file__).resolve().parent / q for q in ("shape.json", "outline.npz")]
 # Set by eye after the fit. The pictures do not quite agree with each other, and what counts in the end is the right look of the face.
-BY_HAND = dict(ear={0: .298, 1: .139, 2: 1.000, 3: .0500, 4: .72}, eye={0: .457, 1: .0995, 2: .938}, nostril={0: .0640, 1: .853}, mouth={0: .086, 1: 0, 2: .704}, throat={3: .368, 4: .692, 5: .108},
+BY_HAND = dict(ear={0: .299, 1: .147, 2: .9945, 3: .0480, 4: .62}, eye={0: .463, 1: .0875, 2: .9420}, nostril={0: .0565, 1: .870}, mouth={0: .0710, 1: 0, 2: .7125}, throat={0: .276, 1: .570, 2: .190, 3: .372, 4: .690, 5: .112},
                # the body: the pictures only show outlines, so its roundness is set by hand. The rump closes like an egg, the belly and the back run in one line
-               torso_top=dict(enumerate((.700, .765, .838, .885, .900, .886, .862, .832, .798, .740, .672, .590))), torso_low=dict(enumerate((.470, .392, .312, .272, .260, .257, .262, .268, .270, .285, .320, .375))),
+               torso_top=dict(enumerate((.672, .738, .812, .864, .886, .880, .864, .842, .812, .752, .684, .602))), torso_low=dict(enumerate((.455, .380, .308, .270, .260, .257, .260, .264, .264, .274, .300, .350))),
                torso_wide=dict(enumerate((.092, .162, .232, .277, .289, .284, .275, .264, .243, .212, .188, .158))),
-               thigh={0: -.485, 1: .470, 2: .150, 3: .90}, shoulder={1: .46, 2: .150, 3: .85}, hind_leg={0: .138, 1: .122, 2: .150, 3: .0600, 4: .0430}, front_leg={2: .112, 3: .0560, 4: .0425}, torso_x={0: -.735}, foot={0: .092, 1: .106, 3: .84, 4: .90})
+               thigh={0: -.515, 1: .470, 2: .155, 3: .95}, shoulder={1: .46, 2: .150, 3: .85}, hind_leg={0: .138, 1: .122, 2: .150, 3: .0600, 4: .0430}, front_leg={2: .112, 3: .0560, 4: .0425}, torso_x={0: -.765}, hind_x={0: -.595, 1: -.595}, foot={0: .101, 1: .112, 3: .92, 4: .90})
 
 
 def measures():
@@ -188,21 +188,21 @@ def masses(c, p):
         wide = p["foot"][2]; foot = union(c.blob((fx + .043, s * fy, .043), (.062, .060 * wide, .046)), toes(c, fx + .050, s * fy, s, p["foot"][0], 1.05 * wide, *p["foot"][3:], seed=10 + i), .022); foot = parted(c, foot, fx + .050, s * fy, s, p["foot"][0], 1.05 * wide, p["foot"][3])
         body = union(body, union(leg, foot, .04), .055)
         hx, (fy, hy, r0, r1, r2) = p["hind_x"][i], p["hind_leg"]
-        shin = limb(c, [(hx + .034, s * (fy + hy) / 2, .315), (hx + .004, s * fy, .232), (hx + .012, s * fy, .165), (hx + .044, s * fy, .060)], [r1 + .36 * (r0 - r1), r1, r1 + .72 * (r2 - r1), r2], .05)
+        shin = limb(c, [(hx + .034, s * (fy + hy) / 2, .315), (hx - .014, s * fy, .232), (hx - .006, s * fy, .160), (hx + .042, s * fy, .060)], [r1 + .36 * (r0 - r1), r1, r1 + .72 * (r2 - r1), r2], .05)
         foot = union(c.cone((hx + .040, s * fy, .043), (hx + .082, s * fy, .040), .043, .042, (1, 1.12 * wide, 1)), toes(c, hx + .078, s * fy, s, p["foot"][1], .95 * wide, *p["foot"][3:], seed=20 + i), .022); foot = parted(c, foot, hx + .078, s * fy, s, p["foot"][1], .95 * wide, p["foot"][3])
         body = union(body, union(shin, foot, .035), .09)
     return body, head
 
 
 # No face is the same on both sides, and that is where he comes from: his left (1) and his right (-1).
-ODD = {1: dict(ear=1.03, turn=.02, lean=.14, high=.000, lid=1.12, bag=1.0, tilt=-.10, hole=1.00, corner=.0100, nick=False), -1: dict(ear=.97, turn=-.09, lean=.02, high=-.004, lid=.90, bag=1.5, tilt=-.15, hole=.92, corner=.0060, nick=True)}
-SLIT = (-.031, .033)                                                   # how far the eye is open to the back and to the front, from the middle of the ball
+ODD = {1: dict(ear=1.03, turn=.02, lean=.14, high=.000, lid=1.12, bag=1.0, tilt=-.09, hole=1.00, corner=-.0035), -1: dict(ear=.97, turn=-.09, lean=.02, high=-.004, lid=.90, bag=1.5, tilt=-.12, hole=.94, corner=-.0060)}
+SLIT = (-.0435, .0440)                                                 # how far the eye is open to the back and to the front, from the middle of the ball
 
 
 def opening(a, s):
-    """Between which heights the eye is open, a along it towards the nose: a short slit, blunt at both ends, a little below the middle of the round lid."""
-    t = np.clip(np.where(a > 0, a / SLIT[1], -a / SLIT[0]), -1, 1); arc = np.clip(1 - t * t, 0, 1); tilt = -.0045 + ODD[s]["tilt"] * a
-    return tilt + .0030 * ODD[s]["lid"] * arc ** .35, tilt - .0106 * arc ** .55
+    """Between which heights the eye is open, a along it towards the nose: a long sleepy slit, nearly level, below the middle of a big round lid."""
+    t = np.clip(np.where(a > 0, a / SLIT[1], -a / SLIT[0]), -1, 1); arc = np.clip(1 - t * t, 0, 1) * (1 - .22 * t); tilt = -.0052 + ODD[s]["tilt"] * a + .0004 * t * t
+    return tilt + .0006 * ODD[s]["lid"] * arc ** .8, tilt - .0066 * arc ** .8
 
 
 def ears(c, p):
@@ -218,8 +218,7 @@ def ears(c, p):
         rim = bend([(-.52, -.95, .000), (-.78, -.25, .004), (-.74, .42, .006), (-.42, .92, .004), (.02, 1.06, .003), (.42, .90, .006), (.72, .38, .010), (.77, -.22, .012), (.56, -.80, .010)], 40)
         shell = union(shell, limb(c, [put(r * (w - lean * h), r * h, d - .004) for w, h, d in rim], list(.0118 + .0014 * np.sin(np.linspace(0, 9, 40) + s)), .004), .012)      # the rim, thick and round
         shell = union(shell, c.cone(put(.006, -.030, -.020), put(.012, -.070, -.026), .032, .042), .045)                    # the root, broad where it sits on the head
-        shell = cut(shell, c.blob(put(.002, -.004, .019), (.0235 * odd["ear"], .0340, .0215), T), .020)      # pressed in with a thumb, deepest at the bottom
-        if odd["nick"]: shell = cut(shell, c.cone(put(-.34 * r, 1.13 * r, -.03), put(-.34 * r, 1.13 * r, .03), .0070, .0070), .008)      # somebody bit him once
+        shell = cut(shell, c.blob(put(.002, -.004, .019), (.0250 * odd["ear"], .0360, .0300), T), .016)      # pressed in with a thumb, deepest at the bottom
         f = shell if f is None else np.minimum(f, shell)
     return f
 
@@ -257,50 +256,63 @@ def spots(c, face, p):
 def mouth_line(y, p):
     """The line of the mouth: two lobes of the lip hang over it, a notch between them, and the corners go up, one more than the other: he is content."""
     half, _, mid = p["mouth"]; ay = np.abs(y); u = ay / half; up = np.where(y > 0, ODD[1]["corner"], ODD[-1]["corner"])
-    return mid + .0052 * np.exp(-((y - .002) / .014) ** 2) - .0036 * np.exp(-((ay - .036) / .026) ** 2) + up * np.clip(u, 0, 1.2) ** 2 + .0010 * np.sin(y * 60 + 1)
+    return mid + .0070 * np.exp(-((y - .002) / .0165) ** 2) - .0036 * np.exp(-((ay - .036) / .026) ** 2) + up * np.clip(u, 0, 1.2) ** 2 + .0010 * np.sin(y * 60 + 1)
 
 
-def build(step, p=None):
-    c = Clay(step); p = p or measures(); body, head = masses(c, p); at = spots(c, head, p); EYE = eyes(at); half, _, mid = p["mouth"]; ay = np.abs(c.y); u = ay / half; line = mouth_line(c.y, p).astype(np.float32)
-    # the two lobes of the upper lip, heavy and soft, his left one a little larger; the lower lip is tucked in under them
-    lx = at["middle"][0]; head = union(body, head + .005 * smooth((.68 - c.x) / .24), .10)
-    e, n = at["eye"], at["nostril"]; over = c.z - (e[2] + (c.x - e[0]) * (n[2] - e[2]) / (n[0] - e[0])); head = head - .014 * smooth((c.x - .30) / .24) * smooth((.760 - c.z) / .110) * smooth((c.z - .56) / .05) - .025 * smooth((c.x - .26) / .22) * (1 - .45 * smooth((c.x - .60) / .10)) * smooth((over + .004) / .060) * np.exp(-(c.y / .108) ** 4)      # the bridge is full: between the eyes and the nose it runs high above both and only then turns down
+def bulk(c, p):
+    """The head without a face, joined to the body: skull, bridge, muzzle, the two lobes of the lip and the chin."""
+    body, head = masses(c, p); at = spots(c, head, p); lx = at["middle"][0]; mid = p["mouth"][2]; ay = np.abs(c.y); head = union(body, head + .005 * smooth((.68 - c.x) / .24), .10)
     soft = lambda q, r: r * np.logaddexp(0, q / r); slab = .1130 + .42 * soft(.628 - c.x, .040) - .30 * soft(c.z - .925, .030) - ay; head = cut(head, slab, .070)      # from the cheeks to the nose he narrows in one line, and in front the muzzle has sides of its own, like the toe of a boot
     head = cut(head, c.blob((lx + .034, 0, mid - .030), (.052, .105, .034)), .026)                                                     # under the nose it goes back, to make room for the lip
     head = c.blunt(head, (lx + .020, 0, .862), .100, .024)                                                                               # the end of the nose is a thumb-worn corner, not a point
-    for s in (1, -1): head = union(head, c.blob((lx - .037, s * .0510, mid + .072), (.0660, .0515 + .001 * s, .0860)), .028)
-    under = np.linspace(-1, 1, 21); head = union(head, limb(c, [(lx - .036 - .052 * q * q, q * .074, mid - .0165 + .0070 * q * q) for q in under], list(.0125 - .0085 * under ** 2), .004), .030)      # the lower lip, a soft roll
+    for s in (1, -1): head = union(head, c.blob((lx - .0375, s * .0410, mid + .069), (.0655, .0650 + .001 * s, .0870)), .022)      # the two lobes of the upper lip, heavy and soft, his left one a little larger; the lower lip is tucked in under them
+    c.chin = lx; return union(head, c.blob((lx - .0860, 0, mid - .0170), (.0650, .0760, .0375)), .014)      # the lower lip and the chin: one soft cushion, set back under the lobes
+
+
+def lift(x, y, z, fit):
+    """How far the clay goes out or in at a spot, so that the head has his outline in all seven pictures (likeness/outline.py)."""
+    out = 0.
+    for kind in ("", "fine_"):                                          # the large steps, and then the fine ones (likeness/refine.py)
+        if kind + "at" not in fit: continue
+        q = 2 * float(fit[kind + "wide"]) ** 2
+        for (a, b, h), w in zip(fit[kind + "at"], fit[kind + "by"]): out = out + w * np.exp(-((x - a) ** 2 + (z - h) ** 2) / q) * (np.exp(-(y - b) ** 2 / q) + np.exp(-(y + b) ** 2 / q))
+    return out
+
+
+def build(step, p=None):
+    c = Clay(step); p = p or measures(); half, _, mid = p["mouth"]; ay = np.abs(c.y); u = ay / half; line = mouth_line(c.y, p).astype(np.float32); head = bulk(c, p)
+    if FIT.exists(): head = head - lift(c.x, c.y, c.z, np.load(FIT)).astype(np.float32)
+    at = spots(c, head, p); EYE = eyes(at); lx = at["middle"][0]
     shut = np.clip((u - .84) / .55, 0, 1); shut = shut * shut * (3 - 2 * shut)
-    lip = cut(head, np.maximum(c.z - line, .50 - c.x), .0070); chin = cut(head + .0015, np.maximum(line - .0005 - c.z, .50 - c.x), .0080)
-    back = np.clip((.625 - c.x) / .07, 0, 1); one = np.maximum(shut, back * back * (3 - 2 * back)).astype(np.float32); face = union(lip, chin, .004 + .012 * np.clip((u - .84) / .35, 0, 1)) * (1 - one) + head * one                    # the lower lip closes against the upper one; past the corners the cheek runs through
+    lip = cut(head, np.maximum(c.z - line, .50 - c.x), .0070); chin = cut(np.maximum(head, c.blob((c.chin - .0860, 0, mid - .0170), (.0665, .0780, .0400)) - .03 * smooth((.62 - c.x) / .04)), np.maximum(line - .0066 * np.exp(-((c.y - .002) / .0165) ** 2) - .0005 - c.z, .50 - c.x), .0240)
+    back = np.clip((.625 - c.x) / .07, 0, 1); one = np.maximum(shut, back * back * (3 - 2 * back)).astype(np.float32); face = union(lip, chin, .0010 + .015 * np.clip((u - .84) / .35, 0, 1)) * (1 - one) + head * one                    # the lower lip closes against the upper one; past the corners the cheek runs through
     # behind them a real mouth, so that he can yawn and chew
-    room = np.maximum(c.blob((lx - .080, 0, mid - .002), (.095, .064, .034)), head + .016)
-    slit = np.maximum(np.abs(c.z - line) - .0042 * np.sqrt(np.clip(1 - (u / 1.06) ** 2, 0, 1)) + .0026 + .012 * np.clip(u - .98, 0, 1), lx - .075 - c.x); face = cut(face, slit, .0060); face = np.maximum(face, -room)
-    nz = at["nostril"][2]; pad = smooth(1.9 * (1 - np.sqrt((c.y / (.094 - .020 * np.clip((c.z - nz) / .04, -1, 1))) ** 2 + ((c.z - nz - .003) / .046) ** 2))) * smooth((c.x - .60) / .05); face = face - .0010 * pad.astype(np.float32)      # the nose: a pad of its own, laid on round both nostrils
+    room = np.maximum(c.blob((lx - .080, 0, mid - .002), (.106, .068, .034)), head + .016)
+    slit = np.maximum(np.abs(c.z - line) - .0058 * np.clip(1 - (u / 1.08) ** 4, 0, 1) ** .6 * (1 - .30 * np.exp(-(c.y / .020) ** 2)) + .0026 + .012 * np.clip(u - .98, 0, 1), lx - .102 - c.x); face = cut(face, slit, .0060); face = np.maximum(face, -room)
     hit = lambda y, z: (skin(c, face, (0, y, z), 0, .78, .4), y, z)
     for s in (1, -1):
         odd = ODD[s]
-        # the nostril sits on the corner between the front and the side: a comma, deep on the inside, its tail runs out and up; a soft fold of clay lies over it
-        n = at["nostril"]; y, z = n[1], n[2]; at_ = lambda v, w: hit(s * v, w); side = lambda x, w: onto(c, face, (x, 0, w), (0, s, 0), .2); f = at_(y, z)[0]; big = odd["hole"]
-        ring = np.linspace(0, 2 * np.pi, 25); face = union(face, limb(c, [np.array(at_(y + .0170 * np.cos(q), z + .0140 * np.sin(q))) - (.0095, 0, 0) for q in ring], list(.0062 + .0024 * np.sin(ring)), .004), .030)      # a soft rim, thicker above
-        hole = limb(c, [(f + .012, s * (y + .002), z), (f - .012, s * y, z - .001), (f - .042, s * (y - .010), z - .006)], [.0126 * big, .0116 * big, .0074], .004, (1, 1.20, .66))
-        tail = limb(c, bend([np.array(at_(y, z + .001)) - (.003, 0, 0), np.array(at_(y + .009, z + .0035)) - (.001, 0, 0), np.array(at_(y + .021, z + .0085)) + (.001, 0, 0)], 12), list(np.linspace(.0088, .0030, 12) * big), .004); face = cut(face, union(hole, tail, .006), .0085)      # its tail runs out over the edge
-    top = at["nostril"][2] - .044
-    face = cut(face, limb(c, [hit(.0008 + .0014 * np.sin(k * 3), z) for k, z in zip(np.linspace(0, 1, 40), np.linspace(top, mid + .020, 40))] + [(hit(0, mid + .020)[0], .002, mid + .008)], list(np.linspace(.0020, .0098, 40)) + [.0105], .004), .0150)      # one groove, pressed with the edge of a tool, runs from the nose down to the notch
-    for s in (1, -1): face = groove(c, face, [hit(s * u, w) for u, w in bend([(.004, top - .004), (.018, top + .012), (.040, top + .020), (.054, top + .020)], 20)], .0034, .0140)      # and from its upper end a soft fold runs under each nostril: the nose is a pad of its own
-    face = groove(c, face, [np.array(hit(u, w)) for u, w in bend([(-.074, nz + .030), (-.040, nz + .044), (.002, nz + .048), (.042, nz + .043), (.075, nz + .029)], 26)], .0009, .0150)      # the crease over it
+        # the nostril sits on the corner between the front and the side: a round hole, deep, with a short tail up and back; the clay swells softly round it and lies a little hollow behind
+        n = at["nostril"]; y, z = n[1], n[2]; at_ = lambda v, w: hit(s * v, w); f = at_(y, z)[0]; big = odd["hole"]; T = frame((.62, s * .78, .06)); m = np.array(at_(y, z)); put = lambda u, v, w: m + T.T @ np.array([(1 if T[0][0] > 0 else -1) * u, v, w])
+        face = union(face, c.blob(put(-.006, .013, -.0185), (.030, .016, .0150), T), .034)
+        ahead = 1 if T[0][0] > 0 else -1; q = -.36 * ahead; tilt = np.array([np.cos(q) * T[0] + np.sin(q) * T[1], np.cos(q) * T[1] - np.sin(q) * T[0], T[2]])      # the hole lies aslant: its back end is higher
+        face = cut(face, c.blob(put(-.0010, .0065, .0040), (.0185, .0115, .0125), tilt), .022); face = union(face, c.blob(put(-.0010, -.0152, -.0082), (.0210, .0080, .0135), tilt), .0110)      # over the hole the clay sinks in and lies in its own shade, and under it stands a fold that catches the light
+        hole = union(c.blob(put(-.0018, -.0010, -.022), (.0104 * big, .0054 * big, .0460), tilt), c.blob(put(.0046, -.0026, -.016), (.0074 * big, .0040 * big, .0320), tilt), .006); face = cut(face, hole, .0090)      # the hole between them: a bean, lower towards the front, dark all the way in
+    top = .806
+    face = cut(face, limb(c, [hit(.0008 + .0014 * np.sin(k * 3), z) for k, z in zip(np.linspace(0, 1, 40), np.linspace(top, mid + .020, 40))] + [(hit(0, mid + .020)[0], .002, mid + .012)], list(np.linspace(.0040, .0165, 40)) + [.0165], .004, (1, .30, 1)), .0085)      # one crease, narrow and deep, cut with the edge of a tool from the nose down to the notch: the two halves of the lip are full and touch
     for s in (1, -1):
         # the eye: a ball in the side of the head and a round, heavy lid of clay over it, smooth as an egg, with a short slit
         e = np.array(EYE["at"]) * (1, s, 1); T = EYE["turn"][s]; r = EYE["ball"]; ahead = 1 if T[0][0] > 0 else -1
         q = np.stack(np.broadcast_arrays(c.x - e[0], c.y - e[1], c.z - e[2])); a, b, o = np.einsum("ij,jabc->iabc", T.astype(np.float32), q); fwd = a * ahead; far = np.sqrt(a * a + b * b + o * o)
         put = lambda u, v, w: e + T.T @ np.array([ahead * u, v, w]); on = lambda pts, n=14: [onto(c, face, put(u, v, .0), T[2], .09) for u, v in bend(pts, n)]; odd = ODD[s]
-        face = cut(face, c.blob(put(.000, .004, .070), (.082, .066, .030), T), .050)                                                    # it sits in a shallow hollow
-        heavy = .0042 * smooth((b - opening(fwd, s)[0] + .003) / .004) * smooth((.050 - np.abs(fwd)) / .022)      # the upper lid is thick and hangs over the lower one
-        face = union(face, cut(union(far - (r + .0078) - heavy, c.blob(put(-.002, .006, -.004), (.0660, .0420, .0420), T), .020), o + .012, .016), .024)                                                    # the lid: it lies on the ball, thicker above
-        for line_, thick in (([(-.044, .004), (-.026, .027), (.002, .0345), (.030, .024), (.046, .000)], .0034), ([(-.038, -.018), (-.014, -.0285), (.014, -.0290), (.040, -.020)], .0028)): face = groove(c, face, on(line_, 24), thick, .0080)      # a fold above it and a bag under it
-        over, under = opening(fwd, s); almond = np.maximum(np.maximum(b - over, under - b), np.maximum(fwd - SLIT[1], SLIT[0] - fwd)); face = cut(face, np.maximum(np.maximum(almond, r * .25 - o), far - .080), .0062)
-    for at_, way, r, deep in (((.655, .5, .800), (0, 1, 0), .030, .0050), ((.60, -.5, .845), (0, -1, 0), .034, .0045), ((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.50, .5, .15), (0, 1, 0), .034, .0050),
-                               ((.645, .5, .770), (0, 1, 0), .026, .0026), ((.665, -.5, .795), (0, -1, 0), .025, .0028), ((.60, .5, .855), (0, 1, 0), .027, .0026), ((.625, -.5, .765), (0, -1, 0), .024, .0024), ((1.0, .040, .768), (1, 0, 0), .022, .0020), ((1.0, -.046, .752), (1, 0, 0), .023, .0022)):
+        g = r / .046; face = cut(face, c.blob(put(.000, .018, .0715), (.084, .070, .030), T), .044)                                        # it sits in a shallow hollow
+        heavy = .0046 * smooth((b - opening(fwd, s)[0] + .003) / .004) * smooth((.058 - np.abs(fwd)) / .020)      # the upper lid is thick and hangs over the lower one
+        dome = cut(union(far - (r + (.0044 if s > 0 else .0056)) + .0040 * smooth((opening(fwd, s)[1] - b) / .020) - heavy, c.blob(put(-.002, .010, -.002), (.0640, .0500, .0540), T), .020), o + .012, .016); face = union(face, dome, .036 + .040 * smooth((-b - .012) / .024))                                                    # the lid: it lies on the ball like half an orange, and below the slit it runs out softly into the cheek
+        brow = on([(-.047, .0360), (-.023, .0525), (.006, .0560), (.030, .0480), (.046, .0340)], 30); face = union(face, limb(c, [q_ - T[2] * .0062 for q_ in brow], list(.0090 * np.sin(np.pi * np.linspace(.05, .95, 30)) ** .55), .003), .0130)      # the clay of the brow hangs over the lid
+        for line_, thick, wide_ in (([(-.041, .0290), (-.019, .0425), (.010, .0448), (.034, .0345), (.0475, .0170)], .0034, .0066), ([(-.054, -.012), (-.038, -.0350), (-.008, -.0455), (.024, -.0390), (.046, -.0230)], .0018, .0200)): face = groove(c, face, on(line_, 30), thick, wide_)      # a soft fold above it and a bag under it
+        roll = on([(-.047, -.0045), (-.028, -.0155), (.000, -.0205), (.026, -.0200), (.047, -.0110)], 30); face = union(face, limb(c, [q_ - T[2] * .0028 for q_ in roll], list(.0062 * np.sin(np.pi * np.linspace(.05, .95, 30)) ** .55), .003), .0065); face = groove(c, face, on([(-.047, -.0150), (-.025, -.0280), (.002, -.0325), (.028, -.0300), (.047, -.0205)], 30), .0026, .0080)      # the lower lid is a thin roll of its own, and under it the clay sinks in
+        over, under = opening(fwd, s); almond = np.maximum(np.maximum(b - over, under - b), np.maximum(fwd - SLIT[1], SLIT[0] - fwd)); face = cut(face, np.maximum(np.maximum(almond, r * .20 - o), far - .080), .0050)
+    for at_, way, r, deep in (((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.53, .5, .15), (0, 1, 0), .034, .0050)):
         q = np.array(at_); w = -np.array(way) / np.linalg.norm(way); steps_ = q + w * np.linspace(0, .5, 500)[:, None]; hit_ = map_coordinates(face, ((steps_ - LO) / c.step).T, order=1, cval=1) < 0
         if hit_.any(): q = steps_[np.argmax(hit_)]; face = cut(face, c.blob(tuple(q - w * (.8 * r - deep)), (r, r, r * .8), frame(w, (1, 0, .2))), .012)      # where a thumb rested
     alone = face; body = union(alone, ears(c, p), .030)
@@ -311,7 +323,7 @@ def build(step, p=None):
 
 def eyes(at):
     """The eyeball, and which way each eye looks out of the head."""
-    return dict(at=tuple(at["eye"]), ball=.046, turn={s: frame((.33, s * 1., .13)) for s in (1, -1)})
+    return dict(at=tuple(at["eye"]), ball=.052, turn={s: frame((.22, s * 1., .11)) for s in (1, -1)})
 
 
 def soften(v, t, spot, reach=.055, times=400):
