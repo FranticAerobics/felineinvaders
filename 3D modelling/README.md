@@ -133,18 +133,20 @@ To put him in a scene of your own: append the collection "Gravy" from `gravy.ble
 7. `stage.py` is the sets: a bar, a street, a market, a burger, a snail, all made there. Nothing is downloaded.
 8. `clip.py` moves him through six seconds, twelve pictures a second, each shown twice, as clay is filmed. `turntable.py` photographs him from 72 sides, `pack.py` makes it all light enough for a page.
 
-To measure his likeness again: `likeness/likeness.sh read` (a quarter of an hour and more; the colours come out a little rougher than the ones kept here, which were evened out afterwards). `likeness/likeness.sh compare` puts the finished model behind his own cameras and says how far apart the colours are.
+To measure his likeness again: `likeness/likeness.sh read` (twenty minutes and more; the colours come out a little rougher than the ones kept here, which were evened out afterwards). `likeness/likeness.sh compare` puts the finished model behind his own cameras and says how far apart the colours are.
 
 What we learned:
 
 - **The bare body first, from every side.** A coat hides a wrong shape only until he turns.
 - **Lay his picture next to the render at the same angle.** Alone, a face looks fine. Side by side one sees at once that the head is too narrow and the mouth too short.
 - **Lay outline over outline.** Matched at the eye and the nostril, his picture showed what nobody saw side by side: the bridge of the nose was too low and the front too pointed.
-- **Ask the pictures, not the eye.** Points on his face, marked in seven pictures, give the seven cameras. Through the same camera his picture and the model can be laid on each other to the pixel: that is how the head got his outline (two pixels off, in the middle) and the clay his colours.
+- **Ask the pictures, not the eye.** Points on his face, marked in seven pictures, give the seven cameras. Through the same camera his picture and the model can be laid on each other to the pixel: that is how the head got his outline and the clay his colours.
+- **Measure the finished thing.** The outline fitted well on the bare head, two pixels off, and after nose, lip and lids it was eight again, always to the inside: the bridge of the nose had lost its arch and ended in a point. `likeness/refine.py` measures the head as it leaves `form.py`, and gives back what is missing.
 - **Take the lamps away first.** A colour picked from a picture is clay and light together. Rendered with one lamp at a time, the model tells which lamps the picture had, and what is left is the clay.
 - **Seven pictures laid over each other blur an edge.** Where slate meets rust the average looks sprayed. On each picture alone the edge is torn, stroke by stroke, so that is how it is painted.
 - **The way he holds his head belongs to the likeness.** It is carried high on a long neck, the nose tipped a little down.
 - **The face is in the folds.** One groove, two lobes of the lip, a pad for the nose, a crease over the lid: without them a muzzle is a balloon.
+- **A nostril is more than a hole.** Black holes on a smooth nose look punched. His lie in a hollow that takes the light away from above, with a worn, paler fold standing under them.
 - **Fur made of clay is laid on and cut in.** Strokes alone look like leaves or scales, grooves alone look like bark. Rounded strokes that melt into each other, with deep cuts pressed along their sides, look like a coat. On the head the cuts have to be long, thin and shallow, on both sides of every stroke. Short ones look like holes poked in a ball.
 - **Nothing finer than the grid.** A cut thinner than one step of the grid comes out as a row of stitches. The field is smoothed by less than a step before the skin is taken from it.
 - **One clay, several hands.** What tells nose from coat is less the colour than what was done to the clay: closed grain, the way the thumb went, a soft shine.

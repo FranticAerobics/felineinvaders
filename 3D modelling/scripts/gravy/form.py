@@ -272,8 +272,10 @@ def bulk(c, p):
 def lift(x, y, z, fit):
     """How far the clay goes out or in at a spot, so that the head has his outline in all seven pictures (likeness/outline.py)."""
     out = 0.
-    for (a, b, h), w in zip(fit["at"], fit["by"]):
-        g = np.exp(-((x - a) ** 2 + (z - h) ** 2) / (2 * fit["wide"] ** 2)); out = out + w * g * (np.exp(-(y - b) ** 2 / (2 * fit["wide"] ** 2)) + np.exp(-(y + b) ** 2 / (2 * fit["wide"] ** 2)))
+    for kind in ("", "fine_"):                                          # the large steps, and then the fine ones (likeness/refine.py)
+        if kind + "at" not in fit: continue
+        q = 2 * float(fit[kind + "wide"]) ** 2
+        for (a, b, h), w in zip(fit[kind + "at"], fit[kind + "by"]): out = out + w * np.exp(-((x - a) ** 2 + (z - h) ** 2) / q) * (np.exp(-(y - b) ** 2 / q) + np.exp(-(y + b) ** 2 / q))
     return out
 
 
@@ -294,7 +296,8 @@ def build(step, p=None):
         n = at["nostril"]; y, z = n[1], n[2]; at_ = lambda v, w: hit(s * v, w); f = at_(y, z)[0]; big = odd["hole"]; T = frame((.62, s * .78, .06)); m = np.array(at_(y, z)); put = lambda u, v, w: m + T.T @ np.array([(1 if T[0][0] > 0 else -1) * u, v, w])
         face = union(face, c.blob(put(-.006, .013, -.0185), (.030, .016, .0150), T), .034)
         ahead = 1 if T[0][0] > 0 else -1; q = -.36 * ahead; tilt = np.array([np.cos(q) * T[0] + np.sin(q) * T[1], np.cos(q) * T[1] - np.sin(q) * T[0], T[2]])      # the hole lies aslant: its back end is higher
-        face = union(face, c.blob(put(.001, -.0118, -.0086), (.0165, .0062, .0088), tilt), .013); face = cut(face, c.blob(put(-.011, .0055, -.0050), (.0190, .0090, .0085), tilt), .012); hole = union(c.blob(put(-.0018, .0004, -.022), (.0074 * big, .0042 * big, .0460), tilt), c.blob(put(.0046, -.0016, -.016), (.0056 * big, .0030 * big, .0320), tilt), .006); face = cut(face, hole, .0125)      # a fold of clay under it that catches the light, and the hole: a bean, lower towards the front, dark all the way in
+        face = cut(face, c.blob(put(-.0010, .0065, .0040), (.0185, .0115, .0125), tilt), .022); face = union(face, c.blob(put(-.0010, -.0152, -.0082), (.0210, .0080, .0135), tilt), .0110)      # over the hole the clay sinks in and lies in its own shade, and under it stands a fold that catches the light
+        hole = union(c.blob(put(-.0018, -.0010, -.022), (.0104 * big, .0054 * big, .0460), tilt), c.blob(put(.0046, -.0026, -.016), (.0074 * big, .0040 * big, .0320), tilt), .006); face = cut(face, hole, .0090)      # the hole between them: a bean, lower towards the front, dark all the way in
     top = .806
     face = cut(face, limb(c, [hit(.0008 + .0014 * np.sin(k * 3), z) for k, z in zip(np.linspace(0, 1, 40), np.linspace(top, mid + .020, 40))] + [(hit(0, mid + .020)[0], .002, mid + .012)], list(np.linspace(.0040, .0165, 40)) + [.0165], .004, (1, .30, 1)), .0085)      # one crease, narrow and deep, cut with the edge of a tool from the nose down to the notch: the two halves of the lip are full and touch
     for s in (1, -1):
@@ -304,8 +307,8 @@ def build(step, p=None):
         put = lambda u, v, w: e + T.T @ np.array([ahead * u, v, w]); on = lambda pts, n=14: [onto(c, face, put(u, v, .0), T[2], .09) for u, v in bend(pts, n)]; odd = ODD[s]
         g = r / .046; face = cut(face, c.blob(put(.000, .018, .0715), (.084, .070, .030), T), .044)                                        # it sits in a shallow hollow
         heavy = .0046 * smooth((b - opening(fwd, s)[0] + .003) / .004) * smooth((.058 - np.abs(fwd)) / .020)      # the upper lid is thick and hangs over the lower one
-        dome = cut(union(far - (r + (.0054 if s > 0 else .0070)) + .0040 * smooth((opening(fwd, s)[1] - b) / .020) - heavy, c.blob(put(-.002, .010, -.002), (.0640, .0500, .0540), T), .020), o + .012, .016); face = union(face, dome, .036)                                                    # the lid: it lies on the ball like half an orange
-        for line_, thick, wide_ in (([(-.037, .0350), (-.016, .0435), (.012, .0450), (.036, .0340), (.050, .0140), (.0545, -.004)], .0062, .0048), ([(-.054, -.012), (-.038, -.0350), (-.008, -.0455), (.024, -.0390), (.046, -.0230)], .0030, .0180)): face = groove(c, face, on(line_, 30), thick, wide_)      # a crisp fold above it and a bag under it
+        dome = cut(union(far - (r + (.0054 if s > 0 else .0070)) + .0040 * smooth((opening(fwd, s)[1] - b) / .020) - heavy, c.blob(put(-.002, .010, -.002), (.0640, .0500, .0540), T), .020), o + .012, .016); face = union(face, dome, .036 + .040 * smooth((-b - .012) / .024))                                                    # the lid: it lies on the ball like half an orange, and below the slit it runs out softly into the cheek
+        for line_, thick, wide_ in (([(-.037, .0350), (-.016, .0435), (.012, .0450), (.036, .0340), (.050, .0140), (.0545, -.004)], .0062, .0048), ([(-.054, -.012), (-.038, -.0350), (-.008, -.0455), (.024, -.0390), (.046, -.0230)], .0018, .0200)): face = groove(c, face, on(line_, 30), thick, wide_)      # a crisp fold above it and a bag under it
         over, under = opening(fwd, s); almond = np.maximum(np.maximum(b - over, under - b), np.maximum(fwd - SLIT[1], SLIT[0] - fwd)); face = cut(face, np.maximum(np.maximum(almond, r * .20 - o), far - .080), .0050)
     for at_, way, r, deep in (((.06, .5, .13), (0, 1, 0), .034, .0050), ((.045, -.5, .175), (0, -1, 0), .032, .0045), ((-.53, .5, .15), (0, 1, 0), .034, .0050)):
         q = np.array(at_); w = -np.array(way) / np.linalg.norm(way); steps_ = q + w * np.linspace(0, .5, 500)[:, None]; hit_ = map_coordinates(face, ((steps_ - LO) / c.step).T, order=1, cval=1) < 0
