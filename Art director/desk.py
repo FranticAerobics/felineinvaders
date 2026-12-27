@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The art director's desk. Every new picture passes here before it is built, and again before it goes on a page.
 
-  desk.py pick  <idea pictures...> --brief briefs/x.md      several flat ideas: which one becomes the blueprint
+  desk.py pick  <idea pictures...> --brief briefs/x.md      several flat ideas: which one becomes the blueprint (--object: can one build from it?)
   desk.py look  <picture or video> [other sides...] --brief briefs/x.md [--stage idea|build|page] [--builder claude|local|hand]
   desk.py look  <picture or video> --name "Taxi" --asked "what was asked for"      without a brief file (--light: the page is white)
         --for page|film|print|game    how far to push: simple and light on a page (that is the normal case), realistic in a film
+        --close a.png b.png           close-ups; a still for film, print or a game needs them (or --no-close "why"), and the lower score counts
         --model piece.npz             the 3D piece behind the picture: is it light enough for a page?
   desk.py sweep [--since 7d] [--dry]     graphics on our sites that nobody has looked at yet; prints only what is off
   desk.py flags                      what is still flagged
@@ -89,6 +90,7 @@ TEXT = {"type": "string"}
 COLD = obj(what=TEXT, first=TEXT)
 FIX = {"type": "array", "items": obj(part=TEXT, now=TEXT, make_it=TEXT)}
 WHO = ["nobody", "a professional", "anyone"]
+CLOSE = {"type": "integer"}
 VERDICT = obj(ai={"type": "string", "enum": WHO}, tell=TEXT, score={"type": "integer"}, why=TEXT, laugh=TEXT, fix=FIX, next_time=TEXT)
 
 
@@ -98,12 +100,12 @@ def cold(sheet, moving=False):
                "first: what strikes you first, good or bad, in one plain sentence?", [sheet], COLD)
 
 
-def jury(b, stage, small, sheets, labels, but=(), seats=3, moving=False):
+def jury(b, stage, small, sheets, labels, but=(), seats=3, moving=False, near=()):
     """Three fresh looks, the middle one counts: one look alone is ten points up or down by chance. When they stand on both sides of the line, two more look."""
     owner, calls = anchors(but)
     def one(_):
         first = cold(small, moving)
-        return {**judge(b, stage, sheets, first, labels, owner, calls), "cold": first}
+        return {**judge(b, stage, sheets, first, labels, owner, calls, near), "cold": first}
     with ThreadPoolExecutor(seats) as pool:
         votes = list(pool.map(one, range(seats))); torn = min(v["score"] for v in votes) < GO <= max(v["score"] for v in votes)
         votes = sorted(votes + (list(pool.map(one, range(2))) if torn else []), key=lambda v: v["score"])
@@ -121,7 +123,12 @@ def anchors(but=()):
         f"{k}. {x['name']}: \"{x['said']}\" ({SAYS[x['owner'][0]]})" for k, x in enumerate(c, 1))
 
 
-def judge(b, stage, sheets, first, labels, owner, calls):
+NEAR = """
+Then come the close-ups: spots of the same piece where parts meet, seen from near. It will be shown this large, so here the rule that a flaw found only in the enlargement costs nothing does not hold.
+close: 0 to 100 for the close-ups alone. Ask of every one: is each part a clean thing of its own, or do they melt into each other? Does every strap, rod and screw begin and end somewhere? Can you name each material, and does it wear where a hand would touch it? Start at 85 and go down for what somebody would notice who looks at one of them for three seconds. When close is below 80, the first fix is about what the close-ups show."""
+
+
+def judge(b, stage, sheets, first, labels, owner, calls, near=()):
     asked = f"The piece: {b['name']}." + (f"\nWhere it goes: {b['where']}." if b.get("where") else "") + f"\nIt is for: {PLACES[b.get('for', 'page')]}." + (f"\n\n{b['text']}" if b.get("text") else "")
     what = {"idea": "This is a flat idea picture. It decides what will be built; it is not the final piece.",
             "build": "This is the built piece. Compare it with what was asked for" + (" and with the approved blueprint on the sheet." if b.get("blueprint") else "."),
@@ -133,7 +140,9 @@ def judge(b, stage, sheets, first, labels, owner, calls):
             "score: 0 to 100.\nwhy: the one sentence you would say out loud, at most 25 words.\n"
             "laugh: only if people who love the real thing would pass the picture around to make fun of it: what about it? Otherwise, and that is the normal case, an empty string.\n"
             "fix: at most three; an empty list when you let it go.\nnext_time: one remark for later, only if it is worth it, otherwise an empty string."
-            + taste(), [*sheets, owner], VERDICT)
+            + (NEAR if near else "") + taste(), [*sheets, *near, owner], {**VERDICT, "properties": {**VERDICT["properties"], "close": CLOSE}, "required": [*VERDICT["required"], "close"]} if near else VERDICT)
+    if near:                                                  # a piece is as good as it is from near
+        v["far"] = v["score"]; v["score"] = min(v["score"], v["close"])
     if v["laugh"].strip():                                    # the laugh test wins over a kind score
         v["score"] = min(v["score"], ROUND - 5)
     if v["ai"] == "anyone":                                   # and so does the one-prompt test
@@ -308,6 +317,8 @@ def record(piece, stage, builder, first, v, pics, **more):
 def tell(e):
     print(f"\n#{e['n']}  {e['piece']}  ({e['stage']})\n{e['score']}  {SAYS[e['verdict']].upper()}: {e['why']}")
     print(f"   seen cold: {e['cold']['what']}. {e['cold']['first']}")
+    if e.get("close") is not None:
+        print(f"   from far {e['far']}, from near {e['close']}: the lower one counts")
     if e.get("ai"):
         print("   looks made by AI: " + {"nobody": "no", "a professional": "only a professional could tell", "anyone": "ANYONE can tell"}[e["ai"]] + (f" ({e['tell'].rstrip('.')})" if e["ai"] != "nobody" and e["tell"].strip() else ""))
     if e["laugh"].strip():
@@ -336,19 +347,28 @@ def look(a):
     b = brief(a.brief) if a.brief else {"name": a.name or Path(a.pictures[0]).stem, "text": f"## Asked for\n{a.asked}" if a.asked else "", "where": a.where}
     b["for"] = a.use or b.get("for") or "page"; heavy = [w for w in (weight(model=a.model) if a.model else "", weight(a.pictures[0], len(Path(a.pictures[0]).read_bytes()) / 1000) if a.stage == "page" else "") if w] if b["for"] == "page" else []
     raw = [Path(p).read_bytes() for p in a.pictures]; size = int(b.get("size") or a.size); moving = a.pictures[0].lower().endswith(MOVES)
+    if a.stage == "build" and b["for"] != "page" and not moving and not a.close and not a.no_close:
+        sys.exit(f"This is for {PLACES[b['for']]}: it needs close-ups. Add --close close-1.png close-2.png ... (two to six, of the spots where parts meet; '3D modelling/scripts/props/photos.py' takes them), or --no-close \"why\".")
     name = f"{datetime.datetime.now():%m%d-%H%M%S}-{re.sub(r'[^a-z0-9]+', '-', b['name'].lower()).strip('-')[:40]}"
     if moving:
         small, sheets, labels, _ = film_sheets(a.pictures[0], name)
     else:
         small, sheets, labels = still_sheets([on_white(picture(r)) if a.light else picture(r) for r in raw], b, a.stage, size, name, {Path(p).resolve() for p in a.pictures})
-    v = jury(b, a.stage, small, sheets, labels, moving=moving)
+    near = close_sheets(a.close, b, name) if a.close else []
+    v = jury(b, a.stage, small, sheets, labels, moving=moving, near=near)
     before = [e for e in log() if e["piece"] == b["name"] and e["stage"] == a.stage and not e["word"]]
-    e = record(b["name"], a.stage, a.builder, v["cold"], v, [{"file": Path(p).name, "sha": sha(r)} for p, r in zip(a.pictures, raw)], sheet=name, votes=v["votes"]); tell(e)
+    e = record(b["name"], a.stage, a.builder, v["cold"], v, [{"file": Path(p).name, "sha": sha(r)} for p, r in zip(a.pictures, raw)], sheet=name, votes=v["votes"], **({"close": v["close"], "far": v["far"]} if near else {"no_close": a.no_close} if a.no_close else {})); tell(e)
     for w in heavy:
         print(f"   TOO HEAVY for a page: {w}. Make it lighter before it goes on, the look stays.")
     if e["verdict"] == "round" and before and before[-1]["verdict"] == "round":
         print("   Second time round: no third one. Show it to the owner as it is, with these notes.")
     return e
+
+
+def close_sheets(files, b, name):
+    """The close-ups, two on a sheet and large; the concept and the whole piece stand side by side on the main sheet."""
+    ims = [picture(Path(f).read_bytes()) for f in files[:6]]
+    return [jpg(lay([[(f"close-up {i + k + 1}", fit(im, 900, 900)) for k, im in enumerate(ims[i:i + 2])]]), f"{name}-close-{i // 2 + 1}") for i in range(0, len(ims), 2)]
 
 
 def still_sheets(ims, b, stage, size, name=None, own=()):
@@ -370,6 +390,16 @@ def still_sheets(ims, b, stage, size, name=None, own=()):
     return jpg(cold_sheet(ims[0], size)), sheets, labels
 
 
+def unbuildable(path):
+    """Is it one whole thing on a plain ground? Plain arithmetic, no opinion."""
+    sys.path.insert(0, str(HERE.parent / "3D modelling" / "scripts" / "props"))
+    try:
+        import match
+    except ImportError:
+        return ["OpenCV is missing, so nobody measured whether the picture shows one whole thing on a plain ground"]
+    return match.concept(str(path))
+
+
 def pick(a):
     b = brief(a.brief); raw = [Path(p).read_bytes() for p in a.pictures]; ims = [picture(r) for r in raw]
     rows = [[(str(k), fit(im, 640, 640)) for k, im in enumerate(ims, 1)]]
@@ -385,6 +415,8 @@ def pick(a):
     for i in r["ideas"]:
         print(f"{'>' if i['number'] == r['best'] else ' '} {i['number']}. {i['score']}  {Path(a.pictures[i['number'] - 1]).name}: {i['why']}")
     print("keep:    " + "\n         ".join(r["keep"]) + "\ncorrect: " + ("\n         ".join(r["correct"]) or "nothing"))
+    for t in unbuildable(a.pictures[r["best"] - 1]) if r["best"] and a.object else []:
+        print("before anybody builds from it: " + t)
     if r["best"]:
         i = next(x for x in r["ideas"] if x["number"] == r["best"]); s = i["score"]
         record(b["name"], "idea", a.builder, {"what": "", "first": ""}, {"score": s, "verdict": "go" if s >= GO else "round" if s >= ROUND else "stop", "why": i["why"], "laugh": "", "fix": []},
@@ -615,8 +647,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); s = p.add_subparsers(dest="do", required=True)
     for n in ("pick", "look"):
         q = s.add_parser(n); q.add_argument("pictures", nargs="+"); q.add_argument("--brief"); q.add_argument("--builder", default="claude")
+        if n == "pick":
+            q.add_argument("--object", action="store_true", help="it will be built in 3D: one whole thing on a plain ground")
         if n == "look":
-            q.add_argument("--name"); q.add_argument("--asked", default=""); q.add_argument("--where", default=""); q.add_argument("--stage", choices=("idea", "build", "page"), default="build"); q.add_argument("--size", type=int, default=300); q.add_argument("--light", action="store_true"); q.add_argument("--for", dest="use", choices=list(PLACES)); q.add_argument("--model")
+            q.add_argument("--name"); q.add_argument("--asked", default=""); q.add_argument("--where", default=""); q.add_argument("--stage", choices=("idea", "build", "page"), default="build"); q.add_argument("--size", type=int, default=300); q.add_argument("--light", action="store_true"); q.add_argument("--for", dest="use", choices=list(PLACES)); q.add_argument("--model"); q.add_argument("--close", nargs="+", metavar="PICTURE"); q.add_argument("--no-close", metavar="WHY")
     q = s.add_parser("word"); q.add_argument("number", type=int); q.add_argument("word", choices=("ok", "redo")); q.add_argument("note", nargs="?")
     q = s.add_parser("told"); q.add_argument("numbers", type=int, nargs="+")
     q = s.add_parser("drop"); q.add_argument("numbers", type=int, nargs="+"); q.add_argument("why"); s.add_parser("flags"); q = s.add_parser("show"); q.add_argument("numbers", type=int, nargs="+"); q.add_argument("--file"); q.add_argument("--light", action="store_true"); q = s.add_parser("test"); q.add_argument("--only")

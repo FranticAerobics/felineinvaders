@@ -33,6 +33,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
 | `scripts/gravy/` | Gravy the capybara, a film character in clay: the body from numbers, a coat of 7,000 strokes and 10,000 cuts, a nose and legs rubbed smooth, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
+| `scripts/props/` | Hard things, built part by part: clean parts, materials that wear, a check for holes, gaps and loose ends, close-ups, and a comparison with the concept picture. The first one is a brass telescope. Its own README has the steps. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |

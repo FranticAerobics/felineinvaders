@@ -52,6 +52,22 @@ It works for a picture of one thing on a plain or clear background. The shape co
     ./fetch-tools.sh shapes
     tools/triposg/venv/bin/python scripts/picture_to_shape.py picture.jpg shape.obj --seed 1
 
+## How to build a hard thing part by part
+
+For a prop such as a telescope or a crate. The example in the repository is a brass telescope on a tripod. In the folder `3D modelling/scripts/props`:
+
+    B=/Applications/Blender.app/Contents/MacOS/Blender
+    PY=../../tools/venv/bin/python
+    OUT=../../models/telescope
+    $PY match.py concept $OUT/concept.webp
+    $B -b --factory-startup --python telescope.py -- $OUT/telescope.blend
+    $B -b $OUT/telescope.blend --python photos.py -- $OUT/raw 1000 64
+    $PY match.py outline $OUT/concept.webp $OUT/raw/front.png $OUT/raw/match.jpg
+
+- The lines, in order: is the picture one that can be built from; the model, with a check of every part; its pictures from three sides and close-ups; how well it covers the picture. Together about two minutes on a fast Mac.
+- For a thing of your own, copy `telescope.py`. The parts come from `parts.py`, the materials (brass, copper, steel, iron, wood, leather, rubber, paint, glass, clay) from `materials.py`.
+- To check any Blender file, one object for each part: `$B -b file.blend --python check.py`. It names holes, loose pieces, floating or buried parts and ends that lead nowhere, and ends with an error when there are any.
+
 ## How to build Gravy the capybara
 
 A film character in clay: a coat of about 10,000 strokes with cuts pressed between them, a nose and legs rubbed smooth, bones, lids that close, a jaw that opens. In the folder `3D modelling/scripts/gravy`:
@@ -74,7 +90,7 @@ This needs Claude Code (https://claude.com/claude-code), signed in, and runs on 
 
     python3 desk.py look picture.png --name "Taxi" --asked "a yellow New York taxi for a web page"
 
-It answers with a score out of 100, the reason, and at most three fixes: let it go (80 and up), one round (60 to 79) or stop. A video goes in the same way. With several ideas, `desk.py pick a.jpg b.jpg c.jpg --brief briefs/my-brief.md` names the best one.
+It answers with a score out of 100, the reason, and at most three fixes: let it go (80 and up), one round (60 to 79) or stop. A video goes in the same way. A picture for a film, print or a game (`--for film`) also needs close-ups: `--close close-1.png close-2.png`. With several ideas, `desk.py pick a.jpg b.jpg c.jpg --brief briefs/my-brief.md` names the best one.
 
 ## The logo
 

@@ -14,6 +14,8 @@ It is not a perfectionist. Around 80 out of 100 goes out. Around 50, where it st
 
 Without a brief: `python3 desk.py look picture.png --name "Taxi" --asked "what was asked for"`. A video goes in the same way.
 
+A thing for a film, print or a game also needs close-ups: `--close close-1.png close-2.png`, two to six of the spots where parts meet (`../3D modelling/scripts/props/photos.py` takes them). They get a score of their own, and the lower one counts. `--no-close "why"` when there are none. For a thing that will be built in 3D, `pick --object` also measures whether the picked picture shows one whole thing on a plain ground.
+
 ## What it asks
 
 1. **Is it that thing?** Somebody who was not told what it is has to name it. A landmark or a face that comes out wrong is a stop.
