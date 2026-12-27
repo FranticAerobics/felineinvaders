@@ -6,7 +6,7 @@ It is not a perfectionist. Around 80 out of 100 goes out. Around 50, where it st
 
 ## The way a new piece goes
 
-1. **Brief.** One short file in `briefs/`: where it goes, what it is for, what was asked, what must be right. Copy an old one.
+1. **Brief.** One short file in `briefs/`: where it goes, what it is for, what it is meant to look like, what real thing stands behind it, what was asked, what must be right. Copy an old one.
 2. **Ideas.** Four or so flat pictures from an image generator, from words only. Cheap, a minute each.
 3. **Pick.** `python3 desk.py pick a.jpg b.jpg c.jpg d.jpg --brief briefs/x.md` names the best one, what to keep and what to do better. None good enough: change the words, not the bar. The picked one goes to `blueprints/`.
 4. **Build.** From the blueprint, by whoever builds: a Claude, a local model, a person.
@@ -18,11 +18,19 @@ A thing for a film, print or a game also needs close-ups: `--close close-1.png c
 
 ## What it asks
 
-1. **Is it that thing?** Somebody who was not told what it is has to name it. A landmark or a face that comes out wrong is a stop.
-2. **Does it make sense?** The right parts, the right number, in the right place. Five wheels, or a hand without an arm, are not style.
-3. Everything else is **poetic licence.** Nobody counts the windows of a cable car.
-4. **Could an ordinary visitor say "an AI made this" and point at why?** Then it does not go out. A professional may be able to tell.
-5. **What is it for?** `for:` in the brief, or `--for`: on a web **page** simple and light is right, and more realism is never a reason for a round. A **film** that is rendered once, **print**, or a **game** is pushed further. On a page a live 3D piece has 10,000 points at most, a picture 1 MB, a video 8 MB.
+Two questions first, after every single thing that is made:
+
+1. **Does it look the way it was meant to?** A clay figure from a stop-motion film, a cute animal, a bit derpy: whatever `meant:` in the brief says.
+2. **Does it resemble what it is supposed to be?** Somebody who was not told what it is has to name it. A landmark or a face that comes out wrong is a stop.
+
+A no to one of them is a stop. Then deeper:
+
+3. **How close is it to the real thing, seen through the hands that made it?** Not next to a photograph, but next to what somebody would make who loves the real thing and has only their hands, the material and its tools. `real:` says what stands behind the piece, `photos:` shows it.
+4. **Does it make sense?** The right parts, the right number, in the right place. Five wheels, or a hand without an arm, are not style.
+5. Everything else is **poetic licence.** Nobody counts the windows of a cable car.
+6. **Could an ordinary visitor say "an AI made this" and point at why?** Then it does not go out. A professional may be able to tell.
+7. **Would people believe that hands made it?** Only when the brief says `hands: clay` or the like. Somebody who was told nothing says how it was made: by hand, in doubt, or a computer. "A computer" is a round. The director looks at every joint for a pose that was bent instead of made: strokes that stretch, twist or run together in a swirl.
+8. **What is it for?** `for:` in the brief, or `--for`: on a web **page** simple and light is right, and more realism is never a reason for a round. A **film** that is rendered once, **print**, or a **game** is pushed further. On a page a live 3D piece has 10,000 points at most, a picture 1 MB, a video 8 MB.
 
 The full text it goes by is `DIRECTOR.md`. Change that, then run the test.
 

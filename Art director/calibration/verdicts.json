@@ -1,5 +1,5 @@
 {
- "what": "The owner's own verdicts, then good pieces broken on purpose, then pictures that show what one typed line gives you. The director is not told the call on the piece it looks at; 'desk.py test' checks that it comes to the same one.",
+ "what": "The owner's own verdicts, then good pieces broken on purpose, then pictures that show what one typed line gives you. The director is not told the call on the piece it looks at; 'desk.py test' checks that it comes to the same one. Last, pieces that are meant to be made by hand: one that is believed, and one whose pose was bent instead of made.",
  "where": "header of our New York event pages, on a dark stage",
  "size": 300,
  "asked": "One of six things that say New York, as a small 3D model in our simplified style, made of the materials it is really made of. It must appeal to the eye, and somebody who lives in New York must like it.",
@@ -189,6 +189,38 @@
     "stop",
     "round"
    ]
+  }
+ ],
+ "by_hand": [
+  {
+   "name": "Gravy among his crates",
+   "picture": "gravy-crates.webp",
+   "owner": [
+    "go"
+   ],
+   "where": "star of a clay stop-motion film, shown large",
+   "for": "film",
+   "size": 900,
+   "meant": "a figure from a clay stop-motion film; a cute animal, a bit derpy, half asleep",
+   "real": "a capybara",
+   "hands": "clay",
+   "asked": "Gravy the capybara, sitting on his haunches, as a clay figure for a stop-motion film."
+  },
+  {
+   "name": "Gravy, a standing body bent into a seat",
+   "picture": "gravy-bent.webp",
+   "owner": [
+    "round",
+    "stop"
+   ],
+   "about": "leg|haunch|hip|thigh|swirl|knee|belly",
+   "where": "star of a clay stop-motion film, shown large",
+   "for": "film",
+   "size": 900,
+   "meant": "a figure from a clay stop-motion film; a cute animal, a bit derpy, half asleep",
+   "real": "a capybara",
+   "hands": "clay",
+   "asked": "Gravy the capybara, sitting on his haunches, as a clay figure for a stop-motion film."
   }
  ]
 }

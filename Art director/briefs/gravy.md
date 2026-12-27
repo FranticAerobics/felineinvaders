@@ -2,6 +2,10 @@
 
 where: he is the star of films, slides and pictures of Reliaburger, shown large and in close-up; also a page where he can be turned round
 for: film
+meant: a figure from a clay stop-motion film, photographed; a cute animal, a bit derpy, calm and half asleep
+real: a capybara, the biggest rodent there is: a deep blunt box of a muzzle, eyes and small ears high up, a thick neck without a waist, a barrel on short legs, heavy haunches, big front teeth
+hands: clay
+photos: real/capybara-head.webp, real/capybara-sitting.webp, real/capybara-standing.webp
 size: 1200
 family: ../reliaburger/slides/originals/gravy-crates.webp, ../reliaburger/slides/originals/gravy-lettuce.webp
 blueprint: ../reliaburger/slides/originals/gravy-cart.webp
@@ -12,7 +16,7 @@ Gravy, the pub's capybara, as a clay figure that can carry a finished shot: made
 
 ## Must be right
 
-- He is that capybara. The face decides: a tall, narrow muzzle like the toe of a boot, clear of full cheeks; two heavy lobes of the upper lip with one groove between them; small round nostrils on the corners; a big round smooth lid with a short slit low in it; a small mouth tucked in under the lip; small thumb-pressed ears far back.
+- He is that capybara. The face decides: a tall, narrow muzzle like the toe of a boot, clear of full cheeks; two heavy lobes of the upper lip with one groove between them; small round nostrils on the corners; a big round smooth lid with a short slit low in it, the eye behind it inky black with one soft, blurred shine; a small mouth tucked in under the lip; small thumb-pressed ears far back.
 - The head is carried high on a long neck, the nose tipped a little down.
 - Calm and content, half asleep, a little smug. Never surprised, never cute on purpose.
 - One clay, handled in different ways. The coat is one mass of rust clay cut with a tool, dull and raw, stroke by stroke in the direction the hair would grow. The muzzle and the lower legs are the same clay in slate to dark brown, rubbed with a thumb until it closed and took a soft shine, with the marks of the thumb still in it; only the two lobes of the lip are warmer.
@@ -20,3 +24,6 @@ Gravy, the pub's capybara, as a clay figure that can carry a finished shot: made
 - Coat and skin run into each other: the ridges get smaller, flatter and fewer towards the muzzle and down the legs. No line, nothing like boots or a mask.
 - Lids and ears are clay thumbed smooth, with traces of the hand that made it. Three blunt toes on every foot, parted well up the foot.
 - He is not the same on both sides. One lid hangs lower, one ear is turned a little further, the mouth is a little crooked. Small things, never a flaw that looks like a mistake.
+- His mouth is a rodent's: when it opens, two big pale front teeth above and a short row below, a thick dark rim, a fat tongue.
+- From the chin one soft line runs down into the chest. No bump on the throat, no waist.
+- No pose is bent. In every one of them the clay looks as if it had been made in that pose.

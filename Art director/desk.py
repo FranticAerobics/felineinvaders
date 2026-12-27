@@ -17,8 +17,10 @@
 
 The eye is a fresh Claude that knows nothing of us or of who made the picture (`claude -p --safe-mode`, on the normal
 subscription), three of them (five when they do not agree whether it can go), and the middle score counts. Each looks twice: first cold, without being told what it is looking
-at, then with the brief, the blueprint, the family beside it, and the owner's earlier calls as the measure. Every look also answers:
-could an ordinary visitor point at something and say "an AI made this"? Then it does not go out. A video is shown as moments in order
+at, then with the brief, the blueprint, the family beside it, and the owner's earlier calls as the measure. Every look answers two questions
+first: does it look the way it was meant to, and does it resemble what it is supposed to be? Then how close it is to the real thing, as somebody would
+make it with their hands. A brief that says what it is made of by hand (hands: clay) is also asked: would people believe that, or is it a computer picture?
+Every look also answers: could an ordinary visitor point at something and say "an AI made this"? Then it does not go out. A video is shown as moments in order
 and as bursts of frames right after each other, where hands and letters change shape. What it goes by is in DIRECTOR.md.
 DIRECTOR_MODEL picks another model than your usual one.
 """
@@ -91,27 +93,32 @@ COLD = obj(what=TEXT, first=TEXT)
 FIX = {"type": "array", "items": obj(part=TEXT, now=TEXT, make_it=TEXT)}
 WHO = ["nobody", "a professional", "anyone"]
 CLOSE = {"type": "integer"}
-VERDICT = obj(ai={"type": "string", "enum": WHO}, tell=TEXT, score={"type": "integer"}, why=TEXT, laugh=TEXT, fix=FIX, next_time=TEXT)
+ANSWER = ["yes", "nearly", "no"]
+MADE = ["by hand", "in doubt", "a computer"]
+VERDICT = obj(meant={"type": "string", "enum": ANSWER}, meant_why=TEXT, resembles={"type": "string", "enum": ANSWER}, resembles_why=TEXT, real=TEXT, ai={"type": "string", "enum": WHO}, tell=TEXT, score={"type": "integer"}, why=TEXT, laugh=TEXT, fix=FIX, next_time=TEXT)
 
 
-def cold(sheet, moving=False):
+def cold(sheet, moving=False, hands=""):
     shown = "It is a short video; these are moments from it, in order." if moving else "On the left it has the size it has on the page, on the right the same thing is enlarged."
     return ask(f"You see this for the first time, on a web page. Nobody has told you what it is. {shown}\n\nwhat: what is it, in at most eight words, as exactly as you can name it?\n"
-               "first: what strikes you first, good or bad, in one plain sentence?", [sheet], COLD)
+               "first: what strikes you first, good or bad, in one plain sentence?"
+               + ("\nmade: how do you think this came about? \"by hand\": somebody made it with their hands and took a photograph of it; \"a computer\": it is a computer picture of something made up; \"in doubt\": you really cannot tell.\n"
+                  "tells: what makes you say so, and where on it, in one plain sentence." if hands else ""), [sheet], obj(what=TEXT, first=TEXT, made={"type": "string", "enum": MADE}, tells=TEXT) if hands else COLD)
 
 
 def jury(b, stage, small, sheets, labels, but=(), seats=3, moving=False, near=()):
     """Three fresh looks, the middle one counts: one look alone is ten points up or down by chance. When they stand on both sides of the line, two more look."""
     owner, calls = anchors(but)
     def one(_):
-        first = cold(small, moving)
+        first = cold(small, moving, b.get("hands"))
         return {**judge(b, stage, sheets, first, labels, owner, calls, near), "cold": first}
     with ThreadPoolExecutor(seats) as pool:
         votes = list(pool.map(one, range(seats))); torn = min(v["score"] for v in votes) < GO <= max(v["score"] for v in votes)
         votes = sorted(votes + (list(pool.map(one, range(2))) if torn else []), key=lambda v: v["score"])
-    mid = votes[len(votes) // 2]; ai = sorted((v["ai"] for v in votes), key=WHO.index)[len(votes) // 2]
-    if ai != mid["ai"]:                                       # the middle opinion here too, with the words of somebody who holds it
-        mid = {**mid, "ai": ai, "tell": next(v["tell"] for v in votes if v["ai"] == ai)}
+    mid = votes[len(votes) // 2]
+    for k, words, order in (("ai", "tell", WHO), ("meant", "meant_why", ANSWER), ("resembles", "resembles_why", ANSWER), ("made", "tells", MADE)):
+        if k in mid:                                          # the middle opinion here too, with the words of somebody who holds it
+            x = sorted((v[k] for v in votes), key=order.index)[len(votes) // 2]; mid = mid if x == mid[k] else {**mid, k: x, words: next(v[words] for v in votes if v[k] == x)}
     return {**mid, "votes": [v["score"] for v in votes]}
 
 
@@ -128,23 +135,41 @@ Then come the close-ups: spots of the same piece where parts meet, seen from nea
 close: 0 to 100 for the close-ups alone. Ask of every one: is each part a clean thing of its own, or do they melt into each other? Does every strap, rod and screw begin and end somewhere? Can you name each material, and does it wear where a hand would touch it? Start at 85 and go down for what somebody would notice who looks at one of them for three seconds. When close is below 80, the first fix is about what the close-ups show."""
 
 
+def behind(b):
+    """What it is meant to be, in the words of the brief."""
+    return "".join(f"\n{says}: {b[k]}." for k, says in (("meant", "What it is meant to look like"), ("real", "The real thing behind it")) if b.get(k))
+
+
+HANDS = """
+It is meant to be made by hand, out of {hands}, and people should believe that, or at least be very much in doubt. {seen}
+warp: a pose that was bent instead of made. Look at every joint, the neck and the corners of the mouth: where are strokes, patterns or skin stretched, twisted, pinched, swollen or run together in a swirl? Name the place and what it does there. An empty string when nowhere."""
+
+
 def judge(b, stage, sheets, first, labels, owner, calls, near=()):
-    asked = f"The piece: {b['name']}." + (f"\nWhere it goes: {b['where']}." if b.get("where") else "") + f"\nIt is for: {PLACES[b.get('for', 'page')]}." + (f"\n\n{b['text']}" if b.get("text") else "")
+    hands = b.get("hands"); photos = [jpg(lay([[("the real thing", fit(picture(f), 620, 520)) for f in b["photos"][:3]]]))] if b.get("photos") else []
+    asked = f"The piece: {b['name']}." + behind(b) + (f"\nWhere it goes: {b['where']}." if b.get("where") else "") + f"\nIt is for: {PLACES[b.get('for', 'page')]}." + (f"\n\n{b['text']}" if b.get("text") else "")
     what = {"idea": "This is a flat idea picture. It decides what will be built; it is not the final piece.",
             "build": "This is the built piece. Compare it with what was asked for" + (" and with the approved blueprint on the sheet." if b.get("blueprint") else "."),
             "page": "This is going on a page, or is already there."}[stage]
     said = f"Somebody who had not been told what it is looked at it for a second and said: \"{first['what'].rstrip('.')}. {first['first']}\""
     v = ask(f"{asked}\n\n{what}\n\n{labels}\n\nThe last picture shows earlier pieces, and this is what the owner said about them. It is your measure:\n{calls}\n\n{said}\n\nJudge the piece, not the family beside it.\n"
+            + ("The last picture but one shows photographs of the real thing. They are for the question \"real\" and no other: the piece is not meant to look like a photograph.\n" if photos else "") +
+            "meant: the first question, does it look the way it was meant to look? yes, nearly or no.\nmeant_why: what carries that or what spoils it, in one plain sentence.\n"
+            "resembles: the second question, does it resemble what it is supposed to be? yes, nearly or no.\nresembles_why: the same, in one plain sentence.\n"
+            "real: held next to the real thing, as somebody who loves it would make it with their hands: what is right, and what is not? At most two sentences. An empty string when nothing real stands behind the piece.\n"
             "ai: the one-prompt test. Who could point at something in it and say \"an AI made this\": nobody, a professional, or anyone (an ordinary visitor who was not told to look for it)?\n"
             "tell: what they would point at, and where; in a video also at which second. An empty string when nobody could.\n"
             "score: 0 to 100.\nwhy: the one sentence you would say out loud, at most 25 words.\n"
             "laugh: only if people who love the real thing would pass the picture around to make fun of it: what about it? Otherwise, and that is the normal case, an empty string.\n"
             "fix: at most three; an empty list when you let it go.\nnext_time: one remark for later, only if it is worth it, otherwise an empty string."
-            + (NEAR if near else "") + taste(), [*sheets, *near, owner], {**VERDICT, "properties": {**VERDICT["properties"], "close": CLOSE}, "required": [*VERDICT["required"], "close"]} if near else VERDICT)
+            + (HANDS.format(hands=hands, seen=f"The one who saw it cold was asked how it was made and said: {first['made']}. \"{first['tells']}\"") if hands else "") + (NEAR if near else "") + taste(), [*sheets, *near, *photos, owner],
+            {**VERDICT, "properties": {**VERDICT["properties"], **more}, "required": [*VERDICT["required"], *more]} if (more := {**({"warp": TEXT} if hands else {}), **({"close": CLOSE} if near else {})}) else VERDICT)
     if near:                                                  # a piece is as good as it is from near
         v["far"] = v["score"]; v["score"] = min(v["score"], v["close"])
-    if v["laugh"].strip():                                    # the laugh test wins over a kind score
+    if v["laugh"].strip() or "no" in (v["meant"], v["resembles"]):      # the laugh test wins over a kind score, and so do the two first questions
         v["score"] = min(v["score"], ROUND - 5)
+    if hands:                                                 # the word of somebody who did not know what it was meant to be
+        v["made"], v["tells"] = first["made"], first["tells"]; v["score"] = min(v["score"], GO - 8) if v["made"] == "a computer" else v["score"]
     if v["ai"] == "anyone":                                   # and so does the one-prompt test
         v["score"] = min(v["score"], GO - 8)
     v["verdict"] = "go" if v["score"] >= GO else "round" if v["score"] >= ROUND else "stop"
@@ -272,7 +297,7 @@ def brief(path):
     head, _, body = t.partition("\n## ")
     for k, v in re.findall(r"^(\w+): *(.+)$", head, re.M):
         b[k] = v.strip()
-    for k in ("family", "blueprint"):
+    for k in ("family", "blueprint", "photos"):
         if b.get(k):
             files = [HERE / f.strip() for f in b[k].split(",")]
             b[k] = [f for f in files if f.exists()]
@@ -310,13 +335,24 @@ def share(files, why):
 def record(piece, stage, builder, first, v, pics, **more):
     es = log(); n = max([e["n"] for e in es] or [0]) + 1
     e = {"n": n, "when": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "piece": piece, "stage": stage, "builder": builder, "score": v["score"], "verdict": v["verdict"],
-         "why": v["why"], "ai": v.get("ai", ""), "tell": v.get("tell", ""), "laugh": v["laugh"], "fix": v["fix"], "next_time": v.get("next_time", ""), "cold": first, "pictures": pics, "word": "", "note": "", **more}
+         "why": v["why"], "ai": v.get("ai", ""), "tell": v.get("tell", ""), "laugh": v["laugh"], "fix": v["fix"], "next_time": v.get("next_time", ""), "cold": first, "pictures": pics, "word": "", "note": "",
+         **{k: v[k] for k in ("meant", "meant_why", "resembles", "resembles_why", "real", "made", "tells", "warp") if v.get(k)}, **more}
     keep(es + [e], f"Art director: {piece}, {stage}"); return e
+
+
+def questions(e, by="   "):
+    """The two questions, and what follows from them."""
+    for k, words, says in (("meant", "meant_why", "looks the way it was meant to"), ("resembles", "resembles_why", "resembles what it is supposed to be"), ("made", "tells", "how somebody thinks it was made")):
+        if e.get(k):
+            print(f"{by}{says}: {e[k].upper() if e[k] in ('no', 'a computer') else e[k]}. {e[words]}")
+    for k, says in (("real", "next to the real thing"), ("warp", "bent, not made")):
+        if e.get(k, "").strip():
+            print(f"{by}{says}: {e[k]}")
 
 
 def tell(e):
     print(f"\n#{e['n']}  {e['piece']}  ({e['stage']})\n{e['score']}  {SAYS[e['verdict']].upper()}: {e['why']}")
-    print(f"   seen cold: {e['cold']['what']}. {e['cold']['first']}")
+    print(f"   seen cold: {e['cold']['what']}. {e['cold']['first']}"); questions(e)
     if e.get("close") is not None:
         print(f"   from far {e['far']}, from near {e['close']}: the lower one counts")
     if e.get("ai"):
@@ -406,9 +442,9 @@ def pick(a):
     if b.get("family"):
         rows.append([("family, approved" if not k else "", fit(picture(f), 230, 230)) for k, f in enumerate(b["family"][:6])])
     name = f"{datetime.datetime.now():%m%d-%H%M%S}-pick"
-    r = ask(f"The piece: {b['name']}.\nWhere it goes: {b.get('where', '')}.\n\n{b['text']}\n\nThe sheet shows {len(ims)} flat ideas, numbered, and under them the approved family the piece "
+    r = ask(f"The piece: {b['name']}.\nWhere it goes: {b.get('where', '')}.{behind(b)}\n\n{b['text']}\n\nThe sheet shows {len(ims)} flat ideas, numbered, and under them the approved family the piece "
             "will join. One of them becomes the blueprint that a 3D builder works from. After the sheet, each idea follows once more on its own, in the same order.\n\n"
-            "ideas: for each number a score (0 to 100) and one plain sentence.\nbest: the number to build from; 0 when none reaches 80.\n"
+            "ideas: for each number a score (0 to 100) and one plain sentence. Ask the two questions first: does it look the way it was meant to look, and does it resemble what it is supposed to be?\nbest: the number to build from; 0 when none reaches 80.\n"
             "keep: what the builder must take over from it, at most four short points.\ncorrect: what the builder must do better than the picture, at most three; it may be empty.",
             [jpg(lay(rows), name)] + [jpg(fit(im, 1000, 1000).convert("RGB") if im.mode == "RGB" else lay([[("", fit(im, 1000, 1000))]], words=False)) for im in ims],
             obj(ideas={"type": "array", "items": obj(number={"type": "integer"}, score={"type": "integer"}, why=TEXT)}, best={"type": "integer"}, keep={"type": "array", "items": TEXT}, correct={"type": "array", "items": TEXT}))
@@ -606,15 +642,15 @@ def show(a):
 def test(a):
     """The owner's own verdicts from the past, and things that are bad on purpose. The director has to come to the same ones, without being shown the call on the piece in question."""
     c_ = json.loads((HERE / "calibration" / "verdicts.json").read_text(encoding="utf-8")); good = n = 0
-    todo = [{**{k: c_[k] for k in ("family", "where", "asked", "size")}, **c} for c in c_["pieces"] + c_["spoiled"]] + c_["one_prompt"]
+    todo = [{**{k: c_[k] for k in ("family", "where", "asked", "size")}, **c} for c in c_["pieces"] + c_["spoiled"]] + c_["one_prompt"] + c_.get("by_hand", [])
     for c in todo:
         if a.only and a.only.lower() not in " ".join((c["name"], c["picture"], c.get("spoil", ""))).lower():
             continue
-        im = spoil(picture(HERE / "calibration" / c["picture"]), c.get("spoil")); b = {"name": c["name"], "where": c["where"], "text": f"## Asked for\n{c['asked']}"}
+        im = spoil(picture(HERE / "calibration" / c["picture"]), c.get("spoil")); b = {"name": c["name"], "where": c["where"], "text": f"## Asked for\n{c['asked']}", **{k: c[k] for k in ("for", "meant", "real", "hands") if k in c}}
         b["family"] = [HERE / "calibration" / f for f in c.get("family", []) if f != c["picture"] and f not in c.get("not_beside", [])]
         v = jury(b, "page", *still_sheets([im], b, "page", c.get("size", 400)), but=(c["name"],)); n += 1
         ok = v["verdict"] in c["owner"] and (not c.get("about") or bool(re.search(c["about"], json.dumps(v["fix"]) + v["why"], re.I))) and (not c.get("ai") or v["ai"] in c["ai"]); good += ok
-        print(f"{'ok ' if ok else 'NO '} {c['picture'] + (' (' + c['spoil'] + ')' if c.get('spoil') else ''):30} should be: {'/'.join(c['owner']):11} director: {v['score']} {v['verdict']} {v['votes']}  AI: {v['ai']}{', ' + v['tell'] if v['ai'] != 'nobody' else ''}\n       cold: {v['cold']['what']}. {v['cold']['first']}\n       {v['why']}"
+        print(f"{'ok ' if ok else 'NO '} {c['picture'] + (' (' + c['spoil'] + ')' if c.get('spoil') else ''):30} should be: {'/'.join(c['owner']):11} director: {v['score']} {v['verdict']} {v['votes']}  AI: {v['ai']}{', ' + v['tell'] if v['ai'] != 'nobody' else ''}\n       cold: {v['cold']['what']}. {v['cold']['first']}\n       {v['why']}\n       meant: {v['meant']}; resembles: {v['resembles']}" + (f"; made: {v['made']}, {v['tells']}; warp: {v['warp']}" if v.get("made") else "")
               + "".join(f"\n       - {f['part']}: {f['now']} -> {f['make_it']}" for f in v["fix"]), flush=True)
     print(f"\n{good} of {n} as they should be.")
     return 0 if good == n else 1

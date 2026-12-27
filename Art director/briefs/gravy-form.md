@@ -2,6 +2,9 @@
 
 where: a check in between. This is only the shape in plain clay, without fur, colour or finished light; do not mark him down for those
 for: film
+meant: a figure from a clay stop-motion film, photographed; a cute animal, a bit derpy, calm and half asleep
+real: a capybara, the biggest rodent there is: a deep blunt box of a muzzle, eyes and small ears high up, a thick neck without a waist, a barrel on short legs, heavy haunches, big front teeth
+photos: real/capybara-head.webp, real/capybara-sitting.webp, real/capybara-standing.webp
 size: 1200
 family: ../reliaburger/slides/originals/gravy-cart.webp, ../reliaburger/slides/originals/gravy-crumbs.webp, ../reliaburger/slides/originals/gravy-lettuce.webp
 

@@ -2,6 +2,10 @@
 
 where: finished stills of a film, shown large on a page and in slides
 for: film
+meant: a frame of a clay stop-motion film, everything in it made by hand; its star is a cute animal, a bit derpy, calm and half asleep
+real: a capybara, the biggest rodent there is: a deep blunt box of a muzzle, eyes and small ears high up, a thick neck without a waist, a barrel on short legs, heavy haunches, big front teeth
+hands: clay
+photos: real/capybara-head.webp, real/capybara-sitting.webp, real/capybara-standing.webp
 size: 1600
 family: ../reliaburger/slides/originals/gravy-crates.webp, ../reliaburger/slides/originals/gravy-lettuce.webp
 

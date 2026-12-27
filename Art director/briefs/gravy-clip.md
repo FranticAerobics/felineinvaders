@@ -1,5 +1,14 @@
 # Gravy, six seconds at the bar
 
+where: a page and social media
+for: film
+meant: a few seconds of a clay stop-motion film; its star is a cute animal, a bit derpy, calm and half asleep
+real: a capybara, the biggest rodent there is: a deep blunt box of a muzzle, eyes and small ears high up, a thick neck without a waist, a barrel on short legs, heavy haunches, big front teeth
+hands: clay
+photos: real/capybara-head.webp, real/capybara-sitting.webp, real/capybara-standing.webp
+
+## Asked for
+
 Six moments out of a short film that loops, in order. It is for a page and for social media, 1280 x 720.
 
 What the owner wants: Gravy the capybara as a finished film character who can carry a frame, made of clay in a world made of clay, like a stop-motion film, with a coat cut into the clay and a nose and legs rubbed smooth and dark, with a face full of detail, and the small irregular things that give him a personality. He is slow, sleepy, a little suspicious.
