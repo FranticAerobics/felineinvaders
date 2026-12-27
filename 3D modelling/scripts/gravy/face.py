@@ -18,10 +18,10 @@ def in_eye(p, d, s):
 
 def lids(p, d, s):
     """The lids turn round the ball. Two moves: shut, where the upper one comes down on the lower one, which rises a little; and wide, where they go apart until the eye is round."""
-    a, b, o = in_eye(p, d, s); r = float(d["ball"]) + .006; at_ = np.clip(a, *SLIT); up, low = opening(at_, s); deep = lambda h: np.arctan2(h, np.sqrt(np.maximum(r * r - at_ * at_ - h * h, 1e-6))); rim = .0012 * np.sqrt(np.clip(1 - np.where(at_ > 0, at_ / SLIT[1], at_ / SLIT[0]) ** 2, 0, 1)); up, low = deep(up + rim), deep(low - rim); near = ramp(.050, .032, a) * ramp(-.048, -.030, a); gap = np.maximum(up - low, 0) * near; arc = np.sqrt(np.clip(1 - np.where(a > 0, a / .040, a / -.038) ** 2, 0, 1)) * near
-    at = np.arctan2(b, o); dist = np.sqrt(a * a + b * b + o * o); hold = ramp(.098, .072, dist) * ramp(.038, .042, dist) * ramp(-.012, .004, o); upper, lower = 1 - step((at - up) / .92), 1 - step((low - at) / .55); part = step((at - low - .18 * (up - low)) / np.maximum(.64 * (up - low), 1e-4)); q = np.hypot(b, o); T = d["turn"][0 if s > 0 else 1]
+    a, b, o = in_eye(p, d, s); r = float(d["ball"]) + .006; at_ = np.clip(a, *SLIT); up, low = opening(at_, s); deep = lambda h: np.arctan2(h, np.sqrt(np.maximum(r * r - at_ * at_ - h * h, 1e-6))); rim = .0012 * np.sqrt(np.clip(1 - np.where(at_ > 0, at_ / SLIT[1], at_ / SLIT[0]) ** 2, 0, 1)); up, low = deep(up + rim), deep(low - rim); near = ramp(SLIT[1] + .015, SLIT[1] - .002, a) * ramp(SLIT[0] - .015, SLIT[0] + .002, a); gap = np.maximum(up - low, 0) * near; arc = np.sqrt(np.clip(1 - np.where(a > 0, a / (SLIT[1] + .007), a / (SLIT[0] - .007)) ** 2, 0, 1)) * near
+    at = np.arctan2(b, o); dist = np.sqrt(a * a + b * b + o * o); hold = ramp(2.12 * r, 1.56 * r, dist) * ramp(.73 * r, .81 * r, dist) * ramp(-.012, .004, o); upper, lower = 1 - step((at - up) / .92), 1 - step((low - at) / .55); part = step((at - low - .18 * (up - low)) / np.maximum(.64 * (up - low), 1e-4)); q = np.hypot(b, o); T = d["turn"][0 if s > 0 else 1]
     def go(above, below): turn = (above * upper * part + below * lower * (1 - part)) * hold; return np.stack([np.zeros(len(p)), q * np.sin(at + turn) - b, q * np.cos(at + turn) - o], 1) @ T
-    return go(-.86 * gap, .17 * gap), go(.34 * arc, -.10 * arc)
+    return go(-.74 * gap, .10 * gap), go(.34 * arc, -.10 * arc)      # shut, the line between them stays: dark, long, a little curved
 
 
 def jaw(p, d):

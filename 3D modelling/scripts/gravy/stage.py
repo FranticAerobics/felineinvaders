@@ -196,7 +196,12 @@ def eye(side=".R"):
     a = poses.bones(); return a.matrix_world @ a.pose.bones["eye" + side].tail
 
 
-lamp = actor.light
+GAIN = .62                                                             # every lamp of the set at once
+
+
+def lamp(at, to, power, size, colour):
+    """A lamp of the set. Its colour is half as strong as it is written: his clay has to stay the clay of his pictures."""
+    return actor.light(at, to, power * GAIN, size, tuple(q ** .5 for q in colour))
 
 
 def glint(k):
@@ -205,8 +210,9 @@ def glint(k):
         if o.name.startswith("Gravy glint"): o.data.energy *= k
 
 
-def look(exposure=0., contrast="AgX - Medium High Contrast"):
-    v = bpy.context.scene.view_settings; v.view_transform = "AgX"; v.look = contrast; v.exposure = exposure
+def look(exposure=0.):
+    """No film look: it would bleach the rust out of him."""
+    v = bpy.context.scene.view_settings; v.view_transform = "Standard"; v.look = "None"; v.exposure = exposure
 
 
 # ---- the frames ----
@@ -217,26 +223,26 @@ def bar():
     wood = [clay(f"counter {k}", c) for k, c in enumerate(((142, 88, 54), (128, 77, 46), (152, 98, 62)))]
     for i, y in enumerate((.60, .80, 1.00, 1.20)): slab((.196, 3.6, .055), wood[i % 3], at_(.94 + y - .90, 0, .5225, .25 * (-1) ** i), .010, .0035)
     turned([(0, 0), (.120, 0), (.128, .006), (.126, .016), (.112, .018), (.106, .012), (0, .012)], clay("plate", (232, 226, 208), .4, .4), at_(1.0, .09, .5520), .0016, 90); burger((1.0, .09, .5645), 1.62, 40)
-    A, B = (2.85, -1.52, 1.00), (.62, .035, .755); shelves(behind(A, B, 2.5))
+    A, B = (2.85, -1.52, 1.06), (.60, .035, .80); shelves(behind(A, B, 2.5))
     for far, side, z, s in ((1.7, -.10, 1.00, .95), (1.55, .42, 1.06, 1.0), (1.8, .95, .99, .95)): lantern(behind(A, B, far, side, z), s, 15, 8)
-    sky((92, 70, 58), .35); lamp((2.7, -1.0, 1.75), (.55, 0, .82), 78, 1.0, (1, .90, .78)); lamp((2.9, .7, 1.25), (.65, .02, .8), 42, 1.1, (1, .86, .70)); lamp((-1.1, 1.5, 1.9), (.3, 0, .85), 46, .5, (.62, .78, 1)); lamp((-.9, -1.6, 1.7), (.2, 0, .8), 30, .4, (1, .70, .42)); glint(4); look(.1)
-    lens(A, B, 80, 2.6, eye())
+    sky((92, 70, 58), .35); lamp((2.7, -1.0, 1.75), (.55, 0, .82), 78, 1.0, (1, .92, .86)); lamp((2.9, .7, 1.25), (.65, .02, .8), 42, 1.1, (1, .89, .82)); lamp((-1.1, 1.5, 1.9), (.3, 0, .85), 46, .5, (.62, .78, 1)); lamp((-.9, -1.6, 1.7), (.2, 0, .8), 30, .4, (1, .70, .42)); glint(4); look(.1)
+    lens(A, B, 70, 2.6, eye())
 
 
 def street():
     """The night walk. It has just stopped raining, and somebody else is out too. He lets him go first."""
     poses.rest(); poses.walk(.13); poses.turn("neck", z=-9, y=9); poses.turn("head", z=-15, x=7, y=11); poses.eyes(-12, 0); poses.face(wide_left=.40, wide_right=.35, smile_right=.45, brow_left=.6); poses.turn("ear.R", z=-16); snail(at_(.86, -.30, .004, 44) @ Matrix.Scale(1.6, 4))
-    cobbles(12, .150, .030, ((112, 116, 132), (96, 100, 118), (128, 124, 130), (104, 96, 104)), 3, 2000, puddles=.55); A, B = (3.55, -2.25, .66), (.12, -.02, .455)
+    cobbles(12, .150, .030, ((112, 116, 132), (96, 100, 118), (128, 124, 130), (104, 96, 104)), 3, 2000, puddles=.55); A, B = (3.55, -2.25, .68), (.12, -.02, .50)
     for far, side, w, h, wall, roof, lit in ((3.1, -2.35, 1.15, 1.75, (150, 92, 74), (70, 62, 78), (2, 5)), (3.5, -1.10, 1.10, 1.30, (178, 148, 104), (112, 56, 50), (1, 2)), (3.3, .12, 1.20, 1.95, (92, 116, 122), (62, 54, 66), (1, 3, 4)), (3.7, 1.36, 1.10, 1.45, (168, 116, 92), (74, 66, 84), (3,)), (3.2, 2.60, 1.20, 1.85, (120, 112, 130), (108, 54, 48), (1, 2, 5))): house(behind(A, B, far, side) @ at_(turn=side * 6), w, h, wall, roof, lit, int(h * 100))
     P = behind(A, B, 1.55, -.98); iron = clay("iron", (46, 48, 58), .45, .3); roll([P @ Vector((0, 0, 1.16 * q / 15)) for q in range(16)], .024, iron); turned([(0, 0), (.075, 0), (.070, .03), (.045, .05), (.034, .10), (.026, .13), (0, .13)], iron, P, .002, 40); roll([P @ Vector((.0 + .20 * math.sin(q / 9 * math.pi / 2), 0, 1.145 + .07 * math.sin(q / 9 * math.pi))) for q in range(10)], .018, iron); lantern(P @ at_(.20, 0, .985), 1.10, 30, 5, .04)
-    sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 190, 1.4, (1, .82, .62)); lamp((2.5, -2.2, 1.35), (.55, -.15, .70), 62, .9, (1, .74, .46)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); glint(4); look(.1)
-    lens(A, B, 63, 2.4, eye())
+    sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 120, 1.4, (1, .82, .62)); lamp((2.5, -2.2, 1.35), (.55, -.15, .70), 62, .9, (1, .74, .46)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); glint(4); look(.1)
+    lens(A, B, 55, 2.4, eye())
 
 
 def market():
     """Market day. He has not touched anything yet, he is only smelling."""
     poses.rest(); poses.sit(); poses.turn("neck", z=6, y=6); poses.turn("head", z=2, y=10, x=6); poses.eyes(-6, 14); poses.face(wide_left=.30, wide_right=.32, smile_left=.5, smile_right=.45, sniff=.9, brow_right=.4); r = np.random.default_rng(3)
-    cobbles(12, .170, .022, ((214, 186, 148), (200, 170, 132), (224, 200, 166), (190, 164, 138)), 5, 1800); A, B = (3.25, -2.05, .66), (.06, .13, .535)
+    cobbles(12, .170, .022, ((214, 186, 148), (200, 170, 132), (224, 200, 166), (190, 164, 138)), 5, 1800); A, B = (3.25, -2.05, .68), (.06, .13, .56)
     crate(at_(-.26, .82, 0, 8), seed=1); crate(at_(-.21, .80, .315, -6), seed=2); basket(at_(.34, .66, 0, 60), .160, .20)
     for i in range(17): a, lift = i * 2.4, i // 9; d = .115 * math.sqrt((i % 9 + .5) / 9) * (1 - .25 * lift); apple(at_(.34 + d * math.cos(a), .66 + d * math.sin(a), .145 + .050 * lift, r.uniform(0, 360), r.uniform(-35, 35), r.uniform(-35, 35)), i, ((196, 48, 36), (196, 48, 36), (150, 170, 52))[i % 3])
     apple(at_(.62, .40, 0, 70), 40); [carrot(at_(-.36 + .055 * i, .73 + .045 * (i % 3), .512 + .015 * (i % 2), 30 + r.uniform(-60, 60), 16 + r.uniform(-9, 9), 0), i) for i in range(6)]
@@ -244,7 +250,7 @@ def market():
     for far, side, c in ((2.7, 1.30, (198, 62, 46)), (2.9, -1.75, (52, 122, 128))):                                                         # two stalls with striped roofs
         P = behind(A, B, far, side); [slab((.40, .118, .024), clay(f"stripe {k}", k), P @ at_(0, -.52 + .118 * i, 1.12, 0, 20), .008, .004) for i, k in enumerate((c, (246, 232, 204)) * 5)]; [roll([P @ Vector((.16 * a, y, 1.10 * q / 9)) for q in range(10)], .016, clay("pole", (150, 104, 70))) for a in (1, -1) for y in (-.52, .54)]; slab((.42, 1.10, .05), clay("board 1", (180, 128, 80)), P @ at_(0, 0, .46), .012, .004); [turned([(0, 0), (.03, 0), (.052, .03), (.045, .07), (.02, .088), (0, .088)], clay(f"fruit {(i // 3 + i) // 2 % 3}", ((232, 150, 44), (150, 170, 52), (196, 48, 36))[(i // 3 + i) // 2 % 3], .5, .2), P @ at_(.12 - .11 * (i % 3), -.46 + .115 * (i // 3), .485), .003, 32) for i in range(27)]
     sky((168, 204, 226), .85); lamp((2.0, -2.6, 2.6), (.1, 0, .6), 84, .8, (1, .90, .76)); lamp((-2.2, 1.0, 2.6), (0, 0, .7), 44, .7, (1, .84, .64)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 2.3; sun.data.angle = .09; sun.data.color = (1, .90, .74); sun.rotation_euler = Vector((-.55, .75, -.80)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(sun); glint(2); look(-.15)
-    lens(A, B, 66, 2.2, eye())
+    lens(A, B, 60, 2.2, eye())
 
 
 FRAMES = dict(bar=bar, street=street, market=market)

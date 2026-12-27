@@ -7,7 +7,7 @@ family: ../reliaburger/slides/originals/gravy-cart.webp, ../reliaburger/slides/o
 
 ## Asked for
 
-The shape of Gravy, a clay figure of a capybara, as the family pictures show him. The owner said of the last version: "the face still misses the mark on the shape".
+The shape of Gravy, a clay figure of a capybara, as the family pictures show him. The shape of the face is what this check is about.
 
 ## Must be right
 
