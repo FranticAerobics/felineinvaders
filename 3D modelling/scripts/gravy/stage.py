@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """Finished frames with Gravy in the lead: a set, a lens, light, and something to do. Everything on the sets is clay too, made here, nothing is downloaded.
 
-    Blender -b ../../models/gravy/gravy.blend --python stage.py -- <out folder> [bar street market] [share of the full size, 1] [samples, 256]
+    Blender -b ../../models/gravy/gravy.blend --python stage.py -- <out folder> [bar] [share of the full size, 1] [samples, 256]
+    Blender -b ../../models/gravy/gravy-sitting.blend --python stage.py -- <out folder> [market evening] ...
+    The same with gravy-walking.blend for the street, gravy-reaching.blend for the kitchen and gravy-lying.blend for the rug.
 """
 import math, os, sys
 import bpy, bmesh, numpy as np
@@ -125,6 +127,12 @@ def house(M, wide, high, wall, roof, lit=(), seed=0, trim=(236, 218, 186)):
             on = k in lit; k += 1; w, t = .25 * wide, .30; slab((.05, w + .07, t + .07), T, M @ at_(.004, y * wide, z + .06, 0, 0, r.uniform(-2.5, 2.5)), None, .003); slab((.05, w, t), shine("home", (255, 148, 44), 1.3) if on else clay("dark window", (58, 62, 74), .35, .5), M @ at_(.016, y * wide, z + .06), None, .002); roll([(.044, y * wide, z + .06 - t / 2 + q * t / 9) for q in range(10)], .010, T, M); roll([(.044, y * wide - w / 2 + q * w / 9, z + .06) for q in range(10)], .010, T, M)
 
 
+def window(M, wide, high, trim, colour=(255, 170, 84), power=.75):
+    """One window with somebody at home, front to x."""
+    slab((.07, wide + .13, high + .13), trim, M, .016, .005); slab((.05, wide, high), shine("evening light", colour, power), M @ at_(.022), None, .002); slab((.14, wide + .24, .05), trim, M @ at_(.05, 0, -high / 2 - .075), None, .004)
+    for a in (-1, 0, 1): roll([(.055, a * wide / 2, -high / 2 + q * high / 14) for q in range(15)], .021, trim, M, .05, a + 2); roll([(.055, -wide / 2 + q * wide / 14, a * high / 2) for q in range(15)], .021, trim, M, .05, a + 5)
+
+
 def crate(M, long=.52, deep=.36, high=.30, colour=(186, 132, 82), seed=0):
     """Six boards on every side, four posts, and a nail in every end."""
     r = np.random.default_rng(seed); board = lambda: clay(f"board {(q := int(r.integers(0, 4)))}", tuple(int(c * (.90 + .07 * q)) for c in colour)); nail = clay("nail", (92, 88, 88), .4, .3); h = high / 3 - .010
@@ -136,6 +144,11 @@ def crate(M, long=.52, deep=.36, high=.30, colour=(186, 132, 82), seed=0):
     for a in (1, -1):
         for b in (1, -1): slab((.040, .040, high + .012), board(), M @ at_(a * (long / 2 - .038), b * (deep / 2 - .028), high / 2 + .006), .007, .002)
     slab((long - .03, deep - .03, .020), board(), M @ at_(0, 0, .012), .008, .002)
+
+
+def leaning(edge=.655, high=.865):
+    """What he leans on when nothing else is in the picture: two crates, and a board on top for his front feet."""
+    crate(at_(edge + .215, .02, 0, 88), .66, .36, high / 2 - .020, (132, 92, 62), seed=4); crate(at_(edge + .235, -.01, high / 2 - .004, 93), .62, .36, high / 2 - .032, (146, 102, 68), seed=9); slab((.27, .54, high - .06), clay("in the crates", (58, 44, 34)), at_(edge + .22, .01, high / 2 - .01, .5), .012, .003); slab((.42, .72, .030), clay("lid", (158, 114, 78)), at_(edge + .21, .01, high - .015, .8), .008, .003)
 
 
 def basket(M, r0=.150, high=.20):
@@ -176,6 +189,36 @@ def lantern(M, size=1., power=26., light=0., string=.8, colour=(255, 176, 84)):
     if light: l = actor.light(S @ Vector((0, 0, -.06)), S @ Vector((0, 0, -1)), light, .12 * size, (1, .74, .44)); l.data.shape = "DISK"
 
 
+def storm(M, power=5., light=26.):
+    """A storm lantern: a foot, a belly of glass with a flame in it, a hat, and a hoop to carry it by."""
+    tin = clay("lantern tin", (112, 62, 44), .5, .25); turned([(0, 0), (.088, 0), (.092, .012), (.084, .030), (.070, .040), (.074, .062), (.060, .078), (0, .080)], tin, M, .0022); turned([(0, .080), (.046, .080), (.066, .115), (.070, .150), (.058, .196), (.044, .214), (0, .214)], shine("lantern glass", (255, 186, 96), power), M, .001)
+    turned([(0, .212), (.060, .212), (.066, .222), (.050, .236), (.034, .244), (.038, .262), (.026, .280), (0, .284)], tin, M, .0022); a = np.linspace(0, math.pi, 40)
+    for s in (1, -1): roll([(0, s * (.080 + .018 * math.sin(q)), .030 + .205 * q / math.pi) for q in a], .0075, tin, M, .05, 3 + s)
+    roll(np.stack([.02 * np.sin(a), .082 * np.cos(a), .236 + .098 * np.sin(a)], 1), .0055, tin, M, .05, 9); l = bpy.data.objects.new("flame", bpy.data.lights.new("flame", "POINT")); l.data.energy = light; l.data.shadow_soft_size = .055; l.data.color = (1, .66, .34); l.location = M @ Vector((0, 0, .15)); bpy.context.scene.collection.objects.link(l)
+    bpy.data.objects[[o.name for o in bpy.data.objects if o.data and getattr(o.data, "materials", None) and "lantern glass" in o.data.materials][-1]].visible_shadow = False
+
+
+def book(M, wide=.25, deep=.34, seed=0):
+    """An open book, two soft hills of pages on a cover. The spine runs along x."""
+    r = np.random.default_rng(seed); slab((deep + .03, 2 * wide + .04, .014), clay("cover", (126, 58, 42), .5, .15), M @ at_(0, 0, .007), .005, .002); page = clay("page", (236, 222, 190), .75)
+    for s in (1, -1):
+        hill = lambda q: .014 + .052 * math.sin(math.pi * min(1, .10 + .92 * q)) ** .55 * (1 - .45 * q); n = 26; v = [(x, s * (.004 + wide * q), z) for x in np.linspace(-deep / 2, deep / 2, n) for q in np.linspace(0, 1, n) for z in (.012, hill(q))]; ix = lambda i, j, k: (i * n + j) * 2 + k; f = []
+        for i in range(n - 1):
+            for j in range(n - 1): f += [(ix(i, j, 1), ix(i + 1, j, 1), ix(i + 1, j + 1, 1), ix(i, j + 1, 1)), (ix(i, j, 0), ix(i, j + 1, 0), ix(i + 1, j + 1, 0), ix(i + 1, j, 0))]
+        for i in range(n - 1): f += [(ix(i, 0, 0), ix(i + 1, 0, 0), ix(i + 1, 0, 1), ix(i, 0, 1)), (ix(i, n - 1, 0), ix(i, n - 1, 1), ix(i + 1, n - 1, 1), ix(i + 1, n - 1, 0)), (ix(0, i, 0), ix(0, i, 1), ix(0, i + 1, 1), ix(0, i + 1, 0)), (ix(n - 1, i, 0), ix(n - 1, i + 1, 0), ix(n - 1, i + 1, 1), ix(n - 1, i, 1))]
+        handmade(raw("pages", v, f, page, M), .0045, .0012)
+        for k in range(9):                                              # lines of a story, scratched in with a needle
+            x = -deep / 2 + .045 + .030 * k; e = .86 if k < 8 else .5; roll([(x, s * (.004 + wide * q), hill(q) + .0006) for q in np.linspace(.16 if s > 0 else .14, e * r.uniform(.92, 1.), 24)], .0019, clay("ink", (120, 100, 84)), M, .3, k)
+
+
+def braided(M, long=1.0, wide=.68, thick=.020):
+    """A rug: one long braid of clay in every colour that was left over, sewn into an oval."""
+    hues = ((168, 72, 52), (222, 196, 150), (64, 108, 112), (206, 150, 70), (112, 76, 58)); n = int(wide / (1.72 * thick)); core = long - wide
+    for i in range(1, n + 1):
+        r = i * 1.72 * thick; a = np.linspace(0, 2 * math.pi, 900); c = core * np.clip(1.35 * np.cos(a), -1, 1); d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(c + r * np.cos(a)), np.diff(r * np.sin(a))))]); a = np.interp(np.linspace(0, d[-1], max(40, int(d[-1] / .006))), d, a); c = core * np.clip(1.35 * np.cos(a), -1, 1); turns = np.linspace(0, round(d[-1] / .058) * 2 * math.pi, len(a)); hue = hues[(i // 2) % 5]
+        for k in (0, 1): t = turns + k * math.pi; q = r + .42 * thick * np.cos(t); roll(np.stack([c + q * np.cos(a), q * np.sin(a), .30 * thick * np.sin(t)], 1), .56 * thick, clay(f"rag {hue}" + "ab"[k], tuple(int(h * (1 - .10 * k)) for h in hue), .72), M, .06, 3 * i + k, 10)
+
+
 # ---- the lens and the light ----
 
 def sky(colour, power): w = bpy.data.worlds.new("sky"); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (*lin(colour), 1); w.node_tree.nodes["Background"].inputs[1].default_value = power
@@ -204,12 +247,6 @@ def lamp(at, to, power, size, colour):
     return actor.light(at, to, power * GAIN, size, tuple(q ** .5 for q in colour))
 
 
-def glint(k):
-    """The small window in his eyes, k times brighter: for dark places."""
-    for o in bpy.data.objects:
-        if o.name.startswith("Gravy glint"): o.data.energy *= k
-
-
 def look(exposure=0.):
     """No film look: it would bleach the rust out of him."""
     v = bpy.context.scene.view_settings; v.view_transform = "Standard"; v.look = "None"; v.exposure = exposure
@@ -217,43 +254,94 @@ def look(exposure=0.):
 
 # ---- the frames ----
 
+def cast(which):
+    """Which of his bodies is in the picture. The other file is opened if it has to be."""
+    if poses.body() != which: bpy.ops.wm.open_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "models", "gravy", "gravy.blend" if which == "standing" else f"gravy-{which}.blend"))
+
+
 def bar():
     """Closing time. The lights are still on, and one burger is left."""
-    poses.rest(); poses.stand(); poses.turn("neck", y=3, z=-4); poses.turn("head", y=0, z=-9, x=5); poses.eyes(-7, 8); poses.face(blink_left=0, blink_right=0, wide_left=.35, wide_right=.30, smile_right=.6, smile_left=.2, brow_right=.5, sniff=.2)
+    cast("standing"); poses.rest(); poses.stand(); poses.nod(0, -12, 5); poses.eyes(-7, 8); poses.face(blink_left=0, blink_right=0, wide_left=.35, wide_right=.30, smile_right=.6, smile_left=.2, brow_right=.5, sniff=.2)
     wood = [clay(f"counter {k}", c) for k, c in enumerate(((142, 88, 54), (128, 77, 46), (152, 98, 62)))]
     for i, y in enumerate((.60, .80, 1.00, 1.20)): slab((.196, 3.6, .055), wood[i % 3], at_(.94 + y - .90, 0, .5225, .25 * (-1) ** i), .010, .0035)
     turned([(0, 0), (.120, 0), (.128, .006), (.126, .016), (.112, .018), (.106, .012), (0, .012)], clay("plate", (232, 226, 208), .4, .4), at_(1.0, .09, .5520), .0016, 90); burger((1.0, .09, .5645), 1.62, 40)
-    A, B = (2.85, -1.52, 1.06), (.60, .035, .80); shelves(behind(A, B, 2.5))
+    A, B = (2.85, -1.52, 1.06), (.60, .035, .82); shelves(behind(A, B, 2.5))
     for far, side, z, s in ((1.7, -.10, 1.00, .95), (1.55, .42, 1.06, 1.0), (1.8, .95, .99, .95)): lantern(behind(A, B, far, side, z), s, 15, 8)
-    sky((92, 70, 58), .35); lamp((2.7, -1.0, 1.75), (.55, 0, .82), 78, 1.0, (1, .92, .86)); lamp((2.9, .7, 1.25), (.65, .02, .8), 42, 1.1, (1, .89, .82)); lamp((-1.1, 1.5, 1.9), (.3, 0, .85), 46, .5, (.62, .78, 1)); lamp((-.9, -1.6, 1.7), (.2, 0, .8), 30, .4, (1, .70, .42)); glint(4); look(.1)
+    sky((92, 70, 58), .35); lamp((2.7, -1.0, 1.75), (.55, 0, .82), 78, 1.0, (1, .92, .86)); lamp((2.9, .7, 1.25), (.65, .02, .8), 42, 1.1, (1, .89, .82)); lamp((-1.1, 1.5, 1.9), (.3, 0, .85), 46, .5, (.62, .78, 1)); lamp((-.9, -1.6, 1.7), (.2, 0, .8), 30, .4, (1, .70, .42)); look(.1)
     lens(A, B, 70, 2.6, eye())
 
 
 def street():
     """The night walk. It has just stopped raining, and somebody else is out too. He lets him go first."""
-    poses.rest(); poses.walk(.13); poses.turn("neck", z=-9, y=9); poses.turn("head", z=-15, x=7, y=11); poses.eyes(-12, 0); poses.face(wide_left=.40, wide_right=.35, smile_right=.45, brow_left=.6); poses.turn("ear.R", z=-16); snail(at_(.86, -.30, .004, 44) @ Matrix.Scale(1.6, 4))
+    cast("walking"); poses.rest(); poses.walk(); poses.nod(-3, -10, 4); poses.eyes(-12, 0); poses.face(wide_left=.40, wide_right=.35, smile_right=.45, brow_left=.6); poses.turn("ear.R", z=-16); snail(at_(.86, -.30, .004, 44) @ Matrix.Scale(1.6, 4))
     cobbles(12, .150, .030, ((112, 116, 132), (96, 100, 118), (128, 124, 130), (104, 96, 104)), 3, 2000, puddles=.55); A, B = (3.55, -2.25, .68), (.12, -.02, .50)
     for far, side, w, h, wall, roof, lit in ((3.1, -2.35, 1.15, 1.75, (150, 92, 74), (70, 62, 78), (2, 5)), (3.5, -1.10, 1.10, 1.30, (178, 148, 104), (112, 56, 50), (1, 2)), (3.3, .12, 1.20, 1.95, (92, 116, 122), (62, 54, 66), (1, 3, 4)), (3.7, 1.36, 1.10, 1.45, (168, 116, 92), (74, 66, 84), (3,)), (3.2, 2.60, 1.20, 1.85, (120, 112, 130), (108, 54, 48), (1, 2, 5))): house(behind(A, B, far, side) @ at_(turn=side * 6), w, h, wall, roof, lit, int(h * 100))
     P = behind(A, B, 1.55, -.98); iron = clay("iron", (46, 48, 58), .45, .3); roll([P @ Vector((0, 0, 1.16 * q / 15)) for q in range(16)], .024, iron); turned([(0, 0), (.075, 0), (.070, .03), (.045, .05), (.034, .10), (.026, .13), (0, .13)], iron, P, .002, 40); roll([P @ Vector((.0 + .20 * math.sin(q / 9 * math.pi / 2), 0, 1.145 + .07 * math.sin(q / 9 * math.pi))) for q in range(10)], .018, iron); lantern(P @ at_(.20, 0, .985), 1.10, 30, 5, .04)
-    sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 120, 1.4, (1, .82, .62)); lamp((2.5, -2.2, 1.35), (.55, -.15, .70), 62, .9, (1, .74, .46)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); glint(4); look(.1)
+    sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 120, 1.4, (1, .82, .62)); lamp((2.5, -2.2, 1.35), (.55, -.15, .70), 62, .9, (1, .74, .46)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); look(.1)
     lens(A, B, 55, 2.4, eye())
 
 
 def market():
     """Market day. He has not touched anything yet, he is only smelling."""
-    poses.rest(); poses.sit(); poses.turn("neck", z=6, y=6); poses.turn("head", z=2, y=10, x=6); poses.eyes(-6, 14); poses.face(wide_left=.30, wide_right=.32, smile_left=.5, smile_right=.45, sniff=.9, brow_right=.4); r = np.random.default_rng(3)
-    cobbles(12, .170, .022, ((214, 186, 148), (200, 170, 132), (224, 200, 166), (190, 164, 138)), 5, 1800); A, B = (3.25, -2.05, .68), (.06, .13, .56)
+    cast("sitting"); poses.rest(); poses.sit(); poses.nod(-11, 5, 6); poses.eyes(-6, 14); poses.face(wide_left=.30, wide_right=.32, smile_left=.5, smile_right=.45, sniff=.9, brow_right=.4); r = np.random.default_rng(3)
+    cobbles(12, .170, .022, ((214, 186, 148), (200, 170, 132), (224, 200, 166), (190, 164, 138)), 5, 1800); A, B = (3.25, -2.05, .68), (.06, .13, .54)
     crate(at_(-.26, .82, 0, 8), seed=1); crate(at_(-.21, .80, .315, -6), seed=2); basket(at_(.34, .66, 0, 60), .160, .20)
     for i in range(17): a, lift = i * 2.4, i // 9; d = .115 * math.sqrt((i % 9 + .5) / 9) * (1 - .25 * lift); apple(at_(.34 + d * math.cos(a), .66 + d * math.sin(a), .145 + .050 * lift, r.uniform(0, 360), r.uniform(-35, 35), r.uniform(-35, 35)), i, ((196, 48, 36), (196, 48, 36), (150, 170, 52))[i % 3])
     apple(at_(.62, .40, 0, 70), 40); [carrot(at_(-.36 + .055 * i, .73 + .045 * (i % 3), .512 + .015 * (i % 2), 30 + r.uniform(-60, 60), 16 + r.uniform(-9, 9), 0), i) for i in range(6)]
     for far, side, w, h, wall, roof in ((4.3, -3.1, 1.2, 1.85, (226, 160, 116), (150, 72, 54)), (4.6, -1.80, 1.2, 1.45, (238, 210, 150), (120, 84, 66)), (4.4, -.45, 1.25, 1.95, (150, 186, 178), (158, 76, 58)), (4.7, .90, 1.2, 1.55, (236, 184, 150), (110, 86, 80)), (4.4, 2.25, 1.25, 1.9, (206, 200, 168), (150, 72, 54)), (4.6, 3.6, 1.2, 1.6, (222, 150, 120), (120, 84, 66))): house(behind(A, B, far, side) @ at_(turn=side * 4), w, h, wall, roof, (), int(h * 100) + 1, (250, 238, 214))
     for far, side, c in ((2.7, 1.30, (198, 62, 46)), (2.9, -1.75, (52, 122, 128))):                                                         # two stalls with striped roofs
         P = behind(A, B, far, side); [slab((.40, .118, .024), clay(f"stripe {k}", k), P @ at_(0, -.52 + .118 * i, 1.12, 0, 20), .008, .004) for i, k in enumerate((c, (246, 232, 204)) * 5)]; [roll([P @ Vector((.16 * a, y, 1.10 * q / 9)) for q in range(10)], .016, clay("pole", (150, 104, 70))) for a in (1, -1) for y in (-.52, .54)]; slab((.42, 1.10, .05), clay("board 1", (180, 128, 80)), P @ at_(0, 0, .46), .012, .004); [turned([(0, 0), (.03, 0), (.052, .03), (.045, .07), (.02, .088), (0, .088)], clay(f"fruit {(i // 3 + i) // 2 % 3}", ((232, 150, 44), (150, 170, 52), (196, 48, 36))[(i // 3 + i) // 2 % 3], .5, .2), P @ at_(.12 - .11 * (i % 3), -.46 + .115 * (i // 3), .485), .003, 32) for i in range(27)]
-    sky((168, 204, 226), .85); lamp((2.0, -2.6, 2.6), (.1, 0, .6), 84, .8, (1, .90, .76)); lamp((-2.2, 1.0, 2.6), (0, 0, .7), 44, .7, (1, .84, .64)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 2.3; sun.data.angle = .09; sun.data.color = (1, .90, .74); sun.rotation_euler = Vector((-.55, .75, -.80)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(sun); glint(2); look(-.15)
-    lens(A, B, 60, 2.2, eye())
+    sky((168, 204, 226), .55); lamp((2.0, -2.6, 2.6), (.1, 0, .6), 56, .8, (1, .92, .82)); lamp((-2.2, 1.0, 2.6), (0, 0, .7), 44, .7, (1, .84, .64)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 2.3; sun.data.angle = .09; sun.data.color = (1, .90, .74); sun.rotation_euler = Vector((-.55, .75, -.80)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(sun); look(-.15)
+    lens(A, B, 55, 2.2, eye())
 
 
-FRAMES = dict(bar=bar, street=street, market=market)
+def evening():
+    """The last sun on the back step. The day was long, the crate is empty, and he yawns so wide that his shadow on the wall yawns along. A snail looks up at the two of them."""
+    cast("yawning"); poses.rest(); poses.yawn(); r = np.random.default_rng(8); A, B = (3.05, -2.70, .84), (.44, .32, .60); W = behind(A, B, .90)
+    wood = [clay(f"step {k}", c) for k, c in enumerate(((150, 98, 64), (136, 86, 54), (162, 108, 72)))]; plaster = clay("evening wall", (120, 146, 146), .70, 0, 1.6)
+    S = at_(.02, .06, 0, -38)                                          # the step he sits on: broad boards, not quite straight
+    for i in range(7): slab((.232, 6.4, .060), wood[i % 3], S @ at_(-.90 + .240 * i, r.uniform(-.02, .02), -.030, r.uniform(-.4, .4)), .012, .0035)
+    slab((.05, 6.3, .30), wood[1], S @ at_(.625, 0, -.205), .012, .004); slab((.16, 6.6, 3.4), plaster, W @ at_(-.10, 0, 1.4), .030, .012)
+    crate(behind(A, B, .40, .93) @ at_(0, 0, .30, 24, 0, 180), .46, .34, .30, seed=4); snail(behind(A, B, .36, .93, .306) @ at_(turn=-104) @ Matrix.Scale(1.7, 4))      # the crate stands on its head, and on it somebody watches
+    d = (Vector(B) - Vector(A)); d.z = 0; d.normalize(); way = d * math.cos(math.radians(36)) + Vector((d.y, -d.x, 0)) * math.sin(math.radians(36)); way.z = -math.tan(math.radians(9))
+    sky((120, 124, 156), .46); lamp((3.2, -1.2, .95), (.45, 0, .95), 40, .9, (1, .88, .74)); lamp((-.9, .5, 2.3), (.2, 0, .9), 20, .5, (1, .74, .46))
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.0; sun.data.angle = .03; sun.data.color = (1, .85, .67); sun.rotation_euler = way.to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(sun); look(-.1)
+    lens(A, B, 54, 2.8, eye())
+
+
+def kitchen():
+    """He was called for carrots. The burger is for somebody else, and it is one arm too far away."""
+    cast("reaching"); poses.rest(); poses.reach(); r = np.random.default_rng(5); A, B = (1.95, -3.35, 1.20), (.50, .02, .86); edge, high = .655, .865
+    wood = [clay(f"table {k}", c) for k, c in enumerate(((176, 122, 76), (160, 106, 64), (188, 134, 86)))]
+    for i in range(4): slab((.226, 1.70, .050), wood[i % 3], at_(edge + .113 + .232 * i, .22, high - .025, r.uniform(-.3, .3)), .010, .003)
+    for x in (edge + .09, edge + .84):
+        for y in (-.50, .94): slab((.085, .085, high - .05), wood[1], at_(x, y, (high - .05) / 2), .012, .004)
+    slab((.040, 1.44, .105), wood[1], at_(edge + .07, .22, high - .10), .010, .003)
+    P = at_(edge + .60, .12, high); turned([(0, 0), (.120, 0), (.128, .006), (.126, .016), (.112, .018), (.106, .012), (0, .012)], clay("plate", (232, 226, 208), .4, .4), P, .0016, 90); burger(tuple(P @ Vector((0, 0, .0125))), 1.55, 30)
+    for k, (x, y, turn) in enumerate(((.30, -.25, 64), (.36, -.33, 38), (.22, -.36, 95))): carrot(at_(edge + x, y, high + .021, turn, 88) @ Matrix.Scale(1.15, 4), k)
+    apple(at_(edge + .30, .60, high), 3); W = behind(A, B, 1.55); slab((.16, 6.2, 3.6), clay("kitchen wall", (222, 200, 156), .72, 0, 1.4), W @ at_(-.10, 0, 1.6), .030, .011); slab((.05, 6.2, .10), clay("kitchen trim", (94, 122, 116)), W @ at_(.01, 0, .05), .012, .004); shelf = clay("kitchen shelf", (150, 100, 62))
+    slab((.26, 1.60, .040), shelf, W @ at_(.13, .98, 1.30), .012, .004); hues = ((74, 120, 122), (196, 92, 58), (226, 190, 118), (92, 112, 70))
+    for k, y in enumerate((.36, .66, .98, 1.26, 1.56)): turned(BOTTLES[(3, 1, 3, 0, 1)[k]], clay(f"jar {k % 4}", hues[k % 4], .4, .45), W @ at_(.13, y, 1.32) @ Matrix.Scale(1.45, 4), .002, 48)
+    window(W @ at_(0, -1.15, 1.32), .62, .74, clay("window frame", (240, 226, 196)), (70, 92, 150), .55); lantern(at_(edge + .52, .30, 1.72), 1.15, 14, 9, 1.4)
+    tile = [clay(f"tile {k}", c, .5, .2) for k, c in enumerate(((214, 196, 160), (158, 92, 66)))]; F = at_(0, 0, 0, 20)
+    for i in range(-5, 9):
+        for j in range(-6, 9): slab((.287, .287, .040), tile[(i + j) % 2], F @ at_(.30 * i, .30 * j, -.020 - r.uniform(0, .002), r.uniform(-.5, .5)), .011, .0026)
+    slab((9, 9, .05), clay("grout", (96, 80, 68), .9), at_(0, 0, -.058)); sky((214, 196, 170), .42); lamp((3.0, -1.6, 2.2), (.35, 0, .85), 84, 1.1, (1, .92, .82)); lamp((-1.6, -2.4, 2.1), (0, 0, .7), 34, 1.0, (.90, .94, 1)); lamp((-1.4, 1.1, 2.3), (0, 0, .9), 44, .6, (.74, .84, 1)); look(-.05)
+    lens(A, B, 41, 3.2, eye())
+
+
+def rug():
+    """Page four. The lantern is still on, and only the snail knows how the story ends."""
+    cast("lying"); poses.rest(); poses.lie(); r = np.random.default_rng(9); him = bpy.data.objects["Gravy"]; box = [him.matrix_world @ Vector(c) for c in him.bound_box]; front, mid = max(c.x for c in box), sum(c.x for c in box) / 8; A, B = (mid + 2.25, -2.75, .98), (mid + .20, 0, .24); W = behind(A, B, 1.45)
+    wood = [clay(f"floor {k}", c) for k, c in enumerate(((128, 84, 58), (116, 74, 50), (140, 94, 66)))]; S = at_(mid, 0, 0, -24)
+    for i in range(-9, 13): slab((6.8, .222, .050), wood[i % 3], S @ at_(0, .230 * i, -.068, r.uniform(-.2, .2)), .013, .0035)
+    slab((9, 9, .05), clay("under the floor", (26, 18, 16), .9), at_(mid, 0, -.16)); braided(at_(mid + .06, -.03, -.022), 1.06, .74); slab((.16, 7.2, 3.2), clay("night wall", (74, 88, 108), .72, 0, 1.5), W @ at_(-.10, 0, 1.4), .030, .011); window(W @ at_(0, -.95, 1.02), .52, .62, clay("window frame", (150, 142, 132)), (120, 150, 214), .8)
+    storm(at_(front + .16, .42, -.043, 40) @ Matrix.Scale(1.30, 4)); T = at_(front + .13, -.36, -.043, 62); book(T); snail(T @ at_(.02, -.13, .052, 150) @ Matrix.Scale(1.15, 4))
+    sky((58, 72, 118), .50); lamp((2.6, -1.9, 1.7), (.4, 0, .3), 46, 1.1, (1, .84, .66)); lamp((-1.8, 1.6, 2.4), (0, 0, .4), 62, .6, (.60, .74, 1)); lamp((-1.9, -2.2, 1.6), (0, 0, .3), 16, 1.0, (.78, .86, 1)); look(.05)
+    lens(A, B, 50, 2.8, eye())
+
+
+FRAMES = dict(bar=bar, street=street, market=market, evening=evening, kitchen=kitchen, rug=rug)
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]; share = float(a[2]) if len(a) > 2 else 1.; FRAMES[a[1]](); actor.metal(int(a[3]) if len(a) > 3 else 256); s = bpy.context.scene; s.render.resolution_percentage = int(100 * share); s.render.filepath = f"{a[0]}/{a[1]}.png"; os.makedirs(a[0], exist_ok=True)

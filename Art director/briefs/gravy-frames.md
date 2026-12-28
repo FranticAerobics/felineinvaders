@@ -11,13 +11,14 @@ family: ../reliaburger/slides/originals/gravy-crates.webp, ../reliaburger/slides
 
 ## Asked for
 
-Three finished frames of a stop-motion film in clay, in which Gravy the capybara is the star: at a bar after hours with one burger left in front of him; on a wet cobbled street at night, on his walk; on a market square beside crates and a basket of apples. Clay on purpose, never realistic: he, the burger, the houses and the stones are all made by hand out of the same clay. Each frame has a lens and light of its own, and he is doing something in it.
+Finished frames of a stop-motion film in clay, in which Gravy the capybara is the star. Six of them: at a bar after hours with one burger left in front of him; on a wet cobbled street at night, on his walk; sitting on a market square beside crates and a basket of apples; sitting on a back step in the evening, in the middle of a yawn; up on his hind legs at a kitchen table, front feet on its edge, the burger one arm too far away; lying on a braided rug, his head on his front feet, by a storm lantern and an open book. Clay on purpose, never realistic: he, the burger, the houses and the stones are all made by hand out of the same clay. Each frame has a lens and light of its own, and he is doing something in it.
 
 ## Must be right
 
 - He is the capybara of the family pictures, above all in the face: a tall blunt muzzle with a nose pad, two heavy lip lobes with one groove, folded heavy lids, small round ears.
 - He is the first thing one looks at, and the frame is sharp on his eye.
-- Same animal in all three.
+- Same animal in all of them, and in every pose he looks made in that pose: nothing stretched, twisted, pinched or swirled.
+- His eyes are inky black with one small, soft, blurred light. No brown ring, no hard white dot.
 - One clay, handled in different ways. The coat is one mass of rust clay cut with a tool, dull and raw. The muzzle and the lower legs are the same clay in slate to dark brown, rubbed with a thumb until it closed and took a soft shine, with the marks of the thumb still in it; only the two lobes of the lip are warmer.
 - Where the two meet, the ridges get smaller and fewer and the colours run into each other. No line, nothing like boots or a mask.
 - He belongs in the place: his feet and shadows sit on the ground, the light on him comes from where the light in the picture is, the set is made of the same stuff as he is.

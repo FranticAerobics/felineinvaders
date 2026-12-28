@@ -23,10 +23,10 @@ def lids(t, at, shut=.11, stay=.05, open_=.30): return hold(t, at, at + shut, at
 def moment(t):
     """Where everything is at t seconds."""
     w = 2 * math.pi * t / LONG; us = hold(t, 1.75, 2.10, 3.00, 3.35); late = hold(t, 1.85, 2.45, 3.05, 3.75); smell = hold(t, 3.55, 3.80, 4.25, 4.50); puff = smell * (.5 + .5 * math.sin(2 * math.pi * 3.1 * t)); eat = hold(t, 4.45, 4.75, 5.55, 5.90); flick = lids(t, 3.62, .06, .02, .22) + .6 * lids(t, 3.95, .06, .02, .20)
-    shut = max(lids(t, .80), lids(t, 1.68, .09, .02, .20), lids(t, 5.36, .12, .08, .36)); r = lambda a, b: a + (b - a) * shut; poses.rest(); poses.stand(); air = .5 + .5 * math.sin(2 * w)
-    poses.turn("chest", y=.5 * air); poses.turn("neck", y=3 + .5 * air + 1.6 * smell, z=-4 - 3 * late + .5 * math.sin(w)); poses.turn("head", y=1.8 * smell - 1.5 * late + .35 * puff, z=-9 - 6 * late + .6 * math.sin(w + 1), x=5 - 2.5 * late + .5 * math.sin(2 * w + .6)); poses.eyes(-7 + 8 * us + .8 * math.sin(3 * w), 8 - 24 * us); poses.turn("ear.L", z=16 * flick); poses.turn("ear.R", z=-9 * flick)
+    shut = max(lids(t, .80), lids(t, 1.68, .09, .02, .20), lids(t, 5.36, .12, .08, .36)); r = lambda a, b: a + (b - a) * shut; poses.rest(); poses.still(); air = .5 + .5 * math.sin(2 * w)
+    poses.nod(-air - 2 * smell + 1.5 * late - .35 * puff, -12 - 4 * late + 1.1 * math.sin(w + .5), 5 - 2.5 * late + .5 * math.sin(2 * w + .6)); poses.eyes(-7 + 8 * us + .8 * math.sin(3 * w), 8 - 24 * us); poses.turn("ear.L", z=16 * flick); poses.turn("ear.R", z=-9 * flick)
     if eat > 0: poses.chew((t - 4.45) * 2.05, .55 * eat)
-    poses.face(blink_left=r(0, 1), blink_right=r(0, 1), wide_left=(.35 + .15 * us) * (1 - shut), wide_right=(.30 + .55 * us) * (1 - shut), smile_right=.6 - .25 * eat + .15 * us, smile_left=.2 + .15 * eat, brow_right=.5 + .4 * us, brow_left=.35, sniff=.2 + .75 * puff, breath=.2 + .6 * air)
+    poses.face(blink_left=r(0, 1), blink_right=r(0, 1), wide_left=(.35 + .15 * us) * (1 - shut), wide_right=(.30 + .55 * us) * (1 - shut), smile_right=(.6 + .15 * us) * (1 - .85 * eat), smile_left=.2 * (1 - eat), brow_right=.5 + .4 * us, brow_left=.35, sniff=.2 + .75 * puff, breath=.2 + .6 * air)
 
 
 if __name__ == "__main__":

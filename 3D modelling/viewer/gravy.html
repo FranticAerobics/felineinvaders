@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gravy the capybara</title>
-<meta name="claude:search" content="Gravy, the capybara of the Reliaburger pub, as a finished 3D film character in clay. A six second clip of him at the bar, a figure to drag all the way round, two film frames on a wet street and at a market, and studio pictures of his poses and details.">
+<meta name="claude:search" content="Gravy, the capybara of the Reliaburger pub, as a finished 3D film character in clay. A six second clip of him at the bar, a figure to drag all the way round in four poses (standing, sitting, lying, reaching for a table), six film frames, and studio pictures of his face, teeth, eye, coat and feet.">
 <style>
 :root{color-scheme:light;--paper:#decdb8;--ink:#4a2c1a}
 *{box-sizing:border-box;min-width:0}
@@ -11,7 +11,11 @@ h1{font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:700;letter-spacin
 .wide{display:block;width:100%;height:auto}
 #turn{position:relative;padding:clamp(20px,4vw,48px) 0 clamp(16px,3vw,32px);text-align:center}
 #round{display:block;width:min(100%,1080px,104vh);aspect-ratio:4/3;margin:0 auto;cursor:grab;touch-action:pan-y;outline-color:var(--ink);outline-offset:-6px;user-select:none;-webkit-user-select:none}
-#round:active{cursor:grabbing} #hint{margin:0;padding:0 16px}
+#round:active{cursor:grabbing} #hint{margin:0 0 14px;padding:0 16px}
+#poses{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;border:0;margin:0}
+#poses button{font:inherit;color:var(--ink);background:none;border:1.5px solid currentColor;border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer}
+#poses button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#poses button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 main{display:grid;gap:clamp(8px,1.2vw,16px);grid-template-columns:repeat(2,minmax(0,1fr));padding:clamp(8px,1.2vw,16px)}
 main img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px}
 main .all{grid-column:1/-1}
@@ -23,56 +27,62 @@ main .all{grid-column:1/-1}
 <section id="turn">
 <canvas id="round" width="1440" height="1080" tabindex="0" role="slider" aria-label="Gravy, standing. Turn him with the left and right arrow keys" aria-valuemin="0" aria-valuemax="355" aria-valuenow="0"></canvas>
 <p id="hint">Drag to turn him</p>
+<div id="poses" role="group" aria-label="His pose"><button data-pose="turn" data-many="72" aria-pressed="true">Standing</button><button data-pose="turn-sitting" data-many="36" aria-pressed="false">Sitting</button><button data-pose="turn-lying" data-many="36" aria-pressed="false">Lying</button><button data-pose="turn-reaching" data-many="36" aria-pressed="false">Reaching</button></div>
 </section>
-<img class="wide" src="street.jpg" width="2400" height="1350" alt="Gravy on a wet cobbled street at night, waiting for a snail to pass" loading="lazy">
+<img class="wide" src="kitchen.jpg" width="2400" height="1350" alt="Gravy up on his hind legs at a kitchen table, reaching for a burger that is one arm too far away" loading="lazy">
+<img class="wide" src="rug.jpg" width="2400" height="1350" alt="Gravy lying on a braided rug, his head on his front feet, beside a lantern and an open book with a snail on it" loading="lazy">
 <main>
 <img src="stand-face.jpg" width="1500" height="1250" alt="His face from his right, one lid lower than the other" loading="lazy">
-<img src="sit-whole.jpg" width="1500" height="1200" alt="Sitting on his haunches" loading="lazy">
-<img src="yawn-whole.jpg" width="1500" height="1200" alt="Yawning, with his eyes closed" loading="lazy">
+<img src="yawn-face.jpg" width="1500" height="1250" alt="A yawn that shows his big front teeth" loading="lazy">
 <img src="stand-near.jpg" width="1364" height="1500" alt="From straight ahead" loading="lazy">
-<img src="walk-whole.jpg" width="1500" height="1200" alt="Walking" loading="lazy">
-<img src="stand-back.jpg" width="1500" height="1154" alt="The clay fur on his back, close" loading="lazy">
 <img src="stand-eye.jpg" width="1500" height="1050" alt="His right eye, close" loading="lazy">
+<img src="stand-back.jpg" width="1500" height="1154" alt="The clay fur on his back, close" loading="lazy">
 <img src="stand-feet.jpg" width="1500" height="1038" alt="His feet, where the cut coat ends and the smooth dark clay begins" loading="lazy">
 </main>
+<img class="wide" src="street.jpg" width="2400" height="1350" alt="Gravy on a wet cobbled street at night, waiting for a snail to pass" loading="lazy">
 <img class="wide" src="market.jpg" width="2400" height="1350" alt="Gravy sitting at a market, smelling at a basket of apples" loading="lazy">
+<img class="wide" src="evening.jpg" width="2400" height="1350" alt="Gravy sitting on a back step in the evening, yawning" loading="lazy">
 <div class="unseen">
 <h2>About the model</h2>
-<p>Gravy is a capybara and a character of the Reliaburger pub. This is his 3D model for finished frames and films: a clay figure in a clay world, built in Blender 5.3 and rendered in Cycles. The clip, the frames, the pictures and the turning figure on this page are all renders of the same model. The turning figure is 72 pictures of him, five degrees apart.</p>
+<p>Gravy is a capybara and a character of the Reliaburger pub. This is his 3D model for finished frames and films: a clay figure in a clay world, built in Blender 5.3 and rendered in Cycles. The clip, the frames, the pictures and the turning figure on this page are all renders of the same model. The turning figure is 72 pictures of him standing, five degrees apart, and 36 of each of the other three poses, ten degrees apart.</p>
 <ul>
-<li>Coat: about 7,000 strokes of clay melted into each other, with about 10,000 cuts pressed between them. They get shorter, flatter and fewer towards the nose, the eyelids and the feet, and they follow the skin when he moves.</li>
+<li>Six figures with one head: standing on all fours, in the middle of a step, sitting on his bottom, sitting with his mouth wide open in a yawn, lying with his head on his front feet, and up on his hind legs at a table. Each one was modelled in its pose, not bent into it.</li>
+<li>Coat: soft strokes of clay on the head, and about 5,000 separate knife marks on the body with calm clay between them. They get shorter, flatter and fewer towards the nose, the eyelids and the feet, with tufts, strays and smeared spots, and they follow the skin when he moves.</li>
 <li>Nose and legs: the same clay in slate to dark brown, rubbed with a thumb until it closed and took a soft shine.</li>
 <li>Likeness: the outline of the head, the way the strokes run and the colours of the clay were measured in seven pictures of him.</li>
 <li>Film: twelve pictures a second, each shown twice, the way clay is filmed.</li>
 <li>Bones: hips, belly, chest, neck, head, jaw, tongue, ears, eyes and four legs that keep their feet on the ground.</li>
-<li>Face: each eye blinks on its own, brows, a smile on each side, a sniff, an upper lip that lifts, a jaw that opens on teeth and a tongue, and breath.</li>
-<li>Poses ready to use: standing, sitting, a slow walk, chewing, a yawn, a look over the shoulder.</li>
+<li>Face: each eye blinks on its own, brows, a smile on each side, a sniff, an upper lip that lifts, a jaw that opens on big front teeth and a tongue, and breath. The eyes are black clay with one soft light in them.</li>
+<li>Poses ready to use: standing, sitting, lying, reaching, a slow walk, chewing, a yawn, a nap, a look over the shoulder.</li>
 <li>His two sides are different on purpose: one lid hangs lower, one ear turns outwards, the nostrils and the bags under his eyes do not match.</li>
 </ul>
 </div>
 <script>{
-const MANY = 72, canvas = document.getElementById("round"), pen = canvas.getContext("2d"), hint = document.getElementById("hint"), film = document.getElementById("film"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const folder = Math.min(screen.width, screen.height) < 700 ? "turn-small" : "turn", sides = Array(MANY).fill(null), START = 8;
-if (folder === "turn-small") { canvas.width = 800; canvas.height = 600; }
+const canvas = document.getElementById("round"), pen = canvas.getContext("2d"), hint = document.getElementById("hint"), film = document.getElementById("film"), buttons = [...document.querySelectorAll("#poses button")], calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const small = Math.min(screen.width, screen.height) < 700; if (small) { canvas.width = 800; canvas.height = 600; }
 
 // the film: plays by itself, a tap stops it
 const play = () => film.play().catch(() => { film.controls = true; });
 if (calm) film.controls = true; else { play(); film.addEventListener("click", () => film.paused ? play() : film.pause()); }
 
-// the round: the sides come in coarse steps first, so he can be turned long before all of them are here
-let at = START, spin = calm ? 0 : .09, shown = -1, seen = false, dragging = null;
-const near = (i) => { for (let k = 0; k <= MANY / 2; k++) for (const j of [i + k, i - k]) { const q = (j + MANY) % MANY; if (sides[q]) return q; } return -1; };
-function draw() { const i = near(Math.round(at + MANY * 9) % MANY); if (i < 0 || i === shown) return; shown = i; pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(sides[i], 0, 0, canvas.width, canvas.height); canvas.setAttribute("aria-valuenow", i * 360 / MANY); }
-const order = [START]; for (const step of [12, 6, 3, 1]) for (let i = START % step; i < MANY; i += step) if (!order.includes(i)) order.push(i);
-async function bring() { for (;;) { const i = order.shift(); if (i === undefined) return; const im = new Image(); im.src = `${folder}/${String(i).padStart(2, "0")}.webp`; try { await im.decode(); sides[i] = im; shown = -1; draw(); } catch {} } }
-bring().then(() => {}); for (let k = 0; k < 3; k++) bring();
+// the round: one set of sides for each pose, and a pose is only brought when somebody asks for it. The coarse steps come first, so he can be turned long before all of them are here
+const sets = {}; let him, turned = 40, spin = calm ? 0 : .45, shown = null, seen = false, dragging = null;      // turned: degrees, the same for every pose
+function near(i) { const n = him.many; for (let k = 0; k <= n / 2; k++) for (const j of [i + k, i - k]) { const q = (j + n) % n; if (him.sides[q]) return him.sides[q]; } return null; }
+function draw() { const n = him.many, im = near(Math.round(turned / 360 * n) % n); if (!im || im === shown) return; shown = im; pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(im, 0, 0, canvas.width, canvas.height); canvas.setAttribute("aria-valuenow", Math.round(turned / 5) * 5 % 360); }
+async function bring(set) { for (;;) { const i = set.order.shift(); if (i === undefined) return; const im = new Image(); im.src = `${set.pose}${small ? "-small" : ""}/${String(i).padStart(2, "0")}.webp`; try { await im.decode(); set.sides[i] = im; if (set === him) draw(); } catch {} } }
+function choose(b) {
+  const pose = b.dataset.pose, many = +b.dataset.many; for (const o of buttons) o.setAttribute("aria-pressed", o === b); canvas.setAttribute("aria-label", `Gravy, ${b.textContent.toLowerCase()}. Turn him with the left and right arrow keys`);
+  if (!sets[pose]) { const start = Math.round(turned / 360 * many) % many, order = [start]; for (const step of [12, 6, 3, 1]) for (let i = start % step; i < many; i += step) if (!order.includes(i)) order.push(i); sets[pose] = { pose, many, order, sides: Array(many).fill(null) }; for (let k = 0; k < 4; k++) bring(sets[pose]); }
+  him = sets[pose]; draw();
+}
+for (const b of buttons) b.addEventListener("click", () => choose(b)); choose(buttons[0]);
 new IntersectionObserver((e) => { seen = e[0].isIntersecting; if (seen) requestAnimationFrame(tick); }, { rootMargin: "80px" }).observe(canvas);
 let last = 0;
-function tick(now) { if (!seen) { last = 0; return; } const dt = last ? Math.min(50, now - last) / 16.7 : 0; last = now; if (!dragging && spin && sides.every(Boolean)) { at = (at + spin * dt + MANY) % MANY; } draw(); requestAnimationFrame(tick); }
+function tick(now) { if (!seen) { last = 0; return; } const dt = last ? Math.min(50, now - last) / 16.7 : 0; last = now; if (!dragging && spin && him.sides.every(Boolean)) turned = (turned + spin * dt) % 360; draw(); requestAnimationFrame(tick); }
 const stop = () => { spin = 0; hint.style.visibility = "hidden"; };
-canvas.addEventListener("pointerdown", (e) => { dragging = { x: e.clientX, at }; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener("pointermove", (e) => { if (!dragging) return; if (Math.abs(e.clientX - dragging.x) > 3) stop(); at = ((dragging.at + (e.clientX - dragging.x) / canvas.clientWidth * -MANY * .75) % MANY + MANY) % MANY; draw(); });
+canvas.addEventListener("pointerdown", (e) => { dragging = { x: e.clientX, turned }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", (e) => { if (!dragging) return; if (Math.abs(e.clientX - dragging.x) > 3) stop(); turned = ((dragging.turned - (e.clientX - dragging.x) / canvas.clientWidth * 270) % 360 + 360) % 360; draw(); });
 for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => { dragging = null; });
-canvas.addEventListener("keydown", (e) => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); stop(); at = (Math.round(at) + d + MANY) % MANY; draw(); });
+canvas.addEventListener("keydown", (e) => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); stop(); turned = (turned + d * 360 / him.many + 360) % 360; draw(); });
 }</script>
 </body></html>

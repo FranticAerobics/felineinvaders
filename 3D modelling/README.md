@@ -32,7 +32,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/picture_to_shape.py` | A flat picture becomes a rough solid shape (TripoSG, on this machine). |
 | `scripts/build_liberty.py` | Builds the Statue of Liberty of the New York event header: three rough shapes joined into one, the hard parts from numbers, then cut down to web size with the light baked in. |
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
-| `scripts/gravy/` | Gravy the capybara, a film character in clay: the body from numbers, a coat of 7,000 strokes and 10,000 cuts, a nose and legs rubbed smooth, bones, a face that moves, and three finished sets to put him in. `make.sh` runs it all. |
+| `scripts/gravy/` | Gravy the capybara, a film character in clay: one head on six figures (he stands, walks, sits, yawns, lies, leans on a table), a coat cut stroke by stroke, a nose and legs rubbed smooth, bones, a face that moves, and six finished sets to put him in. `make.sh` runs it all. |
 | `scripts/props/` | Hard things, built part by part: clean parts, materials that wear, a check for holes, gaps and loose ends, close-ups, and a comparison with the concept picture. The first one is a brass telescope. Its own README has the steps. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
@@ -115,29 +115,40 @@ The light version is over the 10,000 points a piece on a page may have. It is th
 
 ```
 cd scripts/gravy
-./make.sh quick     # a few minutes: a rough one, to see what a changed number does
-./make.sh actor     # ten minutes, 25 GB of memory at the most: the real one, models/gravy/gravy.blend
-./make.sh frames    # after actor, ten minutes: him at the bar, on a wet street, at the market
-./make.sh page      # after frames, under an hour: poses, a six second clip, him from 72 sides, and a page with all of it
+./make.sh quick              # a few minutes: a rough one, to see what a changed number does
+./make.sh actor              # ten minutes for each of the six figures, 25 GB of memory at the most: models/gravy/gravy.blend, gravy-sitting.blend and so on
+./make.sh actor sitting      # only that one
+./make.sh frames             # after actor, half an hour: six film frames, 2560 pixels wide
+./make.sh page               # after frames, an hour and a half: studio pictures, a six second clip, four of the figures from all round, and a page with all of it
 ```
 
 He is a clay figure, the way his pictures show him, and so is everything around him.
 
-To put him in a scene of your own: append the collection "Gravy" from `gravy.blend`, or open the file and build around him. `poses.py` holds the poses and small words to move him with: `turn("head", z=20)`, `eyes(up, side)`, `face(blink_left=.5, wide=.3, sniff=1)`, `chew(t)`, `walk(t)`, and `spark()`, which puts a light in his eyes where the lens sees it. `stage.py` shows how a finished frame is put together, `clip.py` how he moves through time.
+**Six figures, one head.** Clay animators swap the figure when a pose asks for another shape, and so do we. `gravy.blend` stands, `gravy-walking.blend` is that one in the middle of a step, `gravy-sitting.blend` sits on his haunches, `gravy-yawning.blend` is that one with the mouth modelled wide open, `gravy-lying.blend` sleeps with his head on his feet, `gravy-reaching.blend` is up on his hind legs at a table. `bodies.py` says which one is being built (`GRAVY=sitting`), and what a new body has to know.
+
+To put him in a scene of your own: append the collection "Gravy" from the file with the body you need, or open it and build around him. `poses.py` holds the poses and small words to move him with: `turn("head", z=20)`, `eyes(up, side)`, `face(blink_left=.5, wide=.3, sniff=1)`, `chew(t)`, `walk(t)`, and `spark()`, which puts a light in his eyes where the lens sees it. `stage.py` shows how a finished frame is put together, `clip.py` how he moves through time.
 
 1. `head.py` takes the form of his head out of his own pictures: TripoSG makes rough heads of three of them, and the script lays them over each other and averages them. `likeness/` then measures seven of his pictures: where the camera stood, his outline, which way the strokes run, which lamps were on, and the colour of the clay under those lamps. What comes out is kept in `head.npz`, `outline.npz` and `coat.npz`, so these steps only run again when the pictures change.
-2. `form.py` is the body without its coat. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. Nose, lips, lids, ears and feet are modelled on the head here. The table `ODD` makes his two sides different.
-3. `fur.py` lays about 7,000 strokes of clay on it, melted into the body and into each other, and then presses about 10,000 cuts between them, on the body never two side by side. Towards the nose, the lids and the feet all of it gets shorter, flatter and less, and the last strokes run out into the smooth clay. It ends halfway down the lower legs, on each leg at another height.
-4. `thin.py` brings the skin down to 2.8 million triangles, `paint.py` colours it, point by point and stroke by stroke, and says how much of every point was rubbed smooth.
+2. `form.py` is the body without its coat. Every part is a rule for how far a point lies from the surface, and the parts are blended softly. Nose, lips, lids and ears are modelled on the head here, `feet.py` makes the feet of all six, `teeth.py` says where the teeth stand. `sitting.py`, `lying.py`, `reaching.py` and `yawning.py` are the other figures, each measured off a picture of his in that pose. The table `ODD` makes his two sides different.
+3. `fur.py` is the coat. The head gets soft round strokes with crescents pressed between them. From the neck down every mark is carved into the skin itself, with a crisp edge on one side and a soft one on the other, in patches, with calm clay between them: 5,000 marks on the figure that stands, each one kept clear of the next. Towards the nose, the lids and the feet it gets shorter, flatter and less, and the last strokes run out into the smooth clay in tongues. No stroke runs over a fold.
+4. `thin.py` brings the skin down to 5 million triangles, `paint.py` colours it, point by point and stroke by stroke, and says how much of every point was rubbed smooth.
 5. `face.py` works out the moves of the face: lids that slide round the eyeball, brows, a smile on each side, a sniff, the upper lip, breath, and what the jaw takes along.
-6. `rig.py` gives him bones, teeth and a tongue, `actor.py` the surface, the eyes and the studio, and saves him. It is one clay, and what hands did to it: cut with a tool and left dull on the coat, rubbed with a thumb until it shone on the nose, stroked lengthwise on the legs, smoothed on the lids and the ears.
-7. `stage.py` is the sets: a bar, a street, a market, a burger, a snail, all made there. Nothing is downloaded.
-8. `clip.py` moves him through six seconds, twelve pictures a second, each shown twice, as clay is filmed. `turntable.py` photographs him from 72 sides, `pack.py` makes it all light enough for a page.
+6. `rig.py` gives him bones, teeth and a tongue, `actor.py` the surface, the eyes and the studio, and saves him. It is one clay, and what hands did to it: cut with a tool and left dull on the coat, rubbed with a thumb on the nose, stroked lengthwise on the legs, smoothed on the lids and the ears.
+7. `stage.py` is the sets: a bar, a street, a market, a back step in the evening, a kitchen, a rug at night, a burger, a snail, all made there. Nothing is downloaded.
+8. `clip.py` moves him through six seconds, twelve pictures a second, each shown twice, as clay is filmed. `turntable.py` photographs him from all round, `pack.py` makes it all light enough for a page.
 
 To measure his likeness again: `likeness/likeness.sh read` (twenty minutes and more; the colours come out a little rougher than the ones kept here, which were evened out afterwards). `likeness/likeness.sh compare` puts the finished model behind his own cameras and says how far apart the colours are.
 
 What we learned:
 
+- **Another pose is another figure.** Bones drag the clay: the coat round a bent hip turned into a swirl, a jaw pulled open made a pipe of the mouth. `rig.py` can measure it. Up to a stretch of .15 nobody sees anything; what needs more is modelled in that pose.
+- **A pose has a picture too.** Points on his face give the camera of a picture where he sits, sleeps or yawns, and through that camera his outline can be read off for the whole body, not only for the head.
+- **Turn the room, not the head.** Everything that is measured on his head stays valid if the head never moves. So the floor is tilted under each body, and he is set down level at the very end.
+- **A yawn is mostly the lower jaw.** The head tips back by a good 26 degrees and not more, and all round the mouth the clay is dark and smooth.
+- **Put something under his feet.** Front feet in the air look broken, on two crates the same figure is standing at a table.
+- **Two materials need a third between them.** Where the brown of the nose met the rust of the coat, the mix of the two colours was violet and the shine jumped, and that thin ring gave the whole face away. The clay between them now has a colour of its own, warmer than the mix, and the shine changes over the same distance as the colour.
+- **Marks that touch look like rope.** One clean mark of a knife, some calm clay, the next one: that is a coat. The same marks side by side are a bundle of strands.
+- **A light in the eye is a cloud, not a point.** A sharp white dot says glass and computer. Ink black with one soft grey spot says clay.
 - **The bare body first, from every side.** A coat hides a wrong shape only until he turns.
 - **Lay his picture next to the render at the same angle.** Alone, a face looks fine. Side by side one sees at once that the head is too narrow and the mouth too short.
 - **Lay outline over outline.** Matched at the eye and the nostril, his picture showed what nobody saw side by side: the bridge of the nose was too low and the front too pointed.
@@ -150,9 +161,10 @@ What we learned:
 - **Look at crops, next to his.** The numbers said the lids were right. Cut out of both pictures and enlarged, his lid is a roll of the same rust under a brow of clay, with a thin lower lid and a hollow below it, and the strokes come right up to it. Mine was a pale ball in a bald ring.
 - **An average is not a picture.** The slate had the right colour on average and still looked like felt: his is darker and shines, so its dark parts are darker and its light parts lighter. Look at the spread as well as at the middle.
 - **A nostril is more than a hole.** Black holes on a smooth nose look punched. His lie in a hollow that takes the light away from above, with a worn, paler fold standing under them.
-- **Fur made of clay is laid on and cut in.** Strokes alone look like leaves or scales, grooves alone look like bark. Rounded strokes that melt into each other, with deep cuts pressed along their sides, look like a coat. On the body the strokes hardly stand out: it is one mass, and single cuts, thin at the top and blunt at the end, make it hair. Two cuts side by side leave a sliver with rings on it, like a finger, so `apart()` keeps only one of them. On the head the cuts have to be long, thin and shallow, on both sides of every stroke. Short ones look like holes poked in a ball.
-- **Nothing finer than the grid.** A cut thinner than one step of the grid comes out as a row of stitches. The field is smoothed by less than a step before the skin is taken from it, and ripples as short as a triangle are ironed out of the skin afterwards.
+- **Fur made of clay is laid on and cut in.** Strokes alone look like leaves or scales, grooves alone look like bark. Rounded strokes that melt into each other, with deep cuts pressed along their sides, look like a coat. On the body the strokes hardly stand out: it is one mass, and single cuts, thin at the top and blunt at the end, make it hair. On his body the picture from two metres decides: long rounded strands with narrow valleys that join (`carved()`, `met()`, `stroke()`). Many short slits of one length in flat clay look like bark, however crisp they are close up. Two cuts side by side leave a sliver with rings on it, like a finger, so `apart()` keeps only one of them. On the head the cuts have to be long, thin and shallow, on both sides of every stroke. Short ones look like holes poked in a ball.
+- **Nothing finer than the grid, or cut it afterwards.** A cut thinner than one step of the grid comes out as a row of stitches. So the crisp edges on the body are not in the grid at all: they are carved into the finished skin, whose points are laid exactly along the edge of the cut.
 - **One clay, several hands.** What tells nose from coat is less the colour than what was done to the clay: closed grain, the way the thumb went, a soft shine.
+- **Grain is colour, not relief.** Fine grain pressed into the surface looks like leather or orange peel. Now it is mixed into the clay: a speckle of paler and darker, dull all over, paler on a rim, darker down in a cut. Only dents, crumbs and pits are relief.
 - **An edge between coat and skin looks like clothing.** Length, height, number and colour each fade out over their own distance. On the legs the edge sits below the belly, single strokes run on into the dark clay, and some rust is rubbed into it: as high as the belly it is a boot.
 - **What is uneven makes him someone.** One lid hangs lower, one ear turns outwards, the nostrils do not match, the mouth is a little off.
 - **Spread a movement by distance, not by triangles.** Where the triangles are uneven, a jaw that was smoothed from point to point opens in steps, like a staircase.
