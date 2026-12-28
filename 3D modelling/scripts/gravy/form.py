@@ -194,8 +194,8 @@ def paws(c):
     out = []; c = feet.Spots(None, *bodies.upright(c.x, c.y, c.z))
     for name, rows, x, y, more in (("fore", FORE, .150, .137, dict(long=.130, out=1., back=(-.064, .046, .095), swell=.050, split=.40, blunt=.25, seed=10)), ("hind", HIND, -.560, .160, dict(long=.136, out=.95, up=(-.35, 0, 1), back=(-.068, .034, .068, .34), swell=.035, split=.42, blunt=.35, seed=20))):
         for i, s in enumerate((-1, 1)):
-            far = bodies.WALKS * bodies.STRIDE[name][i]; at = dict(x=x + STEP[name][i] + far, y=y, turn=OUTWARDS[name]); more_ = dict(more, back=(*more["back"], 1.2)) if name == "fore" and far > 0 else more      # behind the leg that reaches out the clay goes up from the pad at a slant, as the leg does
-            out.append((feet.Stood(c, at, s, 0.), dict(more_, heel=feet.leg(leg_of(rows, name, i), 0., at), root=.018, fat=1.07, seed=more["seed"] + i)))
+            far = bodies.WALKS * bodies.STRIDE[name][i]; off = bodies.WALKS and name == "hind" and s == bodies.OFF["side"]; at = dict(x=x + STEP[name][i] + far, y=y, turn=OUTWARDS[name], rolls=off); more_ = dict(more, back=(*more["back"], 1.2)) if name == "fore" and far > 0 else more      # behind the leg that reaches out the clay goes up from the pad at a slant, as the leg does
+            out.append((feet.Stood(c, at, s, 0.), dict(more_, heel=feet.leg(leg_of(rows, name, i) if not off else (np.array(rows) + np.array([0, 1, 1, 0, 0]) * (STEP[name][i] + far)).tolist(), 0., at), root=.018, fat=1.07, seed=more["seed"] + i)))
     return out
 
 
@@ -204,7 +204,7 @@ def leg_of(rows, name, i):
     q = np.array(rows, float); q[:, 1:3] += STEP[name][i]
     if not bodies.WALKS: return q.tolist()
     s, far = (-1, 1)[i], bodies.STRIDE[name][i]; mid = bodies.strides(np.c_[q[:, 1:3].mean(1), np.full(len(q), .15 * s), q[:, 0]]); half = (q[:, 2] - q[:, 1]) / 2 * np.sqrt(1 + np.minimum(np.gradient(mid[:, 0], mid[:, 2]), .6) ** 2)
-    bend = lambda at, wide: np.exp(-((q[:, 0] - at) / wide) ** 2); return np.c_[mid[:, 2], mid[:, 0] - half - .36 * max(far, 0) * bend(.29, .11), mid[:, 0] + half + .35 * min(far, 0) * bend(.32, .11), q[:, 3:]].tolist()
+    bend = lambda at, wide: np.exp(-((q[:, 0] - at) / wide) ** 2); return np.c_[mid[:, 2], mid[:, 0] - half - .36 * max(far, 0) * bend(.29, .11), mid[:, 0] + half + .35 * min(far, 0) * bend(.32, .11) * (name == "fore"), q[:, 3:]].tolist()
 
 
 def masses(c, p):
@@ -222,6 +222,7 @@ def masses(c, p):
     for i, (k, kw) in enumerate(steps):                    # the front ones, then the hind ones, each time his right one first
         s, name = (-1, 1)[i % 2], "fore" if i < 2 else "hind"; leg = r.post(leg_of(FORE if i < 2 else HIND, name, i % 2), 0., s)
         if i > 1: leg = union(leg, r.blob(bodies.strides((STEP[name][i % 2] - .641, s * .157, .208)), (.031, .029, .050)), .045)
+        if i > 1 and bodies.WALKS and s == bodies.OFF["side"]: at = lambda x, z: bodies.strides((STEP[name][0] + x, s * .160, z)); leg = union(leg, r.cone(at(-.545, .420), at(-.622, .190), .128, .058), .060)      # the calf of the leg that pushes off: from the haunch down to the hock in one line
         body = union(body, feet.under(leg, k, kw), .045 if i < 2 else .075)
     return body, head
 

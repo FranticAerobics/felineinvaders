@@ -208,7 +208,7 @@ def grazed(p):
     return ramp(.004, .03, leg(p)) * .05
 
 
-SHIN = (138, 100, 72), (151, 113, 86)            # the dark clay of his legs and of his feet, as when he sits
+SHIN = (127, 91, 65), (138, 102, 77)            # the dark clay of his legs and of his feet, as when he sits
 
 
 def pale(p):

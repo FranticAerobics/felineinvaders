@@ -22,7 +22,10 @@ class Spots:
 
 class Stood(Spots):
     """The same clay seen from a foot: it stands at (0, 0) and points straight ahead."""
-    def __init__(self, c, at, s, floor): a, b, t = c.x - at["x"], s * c.y - at["y"], at["turn"]; Spots.__init__(self, None, np.cos(t) * a + np.sin(t) * b, np.cos(t) * b - np.sin(t) * a, c.z - floor)
+    def __init__(self, c, at, s, floor):
+        a, b, t = c.x - at["x"], s * c.y - at["y"], at["turn"]; x, y, z = np.cos(t) * a + np.sin(t) * b, np.cos(t) * b - np.sin(t) * a, c.z - floor
+        if at.get("rolls"): from bodies import rolls; x, z = (q.astype(np.float32) for q in rolls(*np.broadcast_arrays(x, z), back=True))      # its heel is off the ground
+        Spots.__init__(self, None, x, y, z)
 
 
 def there(k, at, s, floor):

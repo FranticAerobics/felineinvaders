@@ -22,7 +22,20 @@ TILT = dict(lying=(((.8543, .3113, .4162), (-.3263, .9445, -.0366), (-.4045, -.1
             standing=(((.98481, 0, .17365), (0, 1, 0), (-.17365, 0, .98481)), (.1099, 0, -.2163)))      # standing, he carries his nose ten degrees down on all his sheets. He is built like that: a neck that a pose has to bend pulls his nape apart
 STEP = dict(fore=(0., .022), hind=(-.004, -.016))      # standing he is no table: how far ahead his right and his left foot are. The form is built like that and the bones have to know
 # Walking: how much further ahead each foot is than when he stands, his right and his left. One moment of a slow walk, read off the picture where he pulls his cart: the left front foot has just come down far in front, the right hind foot is about to leave the ground behind him, the other two carry him. And with his legs apart he stands lower, in front more than behind: by so many degrees the ground comes up to meet him, and that high it is under his shoulder.
-STRIDE = dict(fore=(-.070, .125), hind=(-.165, .025)); MEETS = (2.2, .10, .060); WALKS = NAME == "walking"
+STRIDE = dict(fore=(-.070, .125), hind=(-.185, .060)); MEETS = (2.2, .10, .060); WALKS = NAME == "walking"
+# The foot that pushes off: its heel is up, by this many degrees, and only the toes are still on the ground. So the shin leans over them and the hock is a corner behind, or the leg would be a post that was set too far back.
+OFF = dict(side=-1, up=34., toes=.052, foot=(-.564, .160, .26)); BALL = .012
+
+
+def rolls(x, z, back=False):
+    """That foot, seen from itself: from where a spot lies when it stands flat to where it is with the heel up, or the other way round (back)."""
+    p, a = OFF["toes"], np.radians(OFF["up"]); much = lambda x: a * (lambda t: t * t * (3 - 2 * t))(np.clip((p + .022 - x) / .060, 0, 1)); u, w = x - p, z - BALL
+    if not back: t = much(x); return p + np.cos(t) * u + np.sin(t) * w, BALL - np.sin(t) * u + np.cos(t) * w
+    q = p + np.cos(a) * u - np.sin(a) * w      # high up over the toes it is the shin, not the air in front of a flat foot
+    for _ in range(9): t = much(q); q = p + np.cos(t) * u - np.sin(t) * w
+    return q, BALL + np.sin(t) * u + np.cos(t) * w
+
+
 a = np.radians(MEETS[0]); D = np.array(((np.cos(a), 0, np.sin(a)), (0, 1, 0), (-np.sin(a), 0, np.cos(a)))); q, o = (np.array(k) for k in TILT["standing"]); TILT["walking"] = (tuple(map(tuple, D @ q)), tuple(D @ (o + (MEETS[1], 0, MEETS[2])) - (MEETS[1], 0, 0)))
 GRAVY = Path(__file__).resolve().parents[2] / "models" / "gravy"; RAW = GRAVY / "raw" / (NAME if NAME != "standing" else "")
 ASLEEP = NAME == "lying"                                               # this one was modelled to sleep: his eyes are shut, and only to peek does he open one
@@ -57,7 +70,11 @@ def strides(p):
     p = np.asarray(p, float)
     if not WALKS: return p
     x, y, z = np.moveaxis(p, -1, 0); soft = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1)); fore = x > -.22; mid = np.where(fore, .134, np.interp(z, (.2, .4), (-.60, -.54))); far = sum(np.where(fore == (k == "fore"), np.where(y > 0, STRIDE[k][1], STRIDE[k][0]), 0.) for k in STRIDE)
-    on = np.maximum(soft((.27 - np.abs(x - mid)) / .16) * soft(np.abs(y) / .05), soft((.26 - z) / .05)); up = np.clip((z - .07) / .43, 0, 1); up = 1 - on * (1 - up); body = (p - (MEETS[1], 0, MEETS[2])) @ D.T + (MEETS[1], 0, 0); return up[..., None] * body + (1 - up)[..., None] * np.stack([x + far, y, z], -1)
+    on = np.maximum(soft((.27 - np.abs(x - mid)) / .16) * soft(np.abs(y) / .05), soft((.26 - z) / .05)); up = np.clip((z - .07) / .43, 0, 1); up = 1 - on * (1 - up); body = (p - (MEETS[1], 0, MEETS[2])) @ D.T + (MEETS[1], 0, 0); 
+    here = (y * OFF["side"] > 0) & ~fore; low = np.stack([x + far, y, z], -1)
+    if here.any():      # along the foot, which is turned outwards
+        X, Y, t = OFF["foot"]; e, g = x - X, np.abs(y) - Y; on_ = np.cos(t) * e + np.sin(t) * g; off = np.cos(t) * g - np.sin(t) * e; a, b = rolls(on_, z); lifted = np.stack([X + np.cos(t) * a - np.sin(t) * off + far, OFF["side"] * (Y + np.sin(t) * a + np.cos(t) * off), b], -1); u2 = soft((z - .17) / .34); u2 = 1 - on * (1 - u2); up = np.where(here, u2, up); low = np.where(here[..., None], lifted, low)
+    return up[..., None] * body + (1 - up)[..., None] * low
 
 
 def stands(p):
@@ -65,7 +82,7 @@ def stands(p):
     q = room(p)
     if not WALKS: return q
     s = np.stack(trunk(*q.T), 1)
-    for _ in range(12): s = s + (q - strides(s))
+    for _ in range(30): s = s + (q - strides(s))
     return s
 
 

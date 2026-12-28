@@ -47,12 +47,12 @@ def paw(c, s):
 
 def arm(c, s):
     """The front leg: down from the shoulder to the elbow, and from there forward and up over the edge."""
-    q = FRONT[s]; x, y = q["x"], q["y"]; line = bend([(.290, s * .168, .350, .120), (.378, s * .194, .290, .094), (.476, s * .192, .294, .070), (x - .078, s * (y + .010), .324, .050), (x - .004, s * y, EDGE[1] + .037, .038), (x + .042, s * y, EDGE[1] + .020, .029)], 34); return limb(c, line[:, :3], line[:, 3], .01)
+    q = FRONT[s]; x, y = q["x"], q["y"]; line = bend([(.290, s * .168, .350, .120), (.378, s * .198, .288, .097), (.476, s * .196, .292, .077), (x - .078, s * (y + .010), .326, .061), (x - .004, s * y, EDGE[1] + .040, .047), (x + .042, s * y, EDGE[1] + .024, .034)], 34); return limb(c, line[:, :3], line[:, 3], .01)
 
 
 def hand(c, s):
     """And the front foot, flat on the table, the toes over the edge and spread a little."""
-    q = FRONT[s]; return feet.Stood(c, q, s, EDGE[1]), dict(heel=lambda k: arm(feet.there(k, q, s, EDGE[1]), s), root=-.002, long=.150, out=.94 if s > 0 else .84, fat=1.17, low=.60, blunt=.80, split=.44, swell=.036, up=(-1, 0, 0), high=.10, edge=EDGE[0] - q["x"], seed=61 + s)
+    q = FRONT[s]; return feet.Stood(c, q, s, EDGE[1]), dict(heel=lambda k: arm(feet.there(k, q, s, EDGE[1]), s), root=-.002, long=.150, out=.94 if s > 0 else .84, fat=1.22, low=.80, blunt=.60, split=.44, swell=.036, up=(-1, 0, 0), high=.10, edge=EDGE[0] - q["x"], seed=61 + s)
 
 
 def paws(c):
@@ -161,7 +161,7 @@ def grazed(p):
     return ramp(.004, .03, leg(p)) * .05
 
 
-SHIN = (138, 100, 72), (151, 113, 86)             # the dark clay of his legs and of his feet: one clay, the same as when he stands
+SHIN = (127, 91, 65), (138, 102, 77)             # the dark clay of his legs and of his feet: one clay, the same as when he stands
 
 
 def pale(p):
