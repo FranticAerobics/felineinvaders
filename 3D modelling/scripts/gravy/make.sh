@@ -20,7 +20,7 @@ case "$1" in
   quick) body .005 .003 .0025; blender --factory-startup --python actor.py -- "$OUT/raw/quick" whole; mv "$OUT/raw/quick/whole.png" "$OUT/raw/quick.png"; "$PY" pack.py paper "$OUT/raw/quick.png" ;;
   actor) shift; (( $# )) || set -- standing walking sitting yawning lying reaching; for k; do export GRAVY=$k; if [[ $k == yawning ]]; then yawning; else body .003 .0015 .00125; "$PY" -W ignore face.py; blender --factory-startup --python actor.py -- save; fi; done ;;
   frames) shift; (( $# )) || set -- bar street market evening kitchen rug; for k; do blender "$(file $WHO[$k])" --python stage.py -- "$NEW/frames" $k 1.3334 224; done ;;
-  page) shots() { SCALE=2 SAMPLES=160 blender "$(file $1)" --python poses.py -- "$NEW/pics" ${@:2}; }
+  page) shots() { SCALE=1.5 SAMPLES=112 blender "$(file $1)" --python poses.py -- "$NEW/pics" ${@:2}; }
         shots standing stand:face stand:near stand:eye stand:feet stand:back stand:whole; shots walking walk:whole walk:side; shots sitting sit:whole sit:face doze:whole; shots yawning yawn:whole yawn:face; shots lying lie:whole lie:face; shots reaching reach:whole reach:face
         blender "$OUT/gravy.blend" --python clip.py -- "$NEW/clip" .6667 64; blender "$OUT/gravy.blend" --python turntable.py -- "$NEW/turn" 72 72; for k in sitting lying reaching; do blender "$(file $k)" --python turntable.py -- "$NEW/turn-$k" 36 72; done
         "$PY" pack.py "$NEW" "$OUT/page"; cp ../../viewer/gravy.html "$OUT/page/index.html"; mkdir -p "$OUT/angles"; cp "$OUT"/page/{bar,street,market,evening,kitchen,rug,stand-*,walk-*,sit-*,yawn-*,doze-*,lie-*,reach-*}.jpg "$OUT/angles/"; cp "$OUT/page/bar.mp4" "$OUT/gravy-bar.mp4"; echo "python3 -m http.server -d '$OUT/page' 8000, then open http://localhost:8000" ;;
