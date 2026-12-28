@@ -19,7 +19,7 @@ Finished frames of a stop-motion film in clay, in which Gravy the capybara is th
 - He is the first thing one looks at, and the frame is sharp on his eye.
 - Same animal in all of them, and in every pose he looks made in that pose: nothing stretched, twisted, pinched or swirled.
 - His eyes are inky black with one small, soft, blurred light. No brown ring, no hard white dot.
-- One clay, handled in different ways. The coat is one mass of rust clay cut with a tool, dull and raw. The muzzle and the lower legs are the same clay in slate to dark brown, rubbed with a thumb until it closed and took a soft shine, with the marks of the thumb still in it; only the two lobes of the lip are warmer.
+- One clay, handled in different ways. The coat is raised strands of rust clay laid on a solid body, dull and raw; it never looks cut in or full of holes. The muzzle and the lower legs are the same clay in slate to dark brown, rubbed with a thumb until it closed and took a soft shine, with the marks of the thumb still in it; only the two lobes of the lip are warmer.
 - Where the two meet, the ridges get smaller and fewer and the colours run into each other. No line, nothing like boots or a mask.
 - He belongs in the place: his feet and shadows sit on the ground, the light on him comes from where the light in the picture is, the set is made of the same stuff as he is.
 - Calm and unimpressed, with a sense of humour he does not show.

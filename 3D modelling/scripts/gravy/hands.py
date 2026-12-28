@@ -31,10 +31,10 @@ SLIPS = [((.742, .012, .893), (0, .5, 1), .017, .0021, .0013), ((.741, .024, .88
          ((.690, -.112, .845), (1, 0, .35), .030, .0022, .0009), ((.725, .085, .770), (.1, .3, -1), .034, .0021, .0008), ((.722, -.092, .815), (0, -.2, -1), .026, .0024, .0009), ((.700, .108, .850), (1, 0, -.3), .022, .0020, .0008)]
 
 
-def flat(o, n, r, long, turn, deep, seed):
+def flat(o, n, r, long, turn, deep, seed, bowl=.06):
     """One push of a thumb, for the points round it (o: from its middle): the clay gives way to a nearly level spot with a soft step round it, never a neat oval. Gives how far each point goes along the way it was pushed, where on the thumb it was, and how much it was touched."""
     k = np.median(n[np.linalg.norm(o, axis=1) < .5 * r], 0); k /= np.linalg.norm(k); a = np.cross([0, .3, 1.], k); a /= np.linalg.norm(a); b = np.cross(k, a); a, b = a * np.cos(turn) + b * np.sin(turn), b * np.cos(turn) - a * np.sin(turn)
-    u, v, w = o @ a, o @ b, o @ k; far = np.sqrt((u / r) ** 2 + (v / (r * long)) ** 2) + .16 * noise(o, .9 * r, seed, 2); touch = ramp(1.05, .62, far) * ramp(.35, .7, n @ k) * ramp(.60 * r, .40 * r, np.abs(w)); over = w + deep - .06 * (u * u + v * v) / r; soft = .0011      # level, only a breath of a hollow, and it runs out where the skin falls away
+    u, v, w = o @ a, o @ b, o @ k; far = np.sqrt((u / r) ** 2 + (v / (r * long)) ** 2) + .16 * noise(o, .9 * r, seed, 2); touch = ramp(1.05, .62, far) * ramp(.35, .7, n @ k) * ramp(.60 * r, .40 * r, np.abs(w)); over = w + deep - bowl * (u * u + v * v) / r; soft = .0011      # level, only a breath of a hollow, and it runs out where the skin falls away
     return -k * (np.logaddexp(0, over / soft) * soft * touch)[:, None] + k * (.10 * deep * np.exp(-((far - 1.16) / .16) ** 2) * ramp(.2, .6, n @ k))[:, None], np.stack([u, v], 1), touch
 
 
@@ -51,18 +51,18 @@ def marks(p, n, nose, leg, d, lobe, hem):
     move[own] += n[own] * ((.00055 * nose[own] + .00040 * leg[own]) * fine + (.00080 * nose[own] + .00090 * leg[own]) * broad)[:, None] * patch[:, None]
     i = np.flatnonzero(hem > .01); k = np.searchsorted(own, i); k = np.where(own[np.minimum(k, len(own) - 1)] == i, k, -1); i, k = i[k >= 0], k[k >= 0]; t = streaks(p[i], way[k], .0017, .012, 221) + .5 * noise(p[i], .016, 222); line[i] = (ramp(.25, .95, -t) - ramp(.25, .95, t)) * hem[i]; move[i] += n[i] * (np.where(line[i] > 0, .00045, .00100) * line[i])[:, None]
     def near(at, r): i = np.array(tree.query_ball_point(at, r)); return i[np.linalg.norm(p[i] - at, axis=1) < r] if len(i) else i
-    def push(at, r, long, turn, deep, ink, seed, on):
+    def push(at, r, long, turn, deep, ink, seed, on, bowl=.06):
         i = near(at, 1.5 * r * long)
         if len(i) < 50: return
-        go, where, touch = flat(p[i] - at, n[i], r, long, turn, deep, seed); go = go * on[i][:, None]; move[i] += go; much = ink * touch * on[i] * (.50 + 1.1 * noise(p[i], .030, seed + 1)).clip(0, 1); new = much > prints[i, 2]; prints[i[new]] = np.c_[where[new] + (.15 * r, -.35 * r), much[new]]
+        go, where, touch = flat(p[i] - at, n[i], r, long, turn, deep, seed, bowl); go = go * on[i][:, None]; move[i] += go; much = ink * touch * on[i] * (.50 + 1.1 * noise(p[i], .030, seed + 1)).clip(0, 1); new = much > prints[i, 2]; prints[i[new]] = np.c_[where[new] + (.15 * r, -.35 * r), much[new]]
     def scratch(at, way, long, wide, deep, seed, on):
         i = near(at, .7 * long)
         if len(i) > 30: move[i] += slip(p[i] - at, n[i], way, long, wide, deep, seed) * on[i][:, None]
     home = "home" in d; r = np.random.default_rng(77 if home else 7)
     spots = own[(nose[own] > .9)]; skin_ = cKDTree(p[spots])
     for k, (at, size, long, turn, deep, ink) in enumerate(NOSE):          # the one that yawns has a nose of another shape: there the flats lie anywhere on it
-        at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; push(at, size, long, turn, 2.5 * deep, ink, 300 + 3 * k, nose)
-    for k, (at, way_, long, wide, deep) in enumerate(SLIPS): at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; scratch(at, way_, long, wide, 2.0 * deep, 400 + k, nose)
+        at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; push(at, size, long, turn, 3.0 * deep, ink, 300 + 3 * k, nose, .13)
+    for k, (at, way_, long, wide, deep) in enumerate(SLIPS): at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; scratch(at, way_, long, wide, 1.0 * deep, 400 + k, nose)
     # the legs: flats all round, none where the last one is, long scratches, and folds low down in front
     legs = own[leg[own] > .9]
     if len(legs):

@@ -20,3 +20,4 @@ Gravy the capybara in the four poses that matter most: standing on all fours lik
 - Sitting: one full ball of a thigh, the hind foot long and flat under it, front legs like posts.
 - Lying: one low loaf, the head heavy, the belly spread on the floor.
 - Reaching: a long pear leaning forward, short bent hind legs that carry him, front feet laid on the edge.
+- The fur lies on the body: a solid mass, and raised strands on top of it. Never a smooth skin with slits or holes in it.

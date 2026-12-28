@@ -2,8 +2,11 @@
 
 ridges.py says where they lie side by side: every strand is laid along the nearest crest there, so they run in rows that fork and end, and not like spilled matches.
 """
+import heapq
 import numpy as np
 from multiprocessing import get_context
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from helpers import noise, unit
@@ -42,3 +45,18 @@ def heights(s, q, n, melt=.0009):
     with get_context("fork").Pool(14) as pool:
         for c, h in zip(parts, pool.map(_slice, jobs, chunksize=1)): out[c] = h
     return out
+
+
+def closed(h, t, q, dry, small=.018, large=.032):
+    """How much clay goes into the holes. Where strands lean together they leave a little pit between them, closed on every side, and a coat full of those looks perforated. As if water ran in from the parts without strands (dry): what it cannot run out of is a pit. The short ones are filled nearly to the brim, the long gaps, that follow the strands, stay."""
+    n = len(h); a, b = np.r_[t[:, 0], t[:, 1], t[:, 2]], np.r_[t[:, 1], t[:, 2], t[:, 0]]; A = coo_matrix((np.ones(2 * len(a), np.int8), (np.r_[a, b], np.r_[b, a])), (n, n)).tocsr(); ptr, to, H = A.indptr.tolist(), A.indices.tolist(), h.tolist(); done, water = [False] * n, h.tolist(); edge = [(H[i], i) for i in np.flatnonzero(dry).tolist()]
+    for _, i in edge: done[i] = True
+    heapq.heapify(edge)
+    while edge:
+        w, i = heapq.heappop(edge)
+        for j in to[ptr[i]:ptr[i + 1]]:
+            if not done[j]: done[j] = True; water[j] = max(w, H[j]); heapq.heappush(edge, (water[j], j))
+    deep = np.array(water) - h; wet = deep > .0003; on = wet[a] & wet[b]; who = connected_components(coo_matrix((np.ones(on.sum(), np.int8), (a[on], b[on])), (n, n)), directed=False)[1]; i = np.flatnonzero(wet); _, k = np.unique(who[i], return_inverse=True); m = k.max() + 1; lo, hi = np.full((m, 3), 9.), np.full((m, 3), -9.); np.minimum.at(lo, k, q[i]); np.maximum.at(hi, k, q[i]); size = np.linalg.norm(hi - lo, axis=1)
+    fill = np.zeros(n); fill[i] = .85 * deep[i] * np.clip((large - size[k]) / (large - small), 0, 1); print("pits filled", int((size < small).sum()), "of", m, flush=True); S = coo_matrix((np.ones(len(a) * 2), (np.r_[a, b], np.r_[b, a])), (n, n)).tocsr(); S = S.multiply(1 / np.maximum(np.asarray(S.sum(1)), 1)).tocsr()
+    for _ in range(3): fill = .5 * fill + .5 * (S @ fill)
+    return fill
