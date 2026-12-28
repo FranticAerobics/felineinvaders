@@ -215,10 +215,10 @@ def masses(c, p):
     for s in (-1, 1):
         fore, hind = (.25 * bodies.WALKS * bodies.STRIDE[k][(s + 1) // 2] for k in ("fore", "hind"))      # both go a little with their leg
         body = union(body, c.blob((.090 + fore, s * .154, .500), (.118, .108, .180)), .07)      # the shoulder
-        body = union(body, c.blob((-.540 + hind, s * .156, .480), (.172, .124, .210)), .05)      # the haunch, the heaviest thing on him after his belly
+        body = union(body, c.blob((-.548 + hind, s * .166, .470), (.166, .126, .205)), .045)      # the haunch, the heaviest thing on him after his belly
     if not bodies.WALKS: body = union(body, c.blob((.110, 0, .370), (.105, .085, .083)), .05)      # his breast hangs a little lower between the front legs than one sees from the side
     body = gaussian_filter(body, .018 / c.step)
-    for line, deep, wide_ in (([(-.340, .640), (-.345, .550), (-.364, .460), (-.396, .370)], .0110, .034), ([(-.030, .580), (-.040, .490), (-.026, .400), (.010, .325)], .0080, .028)): body = furrow(c, body, line, deep, wide_)      # a soft valley in front of the haunch and one behind the upper arm: those two move, the belly does not
+    for line, deep, wide_ in (([(-.352, .640), (-.342, .550), (-.352, .460), (-.384, .370), (-.425, .300)], .0190, .034), ([(-.030, .580), (-.040, .490), (-.026, .400), (.010, .325)], .0080, .028)): body = furrow(c, body, line, deep, wide_)      # a soft valley in front of the haunch and one behind the upper arm: those two move, the belly does not
     for i, (k, kw) in enumerate(steps):                    # the front ones, then the hind ones, each time his right one first
         s, name = (-1, 1)[i % 2], "fore" if i < 2 else "hind"; leg = r.post(leg_of(FORE if i < 2 else HIND, name, i % 2), 0., s)
         if i > 1: leg = union(leg, r.blob(bodies.strides((STEP[name][i % 2] - .641, s * .157, .208)), (.031, .029, .050)), .045)
