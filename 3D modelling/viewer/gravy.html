@@ -66,20 +66,20 @@ const small = Math.min(screen.width, screen.height) < 700; if (small) { canvas.w
 const play = () => film.play().catch(() => { film.controls = true; });
 if (calm) film.controls = true; else { play(); film.addEventListener("click", () => film.paused ? play() : film.pause()); }
 
-// the round: one set of sides for each pose, and a pose is only brought when somebody asks for it. The coarse steps come first, so he can be turned long before all of them are here
+// the round: one set of sheets for each pose, four sides a quarter of a turn apart on each sheet. A pose is only brought when somebody asks for it. The coarse steps come first, so he can be turned long before all of them are here
 const sets = {}; let him, turned = 40, spin = calm ? 0 : .45, shown = null, seen = false, dragging = null;      // turned: degrees, the same for every pose
-function near(i) { const n = him.many; for (let k = 0; k <= n / 2; k++) for (const j of [i + k, i - k]) { const q = (j + n) % n; if (him.sides[q]) return him.sides[q]; } return null; }
-function draw() { const n = him.many, im = near(Math.round(turned / 360 * n) % n); if (!im || im === shown) return; shown = im; pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(im, 0, 0, canvas.width, canvas.height); canvas.setAttribute("aria-valuenow", Math.round(turned / 5) * 5 % 360); }
-async function bring(set) { for (;;) { const i = set.order.shift(); if (i === undefined) return; const im = new Image(); im.src = `${set.pose}${small ? "-small" : ""}/${String(i).padStart(2, "0")}.webp`; try { await im.decode(); set.sides[i] = im; if (set === him) draw(); } catch {} } }
+function near(i) { const n = him.many; for (let k = 0; k <= n / 2; k++) for (const j of [i + k, i - k]) { const q = (j + n) % n; if (him.sheets[q % him.quarter]) return q; } return -1; }
+function draw() { const n = him.many, i = near(Math.round(turned / 360 * n) % n), name = him.pose + i; if (i < 0 || name === shown) return; shown = name; const im = him.sheets[i % him.quarter], j = Math.floor(i / him.quarter), w = im.naturalWidth / 2, h = im.naturalHeight / 2; pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(im, j % 2 * w, (j >> 1) * h, w, h, 0, 0, canvas.width, canvas.height); canvas.setAttribute("aria-valuenow", Math.round(turned / 5) * 5 % 360); }
+async function bring(set) { for (;;) { const i = set.order.shift(); if (i === undefined) return; const im = new Image(); im.src = `${set.pose}${small ? "-small" : ""}/${String(i).padStart(2, "0")}.webp`; try { await im.decode(); set.sheets[i] = im; if (set === him) draw(); } catch {} } }
 function choose(b) {
   const pose = b.dataset.pose, many = +b.dataset.many; for (const o of buttons) o.setAttribute("aria-pressed", o === b); canvas.setAttribute("aria-label", `Gravy, ${b.textContent.toLowerCase()}. Turn him with the left and right arrow keys`);
-  if (!sets[pose]) { const start = Math.round(turned / 360 * many) % many, order = [start]; for (const step of [12, 6, 3, 1]) for (let i = start % step; i < many; i += step) if (!order.includes(i)) order.push(i); sets[pose] = { pose, many, order, sides: Array(many).fill(null) }; for (let k = 0; k < 4; k++) bring(sets[pose]); }
+  if (!sets[pose]) { const quarter = many / 4, start = Math.round(turned / 360 * many) % quarter, order = [start]; for (const step of [6, 3, 1]) for (let i = start % step; i < quarter; i += step) if (!order.includes(i)) order.push(i); sets[pose] = { pose, many, quarter, order, sheets: Array(quarter).fill(null) }; for (let k = 0; k < 4; k++) bring(sets[pose]); }
   him = sets[pose]; draw();
 }
 for (const b of buttons) b.addEventListener("click", () => choose(b)); choose(buttons[0]);
 new IntersectionObserver((e) => { seen = e[0].isIntersecting; if (seen) requestAnimationFrame(tick); }, { rootMargin: "80px" }).observe(canvas);
 let last = 0;
-function tick(now) { if (!seen) { last = 0; return; } const dt = last ? Math.min(50, now - last) / 16.7 : 0; last = now; if (!dragging && spin && him.sides.every(Boolean)) turned = (turned + spin * dt) % 360; draw(); requestAnimationFrame(tick); }
+function tick(now) { if (!seen) { last = 0; return; } const dt = last ? Math.min(50, now - last) / 16.7 : 0; last = now; if (!dragging && spin && him.sheets.every(Boolean)) turned = (turned + spin * dt) % 360; draw(); requestAnimationFrame(tick); }
 const stop = () => { spin = 0; hint.style.visibility = "hidden"; };
 canvas.addEventListener("pointerdown", (e) => { dragging = { x: e.clientX, turned }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener("pointermove", (e) => { if (!dragging) return; if (Math.abs(e.clientX - dragging.x) > 3) stop(); turned = ((dragging.turned - (e.clientX - dragging.x) / canvas.clientWidth * 270) % 360 + 360) % 360; draw(); });
