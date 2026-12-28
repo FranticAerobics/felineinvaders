@@ -59,7 +59,7 @@ def clay_look():
     link(mix(h, .08, .03), b.inputs["Subsurface Weight"]); b.inputs["Subsurface Radius"].default_value = (.0045, .0018, .0010); b.inputs["Subsurface Scale"].default_value = 1.; return m
 
 
-SHINE = .025                                                           # how bright the light in his eyes is, at the most: not a third of the way from black to white, as one sees it
+SHINE = .040                                                           # how bright the light in his eyes is, at the most: not a third of the way from black to white, as one sees it
 
 
 def eye_look(spot):
