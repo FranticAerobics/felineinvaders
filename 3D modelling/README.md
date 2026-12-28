@@ -119,7 +119,7 @@ cd scripts/gravy
 ./make.sh actor              # ten minutes for each of the six figures, 25 GB of memory at the most: models/gravy/gravy.blend, gravy-sitting.blend and so on
 ./make.sh actor sitting      # only that one
 ./make.sh frames             # after actor, half an hour: six film frames, 2560 pixels wide
-./make.sh page               # after frames, an hour and a half: studio pictures, a six second clip, four of the figures from all round, and a page with all of it
+./make.sh page               # after frames, two hours: studio pictures, a six second clip, four of the figures from all round, and a page with all of it
 ```
 
 He is a clay figure, the way his pictures show him, and so is everything around him.

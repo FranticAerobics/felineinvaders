@@ -5,7 +5,7 @@
 #                       ./make.sh actor sitting builds only that one, ./make.sh actor standing lying those two.
 #   ./make.sh frames    after actor: six film frames 2560 pixels wide, each with the body it needs. The bar, a wet street, the market, the back step in the evening, a kitchen table, a rug. Half an hour.
 #                       ./make.sh frames market rug makes only those.
-#   ./make.sh page      after frames: studio pictures of every body, a six second clip, him from 72 sides (sitting, lying and reaching: from 36), and a page with all of it, models/gravy/page. An hour and a half.
+#   ./make.sh page      after frames: studio pictures of every body, a six second clip, him from 72 sides (sitting, lying and reaching: from 36), and a page with all of it, models/gravy/page. Two hours.
 set -e; cd "${0:h}"; PY="$PWD/../../tools/venv/bin/python"; OUT="$PWD/../../models/gravy"; NEW="$OUT/raw/renders"; mkdir -p "$NEW"
 blender() {      # a step that fails stops everything: nobody wants the paint of today on the skin of yesterday
   nice ${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} -b --python-exit-code 1 "$@" 2>&1 | { grep -E "Error|Traceback|line [0-9]|^thin|^saved|^bones|^frame|^shot|^moment|^side" || true; }
