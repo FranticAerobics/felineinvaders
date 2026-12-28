@@ -44,11 +44,12 @@ def slip(o, n, way, long, wide, deep, seed):
     ends = np.clip(1 - (2 * u / long) ** 2, 0, 1) * ramp(.2, .6, n @ k); return k * (-deep * np.exp(-(v / wide) ** 2) * ends + .30 * deep * np.exp(-((v - 2.0 * wide) / (1.1 * wide)) ** 2) * ends)[:, None]
 
 
-def marks(p, n, nose, leg, d):
-    """p: the skin as it was modelled. nose and leg: how much a spot belongs to the clay that was closed there (0 to 1). Gives how far every point moves, the print on it (where on the thumb, and how much) and the streaks."""
-    move = np.zeros((len(p), 3)); prints = np.zeros((len(p), 3)); streak = np.zeros(len(p)); closed = np.maximum(nose, leg); own = np.flatnonzero(closed > .01); tree = cKDTree(p)
-    way = rubbed(p[own], n[own], leg[own]); fine, broad = streaks(p[own], way, .0021, .034, 201), streaks(p[own], way, .0052, .050, 202); patch = (.62 + .75 * noise(p[own], .034, 203)).clip(.12, 1.4); s = (.75 * fine + .45 * broad) * patch; streak[own] = s * closed[own]
+def marks(p, n, nose, leg, d, lobe, hem):
+    """p: the skin as it was modelled. nose and leg: how much a spot belongs to the clay that was closed there (0 to 1). lobe: how much of it is one of the two lobes of the lip, which are smoother than the rest; hem: how near it is to the last strokes of the coat, which go on in the slate as fine short lines. Gives how far every point moves, the print on it (where on the thumb, and how much), the streaks and those lines (above zero a ridge, below a cut)."""
+    move = np.zeros((len(p), 3)); prints = np.zeros((len(p), 3)); streak = np.zeros(len(p)); line = np.zeros(len(p)); closed = np.maximum(nose, leg); own = np.flatnonzero(closed > .01); tree = cKDTree(p)
+    way = rubbed(p[own], n[own], leg[own]); fine, broad = streaks(p[own], way, .0021, .034, 201), streaks(p[own], way, .0052, .050, 202); patch = (.62 + .75 * noise(p[own], .034, 203)).clip(.12, 1.4) * (1 - .45 * nose[own]) * (1 - .70 * lobe[own]); s = (.75 * fine + .45 * broad) * patch; streak[own] = s * closed[own]
     move[own] += n[own] * ((.00055 * nose[own] + .00040 * leg[own]) * fine + (.00080 * nose[own] + .00090 * leg[own]) * broad)[:, None] * patch[:, None]
+    i = np.flatnonzero(hem > .01); k = np.searchsorted(own, i); k = np.where(own[np.minimum(k, len(own) - 1)] == i, k, -1); i, k = i[k >= 0], k[k >= 0]; t = streaks(p[i], way[k], .0017, .012, 221) + .5 * noise(p[i], .016, 222); line[i] = (ramp(.25, .95, -t) - ramp(.25, .95, t)) * hem[i]; move[i] += n[i] * (np.where(line[i] > 0, .00045, .00100) * line[i])[:, None]
     def near(at, r): i = np.array(tree.query_ball_point(at, r)); return i[np.linalg.norm(p[i] - at, axis=1) < r] if len(i) else i
     def push(at, r, long, turn, deep, ink, seed, on):
         i = near(at, 1.5 * r * long)
@@ -78,4 +79,4 @@ def marks(p, n, nose, leg, d):
             if len(taken) >= 11: break
             if any(np.linalg.norm(at - t) < .045 for t in taken): continue
             taken.append(at); scratch(at, lay + r.normal(0, .25, 3), r.uniform(.028, .050), r.uniform(.0026, .0040), r.uniform(.0018, .0034), 800 + len(taken), leg)
-    return move, prints, streak
+    return move, prints, streak, line

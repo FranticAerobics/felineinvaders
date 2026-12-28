@@ -82,24 +82,30 @@ def sheet(name, f, mat, M=Matrix(), rings=26, round_=140, thick=.002):
     o = raw(name, vs, fs, mat, M); m = o.modifiers.new("thick", "SOLIDIFY"); m.thickness = thick; m.offset = 0; m = o.modifiers.new("edge", "BEVEL"); m.width = thick * .42; m.segments = 3; m.limit_method = "ANGLE"; m = o.modifiers.new("soft", "SUBSURF"); m.levels = m.render_levels = 1; return o
 
 
+def plate(M):
+    """Rolled out and pressed up at the edge, with a rim that wanders."""
+    rim = [((.120 * math.cos(a), .120 * math.sin(a), .010), w, d) for a, w, d in ((-1.1, .026, .0040), (.4, .030, .0034), (2.2, .028, .0044), (-2.6, .024, .0034))]; return turned([(0, 0), (.120, 0), (.128, .006), (.126, .016), (.112, .018), (.106, .012), (0, .012)], clay("plate", (232, 226, 208), .46, .22, 1.7), M @ Matrix.Diagonal((1.02, .975, 1, 1)), .0036, 120, dents=rim)
+
+
 def burger(at, size=1.3, turn=0):
-    """All of it clay, and it still has to make him hungry."""
-    M = at_(*at, turn) @ Matrix.Scale(size, 4); R = .050; r = np.random.default_rng(6); crust = clay("bun", (197, 116, 52), .64, .03, 1.5); inside = clay("crumb", (240, 205, 142))
+    """All of it clay, pressed together by hand, and it still has to make him hungry: the lid sits askew and is not round, the seeds went in at different depths, the cheese was cut without a ruler."""
+    M = at_(*at, turn) @ Matrix.Scale(size, 4); R = .050; r = np.random.default_rng(6); crust = clay("bun", (197, 116, 52), .66, .02, 2.2); lid = M @ Matrix.Translation((.0018, -.0012, -.0008)) @ Matrix.Rotation(math.radians(4.5), 4, "X") @ Matrix.Rotation(math.radians(-3.5), 4, "Y") @ Matrix.Diagonal((1.045, .965, .97, 1)); inside = clay("crumb", (240, 205, 142))
     turned([(0, 0), (.040, 0), (.049, .003), (.0535, .010), (.053, .018), (.049, .0225), (.046, .0235)], crust, M, .0008); turned([(0, .0205), (.040, .0208), (.0475, .0225), (.046, .0245), (0, .0248)], inside, M, .0005)
-    dome = [(0, .0565), (.045, .0565), (.0535, .0585), (.0570, .0650), (.0555, .0755), (.0480, .0880), (.0350, .0985), (.0180, .1040), (0, .1055)]; thumbs = [((.057 * math.cos(a) * math.cos(h), .057 * math.sin(a) * math.cos(h), .062 + .046 * math.sin(h)), w, d) for a, h, w, d in ((-2.2, .55, .0125, .0036), (-.9, .30, .0105, .0030), (1.9, .60, .0130, .0034), (.5, .85, .0110, .0022))]; turned(dome, crust, M, .0015, 144, dents=thumbs); top = np.array(dome[3:]); seed = clay("sesame", (247, 226, 176), .5, .1)
+    dome = [(0, .0565), (.045, .0565), (.0535, .0585), (.0570, .0650), (.0555, .0755), (.0480, .0880), (.0350, .0985), (.0180, .1040), (0, .1055)]; thumbs = [((.057 * math.cos(a) * math.cos(h), .057 * math.sin(a) * math.cos(h), .062 + .046 * math.sin(h)), w, d) for a, h, w, d in ((-2.2, .55, .0130, .0050), (-.9, .30, .0115, .0044), (1.9, .60, .0135, .0048), (.5, .85, .0120, .0034), (-1.5, .95, .0110, .0030), (2.9, .22, .0120, .0042))]; turned(dome, crust, lid, .0032, 144, dents=thumbs); top = np.array(dome[3:]); seed = clay("sesame", (247, 226, 176), .5, .1)
     for i in range(44):                                                 # each seed is a small drop of clay, pushed on by hand
         a, h = i * 2.39996 + r.normal(0, .22), .10 + .88 * math.sqrt((i + .5) / 44); s = (1 - h) * (len(top) - 1); k = min(int(s), len(top) - 2); w = s - k; q = top[k] * (1 - w) + top[k + 1] * w; e = top[k + 1] - top[k]; n = np.array([e[1], -e[0]]); n /= np.linalg.norm(n); out = Vector((n[0] * math.cos(a), n[0] * math.sin(a), n[1])); spin = out.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(r.uniform(0, 6.3), 4, "Z")
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1); o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(seed); o.matrix_world = M @ Matrix.Translation(pushed((q[0] * math.cos(a), q[0] * math.sin(a), q[1]), thumbs)) @ Matrix.Translation(out * .0004) @ spin @ Matrix.Diagonal((.0036 * r.uniform(.75, 1.2), .0022 * r.uniform(.8, 1.2), .0014, 1))
+        if min(np.linalg.norm(np.array((q[0] * math.cos(a), q[0] * math.sin(a), q[1])) - at) / w for at, w, _ in thumbs) < .85: continue      # where a thumb went in no seed is left
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1); o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(seed); o.matrix_world = lid @ Matrix.Translation(pushed((q[0] * math.cos(a), q[0] * math.sin(a), q[1]), thumbs)) @ Matrix.Translation(out * r.uniform(-.0007, .0010)) @ spin @ Matrix.Diagonal((.0036 * r.uniform(.75, 1.2), .0022 * r.uniform(.8, 1.2), .0014, 1))
     waves = [(k, r.uniform(0, 6.3), r.uniform(.4, 1)) for k in (2, 3, 5, 8, 13, 19)]; edge = lambda a, g=1.: sum(w * math.sin(k * a + p) for k, p, w in waves) / 6 * g
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=160, v_segments=60, radius=1)
     for q in bm.verts: a = math.atan2(q.co.y, q.co.x); h = math.hypot(q.co.x, q.co.y); q.co = Vector((q.co.x, q.co.y, 0)).normalized() * (min(1, h * 1.02) ** .55 * (R * 1.12) * (1 + .035 * edge(a))) + Vector((0, 0, .0355 + math.copysign(abs(q.co.z) ** .6, q.co.z) * .0092))
     me = bpy.data.meshes.new("patty"); bm.to_mesh(me); bm.free(); me.shade_smooth(); o = bpy.data.objects.new("patty", me); bpy.context.scene.collection.objects.link(o); me.materials.append(clay("patty", (104, 58, 38), .62, .10)); o.matrix_world = M; m = o.modifiers.new("fine", "SUBSURF"); m.levels = m.render_levels = 2
     for s, w in ((.0075, .0060), (.0030, .0016)): t = bpy.data.textures.new("crumbs", "VORONOI" if s > .005 else "CLOUDS"); t.noise_scale = s; m = o.modifiers.new("crumbs", "DISPLACE"); m.texture = t; m.strength = w; m.mid_level = .5; m.texture_coords = "LOCAL"
-    def slab_(a, t): q = R * 1.20 / max(abs(math.cos(a)), abs(math.sin(a))) ** .92; h = q * t; drop = max(0, h - R * 1.13); return (math.cos(a) * (h - .72 * drop), math.sin(a) * (h - .72 * drop), .0452 - 1.15 * drop + .0004 * math.sin(a * 6))
-    sheet("cheese", slab_, clay("cheese", (250, 184, 40), .48, .18), M @ Matrix.Rotation(.5, 4, "Z"), thick=.0030); leaf = clay("lettuce", (116, 172, 52), .52, .12)
+    def slab_(a, t): q = R * (1.19 + .050 * edge(1.7 * math.sin(a) + a) + .035 * math.sin(a + 1)) / max(abs(math.cos(a)), abs(math.sin(a))) ** (.86 + .08 * math.sin(2 * a + .6)); h = q * t; drop = max(0, h - R * 1.13); return (math.cos(a) * (h - .72 * drop), math.sin(a) * (h - .72 * drop), .0452 - 1.15 * drop + .0011 * t * math.sin(a * 5 + 1) + .0007 * math.sin(a * 11) * t)
+    sheet("cheese", slab_, clay("cheese", (246, 180, 44), .54, .08, 1.9), M @ Matrix.Rotation(.5, 4, "Z"), thick=.0030); leaf = clay("lettuce", (112, 166, 54), .56, .06, 1.6)
     for turn_, base in ((0, .0245), (2.1, .0266)): sheet("lettuce", lambda a, t: ((R * (1.32 + .16 * edge(a + turn_, 1.4)) * t) * math.cos(a), (R * (1.32 + .16 * edge(a + turn_, 1.4)) * t) * math.sin(a), base + (t ** 6) * (.0066 * math.sin(9 * a + turn_ + 2 * edge(a)) + .0030 * math.sin(17 * a + 3 * turn_)) - .0010 * t ** 3), leaf, M, thick=.0019)
-    red = clay("tomato", (206, 52, 34), .45, .30)
-    for x, y in ((.019, .013), (-.020, .011), (.002, -.023)): sheet("tomato", lambda a, t: (x + .031 * t * math.cos(a) * (1 + .02 * edge(a)), y + .031 * t * math.sin(a), .0522), red, M, rings=8, thick=.0060)
+    red = clay("tomato", (200, 52, 36), .50, .14, 1.7)
+    for x, y in ((.019, .013), (-.020, .011), (.002, -.023)): sheet("tomato", lambda a, t: (x + .031 * t * math.cos(a) * (1 + .09 * edge(a + x * 90)), y + .031 * t * math.sin(a) * (1 + .07 * edge(2 - a)), .0522 + .0009 * t * math.sin(2 * a + 200 * y)), red, M, rings=8, thick=.0060)
 
 
 # ---- pieces of a street ----
@@ -224,9 +230,10 @@ def braided(M, long=1.0, wide=.68, thick=.020):
 def sky(colour, power): w = bpy.data.worlds.new("sky"); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (*lin(colour), 1); w.node_tree.nodes["Background"].inputs[1].default_value = power
 
 
-def lens(at, to, mm, stop, sharp=None, size=(1920, 1080), roll_=0.):
+def lens(at, to, mm, stop, sharp=None, nearer=0., size=(1920, 1080), roll_=0.):
+    """sharp: what the lens is set to; nearer: how much closer than that, so that his nose is in focus as well as his eye. A nose out of focus loses the marks of the thumb and looks sprayed."""
     s = bpy.context.scene; c = bpy.data.objects.new("lens", bpy.data.cameras.new("lens")); s.collection.objects.link(c); s.camera = c; at, to = Vector(at), Vector(to); c.location = at; c.rotation_euler = ((to - at).to_track_quat("-Z", "Y") @ Matrix.Rotation(math.radians(roll_), 3, "Z").to_quaternion()).to_euler(); c.data.lens = mm; c.data.sensor_width = 36; c.data.sensor_fit = "AUTO"; c.data.dof.use_dof = True; c.data.dof.aperture_fstop = stop; c.data.dof.aperture_blades = 9
-    c.data.dof.focus_distance = ((sharp or to) - at).dot((to - at).normalized()); s.render.resolution_x, s.render.resolution_y = size; poses.spark(); return c
+    c.data.dof.focus_distance = ((sharp or to) - at).dot((to - at).normalized()) - nearer; s.render.resolution_x, s.render.resolution_y = size; poses.spark(); return c
 
 
 def behind(at, to, far, side=0., z=0.):
@@ -264,11 +271,11 @@ def bar():
     cast("standing"); poses.rest(); poses.stand(); poses.nod(0, -12, 5); poses.eyes(-7, 8); poses.face(blink_left=0, blink_right=0, wide_left=.35, wide_right=.30, smile_right=.6, smile_left=.2, brow_right=.5, sniff=.2)
     wood = [clay(f"counter {k}", c) for k, c in enumerate(((142, 88, 54), (128, 77, 46), (152, 98, 62)))]
     for i, y in enumerate((.60, .80, 1.00, 1.20)): slab((.196, 3.6, .055), wood[i % 3], at_(.94 + y - .90, 0, .5225, .25 * (-1) ** i), .010, .0035)
-    turned([(0, 0), (.120, 0), (.128, .006), (.126, .016), (.112, .018), (.106, .012), (0, .012)], clay("plate", (232, 226, 208), .4, .4), at_(1.0, .09, .5520), .0016, 90); burger((1.0, .09, .5645), 1.62, 40)
+    plate(at_(1.0, .09, .5520)); burger((1.0, .09, .5645), 1.62, 40)
     A, B = (2.85, -1.52, 1.06), (.60, .035, .82); shelves(behind(A, B, 2.5))
     for far, side, z, s in ((1.7, -.10, 1.00, .95), (1.55, .42, 1.06, 1.0), (1.8, .95, .99, .95)): lantern(behind(A, B, far, side, z), s, 15, 8)
     sky((92, 70, 58), .35); lamp((2.7, -1.0, 1.75), (.55, 0, .82), 78, 1.0, (1, .92, .86)); lamp((2.9, .7, 1.25), (.65, .02, .8), 42, 1.1, (1, .89, .82)); lamp((-1.1, 1.5, 1.9), (.3, 0, .85), 46, .5, (.62, .78, 1)); lamp((-.9, -1.6, 1.7), (.2, 0, .8), 30, .4, (1, .70, .42)); look(.1)
-    lens(A, B, 70, 2.6, eye())
+    lens(A, B, 70, 5.6, eye(), .10)
 
 
 def street():
@@ -278,7 +285,7 @@ def street():
     for far, side, w, h, wall, roof, lit in ((3.1, -2.35, 1.15, 1.75, (150, 92, 74), (70, 62, 78), (2, 5)), (3.5, -1.10, 1.10, 1.30, (178, 148, 104), (112, 56, 50), (1, 2)), (3.3, .12, 1.20, 1.95, (92, 116, 122), (62, 54, 66), (1, 3, 4)), (3.7, 1.36, 1.10, 1.45, (168, 116, 92), (74, 66, 84), (3,)), (3.2, 2.60, 1.20, 1.85, (120, 112, 130), (108, 54, 48), (1, 2, 5))): house(behind(A, B, far, side) @ at_(turn=side * 6), w, h, wall, roof, lit, int(h * 100))
     P = behind(A, B, 1.55, -.98); iron = clay("iron", (46, 48, 58), .45, .3); roll([P @ Vector((0, 0, 1.16 * q / 15)) for q in range(16)], .024, iron); turned([(0, 0), (.075, 0), (.070, .03), (.045, .05), (.034, .10), (.026, .13), (0, .13)], iron, P, .002, 40); roll([P @ Vector((.0 + .20 * math.sin(q / 9 * math.pi / 2), 0, 1.145 + .07 * math.sin(q / 9 * math.pi))) for q in range(10)], .018, iron); lantern(P @ at_(.20, 0, .985), 1.10, 30, 5, .04)
     sky((38, 54, 104), .42); lamp(P @ Vector((.45, 0, 1.55)), (0, 0, .5), 46, .30, (1, .72, .42)); lamp((-.6, -3.2, 1.7), (0, 0, .6), 16, 1.2, (1, .78, .54)); lamp((3.6, -.2, 1.45), (.45, -.05, .75), 120, 1.4, (1, .82, .62)); lamp((2.5, -2.2, 1.35), (.55, -.15, .70), 62, .9, (1, .74, .46)); lamp((3.2, -3.0, 2.2), (.3, 0, .6), 30, 1.4, (.66, .80, 1)); lamp((-2.4, 2.4, 2.6), (0, 0, .6), 110, .5, (.50, .66, 1)); look(.1)
-    lens(A, B, 55, 2.4, eye())
+    lens(A, B, 55, 4.0, eye(), .08)
 
 
 def market():
@@ -292,7 +299,7 @@ def market():
     for far, side, c in ((2.7, 1.30, (198, 62, 46)), (2.9, -1.75, (52, 122, 128))):                                                         # two stalls with striped roofs
         P = behind(A, B, far, side); [slab((.40, .118, .024), clay(f"stripe {k}", k), P @ at_(0, -.52 + .118 * i, 1.12, 0, 20), .008, .004) for i, k in enumerate((c, (246, 232, 204)) * 5)]; [roll([P @ Vector((.16 * a, y, 1.10 * q / 9)) for q in range(10)], .016, clay("pole", (150, 104, 70))) for a in (1, -1) for y in (-.52, .54)]; slab((.42, 1.10, .05), clay("board 1", (180, 128, 80)), P @ at_(0, 0, .46), .012, .004); [turned([(0, 0), (.03, 0), (.052, .03), (.045, .07), (.02, .088), (0, .088)], clay(f"fruit {(i // 3 + i) // 2 % 3}", ((232, 150, 44), (150, 170, 52), (196, 48, 36))[(i // 3 + i) // 2 % 3], .5, .2), P @ at_(.12 - .11 * (i % 3), -.46 + .115 * (i // 3), .485), .003, 32) for i in range(27)]
     sky((168, 204, 226), .55); lamp((2.0, -2.6, 2.6), (.1, 0, .6), 56, .8, (1, .92, .82)); lamp((-2.2, 1.0, 2.6), (0, 0, .7), 44, .7, (1, .84, .64)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 2.3; sun.data.angle = .09; sun.data.color = (1, .90, .74); sun.rotation_euler = Vector((-.55, .75, -.80)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(sun); look(-.15)
-    lens(A, B, 55, 2.2, eye())
+    lens(A, B, 55, 4.0, eye(), .08)
 
 
 def evening():
@@ -306,7 +313,7 @@ def evening():
     d = (Vector(B) - Vector(A)); d.z = 0; d.normalize(); way = d * math.cos(math.radians(36)) + Vector((d.y, -d.x, 0)) * math.sin(math.radians(36)); way.z = -math.tan(math.radians(9))
     sky((120, 124, 156), .46); lamp((3.2, -1.2, .95), (.45, 0, .95), 40, .9, (1, .88, .74)); lamp((-.9, .5, 2.3), (.2, 0, .9), 20, .5, (1, .74, .46))
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.0; sun.data.angle = .03; sun.data.color = (1, .85, .67); sun.rotation_euler = way.to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(sun); look(-.1)
-    lens(A, B, 54, 2.8, eye())
+    lens(A, B, 54, 4.5, eye(), .06)
 
 
 def kitchen():
@@ -317,7 +324,7 @@ def kitchen():
     for x in (edge + .09, edge + .84):
         for y in (-.50, .94): slab((.085, .085, high - .05), wood[1], at_(x, y, (high - .05) / 2), .012, .004)
     slab((.040, 1.44, .105), wood[1], at_(edge + .07, .22, high - .10), .010, .003)
-    P = at_(edge + .60, .12, high); turned([(0, 0), (.120, 0), (.128, .006), (.126, .016), (.112, .018), (.106, .012), (0, .012)], clay("plate", (232, 226, 208), .4, .4), P, .0016, 90); burger(tuple(P @ Vector((0, 0, .0125))), 1.55, 30)
+    P = at_(edge + .60, .12, high); plate(P); burger(tuple(P @ Vector((0, 0, .0125))), 1.55, 30)
     for k, (x, y, turn) in enumerate(((.30, -.25, 64), (.36, -.33, 38), (.22, -.36, 95))): carrot(at_(edge + x, y, high + .021, turn, 88) @ Matrix.Scale(1.15, 4), k)
     apple(at_(edge + .30, .60, high), 3); W = behind(A, B, 1.55); slab((.16, 6.2, 3.6), clay("kitchen wall", (222, 200, 156), .72, 0, 1.4), W @ at_(-.10, 0, 1.6), .030, .011); slab((.05, 6.2, .10), clay("kitchen trim", (94, 122, 116)), W @ at_(.01, 0, .05), .012, .004); shelf = clay("kitchen shelf", (150, 100, 62))
     slab((.26, 1.60, .040), shelf, W @ at_(.13, .98, 1.30), .012, .004); hues = ((74, 120, 122), (196, 92, 58), (226, 190, 118), (92, 112, 70))
@@ -327,7 +334,7 @@ def kitchen():
     for i in range(-5, 9):
         for j in range(-6, 9): slab((.287, .287, .040), tile[(i + j) % 2], F @ at_(.30 * i, .30 * j, -.020 - r.uniform(0, .002), r.uniform(-.5, .5)), .011, .0026)
     slab((9, 9, .05), clay("grout", (96, 80, 68), .9), at_(0, 0, -.058)); sky((214, 196, 170), .42); lamp((3.0, -1.6, 2.2), (.35, 0, .85), 84, 1.1, (1, .92, .82)); lamp((-1.6, -2.4, 2.1), (0, 0, .7), 34, 1.0, (.90, .94, 1)); lamp((-1.4, 1.1, 2.3), (0, 0, .9), 44, .6, (.74, .84, 1)); look(-.05)
-    lens(A, B, 41, 3.2, eye())
+    lens(A, B, 41, 4.0, eye(), .04)
 
 
 def rug():
@@ -338,7 +345,7 @@ def rug():
     slab((9, 9, .05), clay("under the floor", (26, 18, 16), .9), at_(mid, 0, -.16)); braided(at_(mid + .06, -.03, -.022), 1.06, .74); slab((.16, 7.2, 3.2), clay("night wall", (74, 88, 108), .72, 0, 1.5), W @ at_(-.10, 0, 1.4), .030, .011); window(W @ at_(0, -.95, 1.02), .52, .62, clay("window frame", (150, 142, 132)), (120, 150, 214), .8)
     storm(at_(front + .16, .42, -.043, 40) @ Matrix.Scale(1.30, 4)); T = at_(front + .13, -.36, -.043, 62); book(T); snail(T @ at_(.02, -.13, .052, 150) @ Matrix.Scale(1.15, 4))
     sky((58, 72, 118), .50); lamp((2.6, -1.9, 1.7), (.4, 0, .3), 46, 1.1, (1, .84, .66)); lamp((-1.8, 1.6, 2.4), (0, 0, .4), 62, .6, (.60, .74, 1)); lamp((-1.9, -2.2, 1.6), (0, 0, .3), 16, 1.0, (.78, .86, 1)); look(.05)
-    lens(A, B, 50, 2.8, eye())
+    lens(A, B, 50, 4.5, eye(), .06)
 
 
 FRAMES = dict(bar=bar, street=street, market=market, evening=evening, kitchen=kitchen, rug=rug)

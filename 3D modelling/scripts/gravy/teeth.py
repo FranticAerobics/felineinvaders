@@ -8,7 +8,7 @@ import numpy as np
 #       y      up or down  half as wide  long  leans out  worn corner  line down its face
 UP = ((.0144, 0, .0148, .0645, .02, .045, 0.), (-.0158, .0010, .0162, .0668, .03, -.050, 0.))      # two big ones that read as one block with a line in it, a little crooked
 #       y      half as wide  leans out  long  how far it comes up
-LOW = ((.0206, .0170, .11, .0250, .033), (.0006, .0150, .02, .0225, .027), (-.0200, .0180, -.16, .0250, .035))      # three blunt pegs below, none like the other, standing so close that their feet run into each other
+LOW = ((.0182, .0182, .08, .0250, .034), (.0004, .0168, .02, .0225, .030), (-.0176, .0190, -.12, .0250, .036))      # three blunt pegs below, none like the other, standing shoulder to shoulder, with only a notch between their tips
 BACK_UP, HIGH_UP, OPEN_UP = -.0740, .0900, (.023, -.0555)              # the root of an upper one: how far behind the lips, how high, and how far forward and down it goes when he opens wide
 BACK_LOW, HIGH_LOW, OPEN_LOW = -.1060, -.0365, (.049, .019)             # and of a lower one; at the sides they stand a little further back, by 5 y y
 SET_UP, SET_LOW = (.0205, .0310), .46                                   # the mouth that was modelled open (yawning.py): his lip rises in the middle, so the upper ones sit higher and so far forward that they come out from under it; the lower ones lean forward, out of the lip
