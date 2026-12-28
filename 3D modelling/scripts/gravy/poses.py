@@ -133,7 +133,7 @@ def yawn(side=-9, lean=3):
 def lie():
     """Flat out, his head on his front legs. He was modelled like this; what is left is the breath and an ear."""
     if not mine("lie", "lying"): return
-    turn("ear.R", z=-8); turn("ear.L", x=4); face(blink=1., breath=.6, smile_left=.4, smile_right=.3)
+    turn("ear.R", z=-8); turn("ear.L", z=-42); face(blink=1., breath=.6, smile_left=.4, smile_right=.3)
 
 
 def snore():
