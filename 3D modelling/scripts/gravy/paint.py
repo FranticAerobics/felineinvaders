@@ -138,8 +138,8 @@ def underlip(col, p, line, d, calm, tone=.020):
 
 
 def handled(p, t, d, proud, calm, m):
-    """Where the clay was closed, and what hands left there (hands.py); and how the two clays were dragged into each other along the last strokes. Not in the slit of the mouth, not in the nostrils, not on the ears, not under the soles."""
-    n = normals(p, t).astype(np.float64); y, z = p[:, 1], p[:, 2]; muzzle, out, leg, eye, _ = places(p, d, proud); hole = np.linalg.norm(p * np.c_[np.ones(len(p)), np.sign(y), np.ones(len(p))] - d["spots"][1], axis=1); off = ramp(.032, .062, yawning.rim(p, d)) if "home" in d else 1 - ramp(.014, .005, np.abs(z - mouth_line(y, m))) * ramp(.56, .60, p[:, 0])
+    """Where the clay was closed, and what hands left there (hands.py); and how the two clays were dragged into each other along the last strokes. Not in the slit of the mouth or behind it, not in the nostrils, not on the ears, not under the soles."""
+    n = normals(p, t).astype(np.float64); y, z = p[:, 1], p[:, 2]; muzzle, out, leg, eye, _ = places(p, d, proud); hole = np.linalg.norm(p * np.c_[np.ones(len(p)), np.sign(y), np.ones(len(p))] - d["spots"][1], axis=1); off = ramp(.032, .062, yawning.rim(p, d)) * (1 - ramp(.016, .008, yawning.room(p, d)) * ramp(-.012, .002, yawning.deep(p, d))) if "home" in d else 1 - ramp(.014, .005, np.abs(z - mouth_line(y, m))) * ramp(.56, .60, p[:, 0])
     flat = ramp(.45, .90, calm); nose = ramp(.004, .036, muzzle) * flat * off * ramp(.015, .026, hole) * ramp(-.2, -.6, eye) * ramp(.004, -.004, out); low = ramp(.002, .020, leg) * flat * ramp(.004, .016, height(*p.T)); go, prints, streak = hands.marks(p, n, nose, low, d)
     drag = np.zeros(len(p)); i = np.flatnonzero(((np.abs(muzzle) < .14) & (leg < -.06)) | (np.abs(leg) < .09)); drag[i] = hands.streaks(p[i], hands.rubbed(p[i], n[i], ramp(-.12, -.07, leg[i]), 0.), .0030, .028, 211) * .8 + .55 * hands.streaks(p[i], hands.rubbed(p[i], n[i], ramp(-.12, -.07, leg[i]), 0.), .0075, .030, 212); return go, prints, streak, drag
 
