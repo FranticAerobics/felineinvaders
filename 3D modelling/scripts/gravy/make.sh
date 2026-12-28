@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Gravy the capybara: from numbers to a clay actor with bones and a face.
 #   ./make.sh quick     a rough one and one small picture, raw/quick.png. A few minutes.
-#   ./make.sh actor     the real one, a solid body with about 7,000 strands of clay on it. He has six figures with one head: models/gravy/gravy.blend stands, gravy-walking.blend is that one in the middle of a step, gravy-sitting.blend sits, gravy-yawning.blend is that one with his mouth modelled wide open, gravy-lying.blend lies with his head on his feet, gravy-reaching.blend is up at a table. Ten minutes each, 25 GB of memory at the most.
+#   ./make.sh actor     the real one, a solid body with 7,000 to 10,000 strands of clay on it. He has six figures with one head: models/gravy/gravy.blend stands, gravy-walking.blend is that one in the middle of a step, gravy-sitting.blend sits, gravy-yawning.blend is that one with his mouth modelled wide open, gravy-lying.blend lies with his head on his feet, gravy-reaching.blend is up at a table. Ten minutes each, 25 GB of memory at the most.
 #                       ./make.sh actor sitting builds only that one, ./make.sh actor standing lying those two.
 #   ./make.sh frames    after actor: six film frames 2560 pixels wide, each with the body it needs. The bar, a wet street, the market, the back step in the evening, a kitchen table, a rug. Half an hour.
 #                       ./make.sh frames market rug makes only those.
