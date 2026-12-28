@@ -34,6 +34,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/feline-invaders/` | The studio's own logo, from the flat sheet to a solid thing: one heavy version for pictures and films, one light version for the page. `make.sh` runs it all. |
 | `scripts/gravy/` | Gravy the capybara, a film character in clay: one head on six figures (he stands, walks, sits, yawns, lies, leans on a table), a coat cut stroke by stroke, a nose and legs rubbed smooth, bones, a face that moves, and six finished sets to put him in. `make.sh` runs it all. |
 | `scripts/props/` | Hard things, built part by part: clean parts, materials that wear, a check for holes, gaps and loose ends, close-ups, and a comparison with the concept picture. The first one is a brass telescope. Its own README has the steps. |
+| `scripts/textures/` | Textures from a short text (Patina), for games, 3D web pages and film sets, with a bridge into Blender. Its own README says when to take it. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
@@ -55,6 +56,7 @@ All free, no account needed.
 | 4 Poly Haven studio HDRIs, 2K | lighting | CC0 |
 | 3 ambientCG materials (2 plastic, 1 rubber), 2K | surfaces | CC0 |
 | TripoSG (`./fetch-tools.sh shapes`, 8 GB, only where it is needed) | a picture becomes a 3D shape | MIT |
+| Patina 1.1.0 (`./fetch-tools.sh textures`, only where it is needed) | textures from a short text | Apache 2.0 |
 | Python: Pillow, NumPy, OpenCV, scikit-image, Shapely, svgpathtools, trimesh, fontTools | tracing and mesh work | BSD / MIT / Apache |
 
 Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 MB, no job for it yet).

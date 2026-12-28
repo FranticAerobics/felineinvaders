@@ -1,0 +1,5 @@
+#!/bin/bash
+# Patina from this folder, for the Mac and Linux
+HERE="$(cd "$(dirname "$0")" && pwd)"; PY="$HERE/../../tools/patina/src/.venv/bin/python"
+[ -x "$PY" ] || { echo "Not here yet: ../../fetch-tools.sh textures"; exit 1; }
+exec "$PY" "$HERE/run.py" "$@"

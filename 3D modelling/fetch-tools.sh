@@ -2,11 +2,22 @@
 # Fetches the free, open-source 3D kit for this folder. Safe to run again:
 # it skips what is already there. Nothing here needs an account or costs money.
 # ./fetch-tools.sh shapes   also fetches the model that turns a picture into a 3D shape (8 GB)
+# ./fetch-tools.sh textures   fetches only Patina, which makes textures from a short text
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 T="$HERE/tools"
 mkdir -p "$T/addons" "$T/hdri" "$T/materials"
 BLENDER="/Applications/Blender.app/Contents/MacOS/Blender"
+
+if [ "${1:-}" = textures ]; then
+  echo "== Textures from a short text: Patina 1.1.0 (Apache 2.0) =="
+  G="$T/patina"; mkdir -p "$G"; COMMIT=57d4a6267250df38dd616475400ac840df983fdc      # the version that was read and tried
+  [ -d "$G/src" ] || git -c advice.detachedHead=false clone -q --branch v1.1.0 --depth 1 https://github.com/Kim2091/patina-toolset "$G/src"
+  [ "$(git -C "$G/src" rev-parse HEAD)" = "$COMMIT" ] || { echo "Not the version that was tried; look at it first."; exit 1; }
+  [ -x "$G/uv/bin/uv" ] || { python3 -m venv "$G/uv" && "$G/uv/bin/pip" install -q uv; }
+  (cd "$G/src" && UV_CACHE_DIR="$G/cache" UV_PYTHON_INSTALL_DIR="$G/python" UV_PYTHON_PREFERENCE=only-managed "$G/uv/bin/uv" sync -q --frozen --no-dev) || exit 1
+  rm -rf "$G/cache"; du -sh "$G"; exit
+fi
 
 echo "== Apps (Homebrew) =="
 [ -x "$BLENDER" ] || brew install --cask blender          # Blender, GPL

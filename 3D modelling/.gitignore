@@ -9,3 +9,5 @@ __pycache__/
 raw/
 # the turnable page, put together by scripts/gravy/make.sh page
 models/gravy/page/
+# what scripts/textures makes
+scripts/textures/out/
