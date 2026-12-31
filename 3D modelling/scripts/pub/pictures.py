@@ -193,5 +193,5 @@ if __name__ == "__main__":
     prints = deck(); [im.convert("RGB").save(os.path.join(OUT, n)) for n, im in prints.items() if not sys.argv[1:] or n in sys.argv[1:]]
     P = everything(); want = [n for n in sys.argv[1:] if n not in prints] or ([] if sys.argv[1:] else list(P)); pg = shot.Page() if want else None
     for n in want:
-        n = n if n.endswith(".png") else n + ".png"; w, h, html = P[n]; pg.size(w, h); f = os.path.join(OUT, "_page.html"); open(f, "w").write(html); pg("Page.navigate", url="file://" + os.path.abspath(f)); import time; time.sleep(.35); pg.js("document.fonts.ready.then(()=>1)"); d = pg("Page.captureScreenshot", format="png")["data"]; Image.open(io.BytesIO(base64.b64decode(d))).convert("RGB").save(os.path.join(OUT, n)); print(n, w, h, *pg.logs); pg.logs.clear()
+        n = n if n.endswith(".png") else n + ".png"; w, h, html = P[n]; pg.size(w, h); f = os.path.join(OUT, "_page.html"); open(f, "w", encoding="utf-8").write(html); pg("Page.navigate", url=__import__("pathlib").Path(f).absolute().as_uri()); import time; time.sleep(.35); pg.js("document.fonts.ready.then(()=>1)"); d = pg("Page.captureScreenshot", format="png")["data"]; Image.open(io.BytesIO(base64.b64decode(d))).convert("RGB").save(os.path.join(OUT, n)); print(n, w, h, *pg.logs); pg.logs.clear()
     if want: os.remove(f); pg.p.terminate()

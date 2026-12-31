@@ -1,0 +1,3 @@
+# Scripts keep Unix line endings on a PC too: Git Bash stops at the others.
+*.sh text eol=lf
+*.py text eol=lf

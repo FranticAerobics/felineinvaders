@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """The pub for the browser. The same house as in the pictures: this takes the file that build.py made with "light", keeps what a visitor can see, and bakes the light of the film version into pictures.
 
+    Blender -b light.blend --python walk.py -- see|again <out folder> 0/8      what a visitor can see, one eighth of the work. With known.npz of the last house in the folder only what changed is looked at
     Blender -b light.blend --python walk.py -- ready <out folder>              which faces belong to which room, where one can walk: walk.blend, ways.json
     Blender -b walk.blend  --python walk.py -- bake <out folder> [room,room] [samples, 96] [4: a draft, a quarter of the size]   the light, one or two pictures for each room
     Blender -b --factory-startup --python walk.py -- develop <out folder> [room,room]   the pictures again with other exposures
@@ -114,6 +115,27 @@ def one_side(at, start, S, side, seen, size):
     return best, int(((best != side) & (weight > 0)).sum()), torn
 
 
+def words(ce, tn):
+    """Every face as one number: where its middle is, to the millimetre, and which way it looks."""
+    p = np.round(ce.astype(np.float64) * 1000).astype(np.int64) + 32768; far = ((p < 0) | (p > 65535)).any(1); q = np.round(tn * 4).astype(np.int64) + 4; w = np.zeros(len(p), np.int64)
+    for v, bits in ((p[:, 0], 16), (p[:, 1], 16), (p[:, 2], 16), (q[:, 0], 4), (q[:, 1], 4), (q[:, 2], 4)): w = (w << bits) + np.clip(v, 0, 2 ** bits - 1)
+    return w, far
+
+
+def remember(ce, tn, seen, again):
+    """What was seen this time, for the next house: known.npz."""
+    w, _ = words(ce, tn); o = np.argsort(w, kind="stable"); w = w[o]; first = np.flatnonzero(np.r_[True, w[1:] != w[:-1]]); np.savez_compressed(os.path.join(OUT_, "known.npz"), step=np.diff(w[first], prepend=0).view(np.uint8).reshape(-1, 8).T, seen=np.maximum.reduceat(seen[o], first), again=np.maximum.reduceat(again[o], first))
+
+
+def known(ce, tn):
+    """What the last house already told us. A face that is where it was keeps its answer. New are the others, and those hidden near a place where something went away: they may have come to light."""
+    f = os.path.join(OUT_, "known.npz"); n = len(ce)
+    if not os.path.exists(f): return np.ones(n, bool), np.zeros(n, np.uint8), np.zeros(n, np.uint8)
+    d = np.load(f); old = np.cumsum(np.ascontiguousarray(d["step"].T).view(np.int64).ravel()); w, far = words(ce, tn); i = np.minimum(np.searchsorted(old, w), len(old) - 1); hit = (old[i] == w) & ~far; seen, again = (np.where(hit, d[q][i], 0).astype(np.uint8) for q in ("seen", "again"))
+    gone = old[~np.isin(old, w)]; cell = lambda p: (np.floor(p / .5).astype(np.int64) + 200) @ np.array((1000000, 1000, 1)); at = np.unique(np.stack([(gone >> b & 65535) - 32768 for b in (44, 28, 12)], 1) // 250, axis=0) * .25 + .125; near = np.unique(np.concatenate([cell(at + np.array((x, y, z)) * .5) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)])) if len(at) else np.zeros(0, np.int64)
+    return ~hit | (seen + again == 0) & np.isin(cell(ce), near), seen, again
+
+
 def ready():
     t0 = time.time(); say = lambda *q: print("WALK", f"{time.time() - t0:.0f} s", *q, flush=True); dg = bpy.context.evaluated_depsgraph_get(); D_, mats, leaves = gather(dg); V, L, S, U, NN, RN, MI, LEAF, KIND = D_; say("faces", len(S), "materials", len(mats), "doors", leaves)
     see = np.array([m.startswith(("pane ", "net ", "lens ", "bell jar ", "water glass ", "water ", "hologram", "thin glass")) for m in mats])[MI]; fire = np.array([m.startswith("flame") for m in mats])[MI]
@@ -128,7 +150,8 @@ def ready():
     eyes = np.concatenate(eyes); outside = np.flatnonzero(zone(eyes) == NAMES.index("street")); say("eyes", len(eyes), "of them outside", len(outside)); from mathutils.kdtree import KDTree; kd = KDTree(len(eyes)); [kd.insert(e, i) for i, e in enumerate(eyes)]; kd.balance(); level = np.digitize(eyes[:, 2], (-.3, F - .1, A - .1)); near = {}; lev = {l: np.flatnonzero(level == l) for l in range(4)}
     cand = {}; key = np.floor(ce / .5).astype(int); order = np.lexsort(key.T); ok = np.zeros(len(S), np.uint8); cast = scene.ray_cast; last = None; r2 = np.random.default_rng(2)
     big = size > .006; everywhere = np.arange(len(eyes))
-    order_ = order; order = order[(np.arange(len(order)) // 2000) % N_ == K_] if DO == "see" else order[:0]
+    order_ = order; ask, had, had2 = known(ce, tn) if DO in ("see", "again") else (None,) * 3; order = order[ask[order]] if DO == "see" else order[:0]; order = order[(np.arange(len(order)) // 2000) % N_ == K_]
+    if DO == "see": say("to look at", int(ask.sum()), "of", len(ask))
     free = lambda p, n, e: (lambda v: v @ n > .004 and not cast(dg, p + n * .003, v / float(np.sqrt(v @ v)), distance=float(np.sqrt(v @ v)) - .01)[0])(e - p)
     def spots(i):                                                            # a wall is seen past a cupboard as well: many places on a big face, one on a small one
         q = V[L[start[i]:start[i] + S[i]]]
@@ -146,8 +169,8 @@ def ready():
             if big[i] and not ok[i] and any(free(q, n, eyes[e]) for q in spots(i) for e in (*[q_[1] for q_ in kd.find_n(q, 5)], *r2.choice(everywhere, 9))): ok[i] = 1 if side > 0 else 2
             if ok[i]: break
         if c % 50000 == 0: say("looked at", c, "seen", int((ok > 0).sum()), "inside out", int((ok == 2).sum()))
-    if DO == "see": np.save(os.path.join(OUT_, f"seen-{K_}.npy"), ok); say("slice", K_, int((ok > 0).sum()), "of", len(order)); return
-    import glob; ok = np.max([np.load(q) for q in glob.glob(os.path.join(OUT_, "seen-*.npy"))], axis=0); wrong = ok == 2; ok = ok > 0; say("seen", int(ok.sum()), "of", len(ok), "turned", int(wrong.sum()))
+    if DO == "see": ok = np.where(ask, ok, had); np.save(os.path.join(OUT_, f"seen-{K_}.npy"), ok); say("slice", K_, int((ok > 0).sum()), "of", len(order)); return
+    import glob; ok = was = np.max([np.load(q) for q in glob.glob(os.path.join(OUT_, "seen-*.npy"))], axis=0); wrong = ok == 2; ok = ok > 0; say("seen", int(ok.sum()), "of", len(ok), "turned", int(wrong.sum()))
     lp = np.repeat(ok, S); touched = np.zeros(len(V), bool); touched[L[lp]] = True; way_ = np.zeros(len(V), np.int32); np.add.at(way_, L[lp], np.where(np.repeat(wrong, S)[lp], 1, -1)); hole = ~ok & np.logical_and.reduceat(touched[L], start); wrong |= hole & (np.add.reduceat(way_[L], start) > 0); ok |= hole; say("holes closed", int(hole.sum()))      # a face between faces that are seen was only missed
     # a face that looks the other way than all its neighbours was seen through a crack from behind: it goes with the neighbours
     vault = np.array([m.startswith("brick, cellar") for m in mats])[MI] & (ce[:, 2] > Z["cellar"] + 1.4) & (ce[:, 2] < -.2) & (ce[:, 0] > 0) & (ce[:, 0] < W) & (ce[:, 1] > 0) & (ce[:, 1] < 13.9) & (np.abs(tn[:, 2]) > .05); ok |= vault
@@ -156,7 +179,7 @@ def ready():
         have = ok | more; w_ = np.repeat(have, S); n_ = np.repeat(tn * np.where(back, -1., 1.)[:, None], S, axis=0); at_ = np.stack([np.bincount(every[w_], n_[w_, q], same.max() + 1) for q in range(3)], 1); at_ /= np.linalg.norm(at_, axis=1, keepdims=True) + 1e-9; hit = np.abs(at_).sum(1) > .1; h_ = np.stack([np.bincount(whose, at_[every, q], len(S)) for q in range(3)], 1); num = np.bincount(whose, hit[every], len(S)); d_ = (h_ * tn).sum(1) / np.maximum(num, 1)
         new = ~have & (size < .02) & (num > 0); back |= new & (d_ < 0); fold |= new & (np.abs(d_) < .5); more |= new
     if DO == "again":
-        crowd = P[r2.choice(len(P), min(len(P), 16000), replace=False)]; crowd = crowd + np.stack([np.zeros(len(crowd)), np.zeros(len(crowd)), r2.uniform(.95, 1.75, len(crowd))], 1); kd = KDTree(len(crowd)); [kd.insert(e, i) for i, e in enumerate(crowd)]; kd.balance(); last = None; found = np.zeros(len(S), np.uint8); mine = order_[more[order_]]
+        crowd = P[r2.choice(len(P), min(len(P), 16000), replace=False)]; crowd = crowd + np.stack([np.zeros(len(crowd)), np.zeros(len(crowd)), r2.uniform(.95, 1.75, len(crowd))], 1); kd = KDTree(len(crowd)); [kd.insert(e, i) for i, e in enumerate(crowd)]; kd.balance(); last = None; found = np.zeros(len(S), np.uint8); mine = order_[(more & ask)[order_]]
         for i in mine[(np.arange(len(mine)) // 500) % N_ == K_]:
             if tuple(key[i]) != last: last = tuple(key[i]); E = crowd[[q[1] for q in kd.find_n((key[i] + .5) * .5, 150)][::-1]]
             rim = V[L[start[i]:start[i] + S[i]]]
@@ -169,8 +192,8 @@ def ready():
                         if not cast(dg, p, v / L_, distance=L_ - .01)[0]: found[i] = 1 if side > 0 else 2; break
                     if found[i]: break
                 if found[i]: break
-        np.save(os.path.join(OUT_, f"again-{K_}.npy"), found); say("slice", K_, int((found > 0).sum()), "seen after all"); return
-    found = np.max([np.load(q) for q in glob.glob(os.path.join(OUT_, "again-*.npy"))], axis=0); ok |= found > 0; wrong |= found == 2; say("looked at again", int(more.sum()), "seen after all", int((found > 0).sum()))
+        found = np.where(ask, found, had2); np.save(os.path.join(OUT_, f"again-{K_}.npy"), found); say("slice", K_, int((found > 0).sum()), "seen after all"); return
+    found = np.max([np.load(q) for q in glob.glob(os.path.join(OUT_, "again-*.npy"))], axis=0); remember(ce, tn, was, found); ok |= found > 0; wrong |= found == 2; say("looked at again", int(more.sum()), "seen after all", int((found > 0).sum()))
     way_ = (same[L].astype(np.int64) << 12) + (np.repeat(np.round(tn * 7).astype(np.int64) + 7, S, axis=0) @ np.array((256, 16, 1))); have = np.unique(way_[np.repeat(ok & ~wrong, S)]); ring = ~ok & big & (KIND % 2 == 0) & (np.add.reduceat(np.isin(way_, have), start) > 1); ok |= ring; say("walls that go on round a corner", int(ring.sum()))      # a strip a hand wide between a door and a corner is easily missed
     on = np.flatnonzero(ok); li = np.flatnonzero(np.repeat(ok, S)); fi = np.repeat(np.arange(len(S)), S)[li]; vi = same[L[li]]; side_ = np.where(wrong, -1., 1.); flips = 0
     for _ in range(4):

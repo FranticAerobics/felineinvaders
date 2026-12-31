@@ -1,0 +1,11 @@
+# The versions Gravy was made with. Others work too, but his strands then come out different by a hair.
+pillow==11.3.0
+numpy==2.0.2
+opencv-python-headless==5.1.0.95
+scikit-image==0.24.0
+scipy==1.13.1
+shapely==2.0.7
+svgpathtools==1.8.0
+trimesh==4.12.2
+fonttools==4.60.2
+meshoptimizer==0.2.30a0

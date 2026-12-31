@@ -7,7 +7,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 T="$HERE/tools"
 mkdir -p "$T/addons" "$T/hdri" "$T/materials"
-BLENDER="/Applications/Blender.app/Contents/MacOS/Blender"
+. "$HERE/scripts/machine.sh"
 
 if [ "${1:-}" = textures ]; then
   echo "== Textures from a short text: Patina 1.1.0 (Apache 2.0) =="
@@ -19,10 +19,15 @@ if [ "${1:-}" = textures ]; then
   rm -rf "$G/cache"; du -sh "$G"; exit
 fi
 
-echo "== Apps (Homebrew) =="
-[ -x "$BLENDER" ] || brew install --cask blender          # Blender, GPL
-command -v potrace  >/dev/null || brew install potrace     # bitmap -> vector, GPL
-[ -d /Applications/Inkscape.app ] || brew install --cask inkscape   # vector clean-up, GPL
+echo "== Apps =="
+if [ "$(uname -s)" = Darwin ]; then
+  [ -x "$BLENDER" ] || brew install --cask blender          # Blender, GPL
+  command -v potrace  >/dev/null || brew install potrace     # bitmap -> vector, GPL
+  [ -d /Applications/Inkscape.app ] || brew install --cask inkscape   # vector clean-up, GPL
+elif [ ! -x "$BLENDER" ] && command -v winget >/dev/null; then winget install -e --id BlenderFoundation.Blender
+fi
+. "$HERE/scripts/machine.sh"
+[ -x "$BLENDER" ] || { echo "Blender 5.3 is missing: https://www.blender.org/download/ (or say where it is: BLENDER=/path/to/blender ./fetch-tools.sh)"; exit 1; }
 
 echo "== Blender extensions (extensions.blender.org, all GPL) =="
 EXT="looptools,bool_tool,booltron,extra_curve_objectes,extra_mesh_objects,curve_tools,simplify_curves_plus,f2,edit_mesh_tools,material_utilities,ambientcg_material_importer,enhanced_svg,export_curve_as_svg,print3d_toolbox,tissue"
@@ -56,9 +61,10 @@ for f in imfellenglish/IMFeENrm28P imfellenglish/IMFeENit28P imfellenglishsc/IMF
 done
 
 echo "== Python libraries for tracing and mesh work (own venv) =="
-[ -d "$T/venv" ] || python3 -m venv "$T/venv"
-"$T/venv/bin/pip" install -q --upgrade pip
-"$T/venv/bin/pip" install -q pillow numpy opencv-python-headless scikit-image shapely svgpathtools trimesh fonttools scipy meshoptimizer
+[ -d "$T/venv" ] || python3 -m venv "$T/venv" || python -m venv "$T/venv"
+. "$HERE/scripts/machine.sh"
+"$PY" -m pip install -q --upgrade pip
+"$PY" -m pip install -q -r "$HERE/requirements.txt" || { echo "This Python has other versions; that is fine for everything but Gravy's strands, which may differ by a hair."; "$PY" -m pip install -q $(sed -e '/^#/d' -e 's/==.*//' "$HERE/requirements.txt"); }
 
 if [ "${1:-}" = shapes ]; then
   echo "== A picture becomes a 3D shape: TripoSG (MIT), 8 GB =="

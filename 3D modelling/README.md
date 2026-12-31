@@ -5,7 +5,7 @@ Free, open-source kit for turning flat artwork into 3D with Blender, plus the fi
 ## Start
 
 ```
-./fetch-tools.sh                                   # once per machine; safe to run again
+./fetch-tools.sh                                   # once per machine, a Mac or a PC with Git Bash; safe to run again
 tools/venv/bin/python scripts/trace_logo.py sreday-puffy        # picture -> outlines and shape maps (or: sreday)
 /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_sreday.py -- sreday-puffy   # -> 3D model + render
 ```

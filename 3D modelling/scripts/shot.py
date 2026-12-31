@@ -1,10 +1,11 @@
 """Photograph a page with the Chrome on this machine, nothing to install.
 python3 shot.py <url> <out.png|-> [--w 1280] [--h 900] [--to "css"] [--wait 1500] [--js "code"] [--dpr 1] [--mobile] [--full] [--gl] [--save key=file ...]"""
-import argparse, base64, json, os, shutil, socket, struct, subprocess, sys, tempfile, time, urllib.request
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+import argparse, base64, json, os, pathlib, shutil, socket, struct, subprocess, sys, tempfile, time, urllib.request
+CHROME = next((c for c in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe", shutil.which("google-chrome"), shutil.which("chromium")) if c and os.path.exists(c)), "")
+CARD = {"darwin": "metal", "win32": "d3d11"}.get(sys.platform, "gl")
 class Page:
     def __init__(self, gl=False, extra=()):
-        self.dir = tempfile.mkdtemp(prefix="shot-"); flags = ["--use-angle=metal", "--ignore-gpu-blocklist"] if gl else ["--disable-gpu"]
+        self.dir = tempfile.mkdtemp(prefix="shot-"); flags = ["--use-angle=" + CARD, "--ignore-gpu-blocklist"] if gl else ["--disable-gpu"]
         self.p = subprocess.Popen([CHROME, "--headless=new", "--hide-scrollbars", "--no-first-run", "--remote-debugging-port=0", "--remote-allow-origins=*", "--allow-file-access-from-files", "--user-data-dir=" + self.dir, *flags, *extra, "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         f = os.path.join(self.dir, "DevToolsActivePort")
         for _ in range(150):
@@ -55,7 +56,7 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("url"); a.add_argument("out"); a.add_argument("--w", type=int, default=1280); a.add_argument("--h", type=int, default=900); a.add_argument("--dpr", type=float, default=1); a.add_argument("--wait", type=float, default=1500); a.add_argument("--to"); a.add_argument("--js"); a.add_argument("--mobile", action="store_true"); a.add_argument("--full", action="store_true"); a.add_argument("--gl", action="store_true"); a = a.parse_args()
     P = Page(a.gl)
     try:
-        P.size(a.w, a.h, a.dpr, a.mobile); P.open(a.url if "://" in a.url else "file://" + os.path.abspath(a.url), a.wait / 1000)
+        P.size(a.w, a.h, a.dpr, a.mobile); P.open(a.url if "://" in a.url else pathlib.Path(a.url).absolute().as_uri(), a.wait / 1000)
         if a.to: P.js("(()=>{const e=document.querySelector(%s); if(e) e.scrollIntoView({block:'center',behavior:'instant'})})()" % json.dumps(a.to)); P.idle(time.time() + 1.5)
         if a.js:
             v = P.js(a.js); P.idle(time.time() + .4)
