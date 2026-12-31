@@ -108,9 +108,25 @@ That fetches the free tools, builds the brass telescope and the sleeping Gravy (
 - `photo` takes pictures from the places named in `cameras.py`, about a minute each, into `models/pub/raw`. The numbers are the width and the samples; `all` takes every one, the four plans too.
 - `maps`, after `photo all`, puts the names of the rooms on the plans.
 - `walk` makes the version for the browser: `models/pub/walk`. About an hour the first time; after a change about half of that, because it looks only at what changed. `serve` shows it at http://localhost:8000, `look` photographs every room and six window widths.
-- `kit` puts the browser version into pieces of 6.5 MB in `models/pub/raw/kit`. On another machine, `./make.sh start <folder with the pieces>` puts them back, so that it does not have to be made again.
+- `kit`, which `walk` runs by itself, puts the browser version into pieces of 6.5 MB in `models/pub/raw/kit`. On another machine, `./make.sh start <folder with the pieces>` puts them back, so that it does not have to be made again.
 - `check`, after you changed something, names what touches nothing and what stands inside something else. A minute.
 - What is where, in metres, and the rules for a picture taken there: `models/pub/README.md`. Every measurement is in `plan.py`; change one and the house moves along.
+
+## How to stop on one computer and carry on at another
+
+Code and texts travel in git. Files that are big and take long to make again (baked rooms, film frames, Blender files made by hand) travel through your own Dropbox, or any folder that is on both computers. It needs Python and git. In the folder of the repository, once on each computer:
+
+    python3 work.py setup
+
+Before work, and after it:
+
+    python3 work.py start
+    python3 work.py finish
+
+- `setup` makes a folder `Feline Invaders` in your Dropbox. For another folder, set `FELINE_BIG` to it instead.
+- `start` brings the newest commits and the big files that have arrived, and names what is still on its way.
+- `finish` sends the big files and lists everything that exists only on this computer: files not committed, commits not pushed, Blender files that no script makes. Those go into the folder `big`.
+- A file changed on both computers stays as it is on both, and is named. Nothing is deleted on the other side.
 
 ## How to have a picture looked at
 

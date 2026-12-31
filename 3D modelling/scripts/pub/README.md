@@ -3,7 +3,7 @@
 Builds the Reliaburger pub from numbers: one file for pictures and films, and a lighter copy to walk through in a browser. What is where, and the rules for pictures taken in it: `../../models/pub/README.md`.
 
 ```
-./make.sh start [folder]                # on any machine: fetches the tools, makes what is missing or old. A folder with the pieces of the kit in it saves an hour
+./make.sh start [folder]                # on any machine, after `python3 work.py start`: fetches the tools, unpacks the kit, makes what is missing or old
 ./make.sh pictures                      # posters, screens, signs, rugs (Chrome sets the type)
 ./make.sh pub                           # models/pub/pub.blend
 ./make.sh photo kitchen,gravys-bed      # pictures by the names in cameras.py, into models/pub/raw
@@ -12,7 +12,7 @@ Builds the Reliaburger pub from numbers: one file for pictures and films, and a 
 ./make.sh maps                          # the plans with names on them, and small copies of the pictures, into models/pub/angles
 ./make.sh walk                          # the browser version. About an hour; half of it once the last house is known
 ./make.sh look                          # photographs it: every room, six window widths; `look spots` goes to random places
-./make.sh kit                           # packs it into small pieces, for another machine
+./make.sh kit                           # packs it for the other machines; `walk` does that by itself
 ./make.sh serve                         # look at it on http://localhost:8000
 ```
 
@@ -34,7 +34,7 @@ It needs Gravy's lying figure (`../gravy/make.sh actor lying`, ten minutes and u
 | `look.py` | Walks through the browser version and photographs it. |
 | `walk.py`, `web.py` | The browser version: where one can walk, what can be seen from there (the rest is thrown away), the light baked into one or two pictures a room, twelve bytes a corner. |
 
-From one machine to the next: everything the house is made from is in the repository, so the film file is made again in a minute and never sent. The baked rooms and the list of what a visitor can see take over an hour; `./make.sh kit` puts them into pieces of 6.5 MB, small enough for any drive, and `./make.sh start <folder>` puts them back. The names of the pieces do not matter.
+From one machine to the next: everything the house is made from is in the repository, so the film file is made again in a minute and never sent. The baked rooms and the list of what a visitor can see take over an hour; `./make.sh kit` puts them into `models/pub/raw/kit`, in pieces of 6.5 MB, small enough for any drive. `work.py` in the root of the repository carries that folder through Dropbox, and `./make.sh start` unpacks it when it is a new one. Without Dropbox: `./make.sh start <folder with the pieces>`; their names do not matter.
 
 The browser version step by step, all in `walk.py` (`make.sh walk` runs them in this order): `ways` finds the floor one can stand on, `see` looks from all over it at every face of the house, `again` looks once more at the small ones it missed next to those it saw (the corner of a note, the hem of a shirt). Both skip what the last house already told them (`known.npz`) and look only at what changed and what stands around it. `ready` throws away what nobody can see and closes the holes, `gravy` makes the light copy of him, `bake` puts the light into the pictures (add `less=4` for a quick draft), `develop` changes how bright a room is without baking again, `pack` writes the files, and `web.py` mends the rims of the baked patches and makes everything small.
 

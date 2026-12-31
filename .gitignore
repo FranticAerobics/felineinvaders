@@ -1,0 +1,5 @@
+# The big files of a film or a game, carried through Dropbox by work.py
+big/
+.last-carried.json
+# Concept pictures, carried through the private drive
+concepts/
