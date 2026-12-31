@@ -1,0 +1,277 @@
+apron in overall
+arm in joists
+armchair in rug
+arms in fluke
+back bar in beam over the bar
+bar in pine cones
+bar touches nothing
+basket in blanket
+beam over the bar in back bar
+beam over the bar in joists
+beam, front in joists
+beam, front in window linings
+bed in cask
+bedstead in blanket
+bedstead in quilt
+bedstead in sheet
+bedstead in turned down
+beer mat in long table
+bezel in head
+bits in bell jar
+block and tackle in ridge beam
+boots in door
+brace in post
+brace in tie beam
+broom in bottle crate
+bulb in paper globe
+bulb touches nothing
+bun, above in bell jar
+bun, below in bell jar
+burger plate, second in long table
+burnt in bell jar
+cable in barrel
+cable in plug
+capsule in tube
+cask in bed
+cask in chock
+chain in gas bottle
+chair leg in chair post
+chalk words touches nothing
+chandelier in great beam
+cheese in bell jar
+chimney in gable
+chimney top in chimney
+clock in the low beam
+coals in furnace, inside
+coals in log
+coals touches nothing
+collar in mouth
+collar in mouth plate
+conduit touches nothing
+cord touches nothing
+corner in dust sheet
+corner in trunk
+diving helmet in cellar, left
+door frame in cupboards
+door frame in door
+door frame in hall, left
+door frame in side, bar
+dormer cheek in dormer foot
+dressing gown in straw hat
+dust sheet in corner
+edge in cellar, front
+edge in cellar, right
+edge in front, rooms
+edge in gable
+edge in side, rooms
+empty glass in long table
+face in bezel
+face in head
+fat drawer touches nothing
+finished plate in long table
+fire, pier in mantel beam
+fire, side in chimney, inside
+fire, side in mantel beam
+firewood in wood store
+firkin in cellar, left
+flame in flame
+flame in furnace, inside
+flame in log
+flame touches nothing
+forearm in joint
+forearm in upper arm
+frame in window linings
+fridge door in fridge
+fridge foot in fridge
+fridge in fridge door
+fridge in fridge foot
+furnace in foot
+furnace in shelf
+gable in chimney
+gable in coping, side
+great beam in joists
+half hull in chimney breast
+hall | kitchen in range
+handrail in newel post
+hanging basket touches nothing
+hatch frame in back bar
+head in bezel
+head in face
+heat lamp touches nothing
+hood band in copper hood
+hook in great beam
+hoop in bed
+hoop in chock
+hoop in tunnel
+iron mouth in ring of bricks
+joists in back room | women
+joists in great beam
+joists in wing, side
+kitchen pendant touches nothing
+knuckle in old screen
+leg in boiler
+leg in box
+lettuce in bell jar
+light, bun touches nothing
+light, bun, above touches nothing
+light, cheese touches nothing
+light, lettuce touches nothing
+light, patty touches nothing
+light, tomato touches nothing
+log basket in fire, pier
+log in flame
+log in furnace, inside
+log in log
+logs in fire, pier
+low stool in globe
+mantel beam in fire, pier
+mast in great beam
+mattress in blanket
+mattress in quilt
+mattress in sheet
+mattress in turned down
+mixer head in mixer post
+mixer hook in mixer head
+mixer post in mixer head
+model table in dormer cheek
+mouth in mouth plate
+mug in sink
+newspaper in long table
+old clothes in old clothes
+old clothes in trunk
+old screen touches nothing
+old sign touches nothing
+on the screen in old screen
+order tube in tube
+over the low beam in the low beam
+overall in apron
+overall in raincoat
+panelling, back in beam post
+panelling, front in window linings
+panelling, right in window linings
+paper globe touches nothing
+patty in bell jar
+pavement opposite touches nothing
+pillow in mattress
+pillow in sheet
+pillow in small cushion
+pine cones in chimney breast
+pine cones in fire surround
+pint in long table
+pipe in hood band
+pipe on the front touches nothing
+plug in dock
+pointer touches nothing
+post foot in cellar | workshop
+post foot in post
+post in purlin
+post in tie beam
+pot with a lid in hall | kitchen
+potatoes in sack
+pub front in front, bar
+pub front in front, rooms
+pub front, glass in pub front
+purlin in gable
+purlin in post
+purlin in rafters
+purlin in tie beam
+quilt in blanket
+quilt in small cushion
+quilt in turned down
+rack touches nothing
+rafters in chimney
+rafters in purlin
+rafters in tie beam
+rail bracket in collar
+rail bracket in foot rail
+rail in sill
+rail under the hood touches nothing
+raincoat in overall
+raincoat in tweed coat
+range in hall | kitchen
+ridge beam in chimney
+ridge beam in gable
+ridge beam in king post
+ridge in chimney
+ridge in gable
+rope ring in hall | kitchen
+rope ring in stairs, right
+sack in potatoes
+sash window in dormer cheek
+sash window in panes
+sash window in side, bar
+sash window in side, rooms
+sash window in sill
+sash window in wing, back
+sauce in tin
+scarf in raincoat
+scarf in tweed coat
+screen arm in old screen
+screen arm in post
+screen in old screen
+screen touches nothing
+sesame in bell jar
+shade touches nothing
+sheet in blanket
+sheet in mattress
+sheet in pillow
+sheet in quilt
+sheet in turned down
+shut crate in post
+side front in front, rooms
+side front in side, rooms
+side, rooms in gable
+sign scroll in sign board
+sill in front, rooms
+sill in sash window
+sink in sink
+slates in chimney
+slates in gable
+slates in side, rooms
+slates in tie beam
+sleeve in Miko | them
+sleeve in dressing gown
+small copper pan touches nothing
+small cushion in pillow
+small cushion in quilt
+small cushion in turned down
+sock touches nothing
+soldering iron touches nothing
+spoke in axle
+spout in kettle
+square burger in bell jar
+stage rim in steps
+stairs, front in cellar | workshop
+stone steps in bed
+straw hat in dressing gown
+strip on the rib in caps and feet
+tap stem in tap
+tea towel in sink
+television light touches nothing
+thin ring touches nothing
+tie beam in king post
+tie beam in post
+tie beam in purlin
+tin in counter
+tomato in bell jar
+tote bag in tweed coat
+transformer in beam over the bar
+tread in cask
+tread in tunnel
+tube in mouth plate
+turned down in small cushion
+tweed coat in raincoat
+umbrella stand in tweed coat
+upper arm in forearm
+upper arm in joint
+urinal bowl in urinal
+vice screw in vice
+window lining in front, rooms
+window lining in side, rooms
+window linings in beam, front
+window linings in front, bar
+window linings in side, bar
+windsor in windsor
+wood store in foot
+woodwork in chimney breast
+wrist in joint

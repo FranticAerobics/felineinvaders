@@ -48,6 +48,13 @@ for m in Plastic010 Plastic006 Rubber004; do
   fi
 done
 
+echo "== Old typefaces for signs and posters: Google Fonts (Open Font License; Special Elite: Apache 2.0) =="
+mkdir -p "$T/fonts"
+for f in imfellenglish/IMFeENrm28P imfellenglish/IMFeENit28P imfellenglishsc/IMFeENsc28P abrilfatface/AbrilFatface-Regular rye/Rye-Regular bevan/Bevan-Regular unifrakturcook/UnifrakturCook-Bold caveatbrush/CaveatBrush-Regular playfairdisplaysc/PlayfairDisplaySC-Black oldstandardtt/OldStandard-Regular oldstandardtt/OldStandard-Bold specialelite/SpecialElite-Regular; do
+  kind=ofl; [ "${f%%/*}" = specialelite ] && kind=apache
+  [ -s "$T/fonts/${f##*/}.ttf" ] || curl -sSfL -o "$T/fonts/${f##*/}.ttf" "https://raw.githubusercontent.com/google/fonts/main/$kind/$f.ttf"
+done
+
 echo "== Python libraries for tracing and mesh work (own venv) =="
 [ -d "$T/venv" ] || python3 -m venv "$T/venv"
 "$T/venv/bin/pip" install -q --upgrade pip

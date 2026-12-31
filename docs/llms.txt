@@ -84,6 +84,27 @@ A film character in clay: a coat of about 10,000 strokes with cuts pressed betwe
 - To use him in your own scene, append the collection "Gravy" from `gravy.blend`. Poses and the words to move him with are in `poses.py`; `stage.py` is an example of a finished frame.
 - His proportions are the numbers in `shape.json` and `form.py`; the length and thickness of the strokes and the number of the cuts are in `fur.py`, the colours in `paint.py`, the surface of the clay in `actor.py`. The outline of his head, the way his strokes run and the colours of his clay were measured in seven of his pictures (`outline.npz`, `coat.npz`); the scripts for that are in the folder `likeness`.
 
+## How to build the Reliaburger pub
+
+A whole London pub in 3D, from the brick cellar to the attic, built from numbers: the set where the Reliaburger family lives. It needs the lying Gravy first (`./make.sh actor lying` in the folder `3D modelling/scripts/gravy`), and the brass telescope of the section above. Then, in the folder `3D modelling/scripts/pub`:
+
+    ./make.sh pictures
+    ./make.sh pub
+    ./make.sh photo kitchen,gravys-bed 1200 64
+    ./make.sh photo all
+    ./make.sh maps
+    ./make.sh walk
+    ./make.sh serve
+    ./make.sh check
+
+- `pictures` sets the posters, signs, screens and rugs in old type, with the Chrome on the machine.
+- `pub` takes about a minute on a fast Mac and leaves `models/pub/pub.blend`, 2 GB, to open in Blender.
+- `photo` takes pictures from the places named in `cameras.py`, about a minute each, into `models/pub/raw`. The numbers are the width and the samples; `all` takes every one, the four plans too.
+- `maps`, after `photo all`, puts the names of the rooms on the plans.
+- `walk`, after `photo all`, makes the version for the browser in about an hour: `models/pub/walk`. `serve` shows it at http://localhost:8000.
+- `check`, after you changed something, names what touches nothing and what stands inside something else. A minute.
+- What is where, in metres, and the rules for a picture taken there: `models/pub/README.md`. Every measurement is in `plan.py`; change one and the house moves along.
+
 ## How to have a picture looked at
 
 This needs Claude Code (https://claude.com/claude-code), signed in, and runs on that subscription. In the folder `Art director`:

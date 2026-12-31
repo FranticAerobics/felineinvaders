@@ -11,3 +11,9 @@ raw/
 models/gravy/page/
 # what scripts/textures makes
 scripts/textures/out/
+# the pub: the pictures on its walls and the baked rooms are made again by scripts/pub/make.sh
+models/pub/pictures/
+models/pub/walk/*.shape.json
+models/pub/walk/*.webp
+models/pub/walk/rooms.json
+models/pub/walk/sizes.json

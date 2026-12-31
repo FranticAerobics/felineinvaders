@@ -1,0 +1,31 @@
+:root{color-scheme:dark;--ink:#181b19;--paper:#fafbf9;--gold:#e0b25a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.45 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0;-webkit-user-select:none;user-select:none}
+#view:active{cursor:grabbing}
+button{font:600 17px/1 system-ui,sans-serif;color:#fff;background:#16201bd9;border:1.5px solid var(--gold);border-radius:999px;min-height:48px;padding:0 24px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:hover{background:#25342c}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#room{position:fixed;left:calc(20px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));margin:0;font:700 clamp(20px,2.6vw,28px)/1.2 "Playfair Display SC",Georgia,serif;text-shadow:0 1px 10px #000a;transition:opacity .5s;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:12px;background:#111513cc;text-align:center;width:max-content;max-width:calc(100vw - 32px);opacity:0;transition:opacity .6s;pointer-events:none}
+#hint.on{opacity:1}
+#tools{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:10px}
+#tools button{min-height:44px;padding:0 20px;font-size:16px}
+#climb[hidden]{display:none}
+#stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border:2px solid #fff6;border-radius:50%;pointer-events:none}
+#stick i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#fffa}
+#door{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 16px calc(clamp(28px,7vh,72px) + env(safe-area-inset-bottom));background:linear-gradient(#0000 62%,#0009),var(--ink) url(front.webp) 50% 58%/cover;text-align:center;transition:opacity .9s}
+#door.gone{opacity:0;pointer-events:none}
+#enter{font:700 24px/1 "Playfair Display SC",Georgia,serif;min-height:60px;padding:0 40px;background:linear-gradient(90deg,#3d6b52 var(--done,0%),#16201bf0 var(--done,0%))}
+#how{margin:0;text-shadow:0 1px 8px #000;min-height:1.45em}
+#plans{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));border:0;background:#dcd6c7;color:var(--ink);overflow-y:auto}
+#shut{position:sticky;top:0;float:right;z-index:2;min-height:44px;padding:0 20px;font-size:16px}
+#floors{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;max-width:1500px;margin:0 auto}
+figure{margin:0}
+figcaption{font:700 22px/1.2 "Playfair Display SC",Georgia,serif;padding:0 0 8px}
+.plan{position:relative}
+.plan img{display:block;width:100%;height:auto;border-radius:10px;background:#cfc8b6}
+.plan button{position:absolute;transform:translate(-50%,-50%);min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap;border-width:1px}
+.plan i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:#f49463;border:3px solid #fff;box-shadow:0 0 0 2px #181b19}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

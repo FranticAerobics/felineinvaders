@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Reliaburger pub</title>
+<meta name="claude:search" content="The Reliaburger pub as a 3D house to walk through in the browser, like a small first-person game without a goal. A very old London pub: the bar, the kitchen, the back room, the cellar workshop, two bedrooms, the corridor and the attic. You walk with the keyboard or two thumbs, open doors by coming near, climb the ladder, and jump between rooms on a map with four floor plans.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display+SC:wght@700&display=swap">
+<link rel="stylesheet" href="pub.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"}}</script>
+</head><body>
+<canvas id="view" tabindex="0" aria-label="The pub in 3D. Walk with W A S D or the arrow keys, drag to look around."></canvas>
+<p id="room" aria-live="polite"></p>
+<p id="hint"></p>
+<div id="tools"><button id="climb" hidden>Up the ladder</button><button id="map">Map</button></div>
+<div id="stick" hidden><i></i></div>
+<section id="door"><h1 class="unseen">The Reliaburger pub</h1><button id="enter">Come in</button><p id="how"></p></section>
+<dialog id="plans" aria-label="Map of the pub"><button id="shut" aria-label="Close the map">Close</button><div id="floors"></div></dialog>
+<div class="unseen">
+<h2>About the pub</h2>
+<p>A family pub near London Bridge, made up for the Reliaburger characters and built as one 3D house in Blender. Every picture and film of Gravy, the family and their robot is taken in this house, so a window, a table or a poster is always in the same place. This page is a lighter copy of it: the light was worked out beforehand and painted onto the walls, so it runs in a browser.</p>
+<ul>
+<li>Ground floor: the bar with seven tables, a long counter, a fireplace, a piano, a television with a match on, and the basket where Gravy the capybara sleeps. Behind it the back room, the kitchen with a brick oven, and the two toilets.</li>
+<li>First floor: Miko's room, the room of Mark and Aleksandra, and the corridor between them, all in daylight.</li>
+<li>Attic: old things, reached by a folding ladder through a trapdoor in the corridor.</li>
+<li>Cellar: a brick vault from long before the pub, with the workshop where the Reliaburger is invented, and the beer cellar. The way down is a door in the panelling under the stairs.</li>
+</ul>
+<p>To open the page in a room, add its name to the address: #bar, #kitchen, #back, #workshop, #beer, #miko, #theirs, #corridor, #attic or #street.</p>
+</div>
+<script type="module" src="pub.js"></script>
+</body></html>

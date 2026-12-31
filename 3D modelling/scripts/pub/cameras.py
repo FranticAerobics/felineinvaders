@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
+"""Where the camera may stand. Every picture of the pub is taken by one of these, so the place is the same in all of them.
+
+name: (from, to, lens in mm, time of day, what is left out, width : height)
+"""
+import bpy
+from mathutils import Vector
+import kit as k
+from plan import *
+
+ROOFLESS = ["roof", "roof timbers", "ceiling", "chimney"]
+C = Z["cellar"]; F = Z["rooms"]; A = Z["attic"]
+VIEWS = {
+    "whole-house": ((25.5, -24.5, 14.5), (6.4, 5.4, 1.75), 52, "house", ["outside, front", "outside, side", "street", "light shafts", "roof, back", "cellar, front", "cellar, right", "chimney"], 1.25),
+    # outside
+    "front-evening": ((1.4, -14.5, 1.7), (5.9, 0, 5.4), 26, "evening", ["street, opposite"], .8),
+    "front-day": ((14.6, -10.2, 1.65), (6.2, 0, 4.5), 25, "day", ["street, opposite", "street, railway"], 1.2),
+    # the bar
+    "bar-from-the-door": ((5.35, .35, 1.62), (6.2, 6.4, 1.42), 20, "evening", [], 1.6),
+    "bar-to-the-fire": ((8.3, 4.75, 1.6), (.2, 4.0, 1.15), 24, "evening", [], 1.6),
+    "bar-counter": ((2.6, 2.1, 1.62), (8.0, 6.6, 1.35), 24, "evening", [], 1.6),
+    "bar-to-the-street": ((3.2, 7.2, 1.7), (6.6, .4, 1.2), 22, "evening", [], 1.6),
+    "gravys-bed": ((2.75, 6.75, 1.0), (.62, 5.75, .38), 30, "evening", [], 1.4),
+    "piano": ((3.3, 2.75, 1.4), (.3, 1.6, 1.12), 28, "evening", [], 1.4),
+    "television": ((6.6, 1.7, 1.45), (11, 4.35, 1.4), 26, "evening", [], 1.6),
+    "back-room": ((3.0, 7.95, 1.62), (.9, 11.2, 1.25), 20, "evening", [], 1.4),
+    "hall": ((4.05, 14.3, 1.6), (4.2, 8.2, 1.35), 24, "evening", [], .8),
+    "women": ((2.66, 12.84, 1.72), (.3, 12.05, 1.0), 18, "evening", [], 1.2),
+    # the kitchen
+    "kitchen": ((10.65, 8.25, 1.75), (7.2, 13.2, 1.15), 20, "evening", [], 1.6),
+    "kitchen-furnace": ((7.35, 11.55, 1.62), (8.55, 14.6, 1.30), 20, "evening", [], 1.3),
+    "kitchen-to-the-hatch": ((6.3, 13.4, 1.8), (9.2, 7.75, 1.2), 20, "evening", [], 1.6),
+    "spare-hands": ((7.3, 12.75, 1.55), (5.7, 12.42, 1.35), 28, "evening", [], .8),
+    # under the floor
+    "beer-cellar": ((3.0, 13.4, C + 1.65), (1.7, 7.75, C + 1.05), 22, "evening", [], 1.4),
+    "workshop": ((2.15, 7.25, C + 1.62), (6.1, 2.9, C + 1.15), 19, "evening", [], 1.6),
+    "workshop-desk": ((6.7, 4.95, C + 1.6), (9.5, 7.6, C + 1.25), 22, "evening", [], 1.5),
+    "workshop-bench": ((4.1, 2.75, C + 1.6), (1.2, .2, C + 1.12), 22, "day", [], 1.5),
+    "workshop-burger": ((7.4, 3.2, C + 1.55), (10.0, 1.6, C + 1.25), 26, "evening", [], 1.5),
+    "workshop-prototypes": ((3.1, 4.1, C + 1.5), (0, 5.2, C + 1.35), 24, "evening", [], 1.5),
+    # upstairs
+    "miko": ((3.75, 4.75, F + 1.6), (1.55, .3, F + .95), 20, "day", [], 1.5),
+    "miko-bed": ((.75, .95, F + 1.55), (5.0, 3.6, F + .75), 21, "day", [], 1.5),
+    "mark-and-aleksandra": ((6.75, .60, F + 1.6), (9.3, 5.3, F + .8), 20, "day", [], 1.5),
+    "mark-and-aleksandra-windows": ((7.35, 4.7, F + 1.6), (9.2, 0, F + .95), 20, "day", [], 1.5),
+    "corridor": ((10.7, 6.42, F + 1.6), (3.0, 6.38, F + 1.35), 22, "day", [], 1.0),
+    "attic": ((9.9, 4.7, A + 1.55), (2.6, 2.0, A + .75), 20, "day", [], 1.6),
+    "attic-small-pub": ((3.9, 2.9, A + 1.45), (2.5, 1.5, A + .95), 32, "evening", [], 1.3),
+}
+EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": .9, "bar-from-the-door": .25, "bar-to-the-fire": .25, "bar-counter": .25, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .2, "back-room": .1, "front-evening": .45, "beer-cellar": .3, "workshop-bench": 1.2, "corridor": .7, "attic": 1.3, "attic-small-pub": 1.6, "miko": .15, "miko-bed": .15, "mark-and-aleksandra": .15, "mark-and-aleksandra-windows": .15}      # where the eye would get used to the dark
+
+
+# the same house from straight above, with everything over head height taken off: name, eye height, time, light, what is left out
+PLANS = {"plan-cellar": (C + 2.05, "evening", 1.4, []), "plan-bar": (2.30, "evening", 1.3, ["street"]), "plan-rooms": (F + 2.35, "day", .9, ["street"]), "plan-attic": (A + 1.95, "day", 1.9, ["street"])}
+PLAN_AT = (5.5, 7.13, 15.9, .80)                                             # middle x, middle y, metres from top to bottom, width by height
+
+
+def build():
+    k.room("cameras")
+    for n, (p, q, mm, *_rest) in VIEWS.items(): c = bpy.data.cameras.new("view, " + n); c.lens = abs(mm); c.sensor_width = 36; c.clip_start = .03; c.clip_end = 200; o = bpy.data.objects.new("view, " + n, c); k.link(o); o.matrix_world = k.aim(p, q)
