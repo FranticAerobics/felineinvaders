@@ -1,0 +1,10 @@
+# What Dropbox holds for this repository. Written by work.py finish; do not edit.
+9ea81a2efd     37 files      53.2 MB  big
+b627dcbf5b      7 files      43.5 MB  3D modelling/models/pub/raw/kit
+f91e364da8      5 files      62.1 MB  3D modelling/models/statue-of-liberty/raw
+66a69a962f     46 files       0.3 MB  3D modelling/models/gravy/raw/helpers
+988df30504      5 files      94.4 MB  3D modelling/models/gravy/raw/heads
+2e6abb6aab     69 files      42.2 MB  3D modelling/models/gravy/raw/likeness
+dcd25177a3      9 files      51.2 MB  3D modelling/models/gravy/raw/pictures
+1e48b785a3     53 files     229.9 MB  3D modelling/models/gravy/raw/sets
+0f3262e119      1 files      11.7 MB  3D modelling/models/gravy/raw/version-5-every-step.bundle
