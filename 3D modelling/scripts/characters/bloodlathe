@@ -1,0 +1,6 @@
+#!/bin/bash
+# Bloodlathe from this folder, for the Mac and Linux. Its compiler and its Node stay in tools/bloodlathe; nothing lands in the home folder
+HERE="$(cd "$(dirname "$0")" && pwd)"; G="$(cd "$HERE/../.." && pwd)/tools/bloodlathe"
+[ -x "$G/src/bloodlathe" ] || { echo "Not here yet: ../../fetch-tools.sh characters"; exit 1; }
+export HOME="$G/home" PATH="$G/node/bin:$G/home/.blood/bin:$PATH"
+exec "$G/src/bloodlathe" "$@"

@@ -1,0 +1,51 @@
+diff --git a/studio/bloodlathe/spin/join.blood b/studio/bloodlathe/spin/join.blood
+index b00007a..f86f415 100644
+--- a/studio/bloodlathe/spin/join.blood
++++ b/studio/bloodlathe/spin/join.blood
+@@ -196,7 +196,7 @@ pub fn seated(solid: Solid, tall: f32, part: Made, kind: Kind, other: bool, hand
+     }
+     let tries: Vec<Seat> = []
+     let known = kind == Kind.Hand && hand > 0.0
+-    for i in 0..(if known { 1u64 } else { 20u64 }) {
++    for i in 0..(if known { 1u64 } else if kind == Kind.Head { 30u64 } else { 20u64 }) {
+         let size = if known { tall * hand / wrist(part.solid, high) } else { tall / high * 0.07 * std.f32.exp(i.to_f32() * 0.08) }
+         let sum = math.Vec3.ZERO
+         let many: f32 = 0.0
+diff --git a/studio/bloodlathe/spin/main.blood b/studio/bloodlathe/spin/main.blood
+index a4d31d3..dd62c11 100644
+--- a/studio/bloodlathe/spin/main.blood
++++ b/studio/bloodlathe/spin/main.blood
+@@ -195,7 +195,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
+         for kind in [Kind.Head, Kind.Hand, Kind.Foot] {
+             let name = match kind { Kind.Head => "head", Kind.Hand => "hand", Kind.Foot => "foot" }
+             if roomy(out, name, "")? is .Some(sheet) {
+-                let part = made(sheet, roomy(out, name, "-normal")?, 99, trust, false, turns, square, level, false, quick) catch {
++                let part = made(sheet, roomy(out, name, "-normal")?, 99, trust, straight && kind == Kind.Head, turns, square, level, false, quick) catch {
+                     Unreadable { why } => {
+                         std.sys.Stdio.eprintln("$name.png: $why")
+                         return 1
+diff --git a/studio/bloodlathe/weight/bones.blood b/studio/bloodlathe/weight/bones.blood
+index f454310..2ce90da 100644
+--- a/studio/bloodlathe/weight/bones.blood
++++ b/studio/bloodlathe/weight/bones.blood
+@@ -110,8 +110,10 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
+     for e in 0u64..2 {
+         let side = if e == 0 { 1.0 } else { -1.0 }
+         let tip: Option<u64> = .None
++        let out: f64 = 0.0
++        for i in 0..n { if s.main[i] && !leg[i] && far[i] < FAR { out = out.max(side * (s.at[i].x - middle)) } }
+         for i in 0..n {
+-            if !s.main[i] || leg[i] || side * (s.at[i].x - middle) < 10.0 * step || far[i] >= FAR { continue }
++            if !s.main[i] || leg[i] || side * (s.at[i].x - middle) < (10.0 * step).max(0.7 * out) || far[i] >= FAR { continue }
+             if tip is .Some(t) && far[t] >= far[i] { continue }
+             tip = .Some(i)
+         }
+@@ -175,7 +177,7 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
+     let best: f64 = 1.15
+     let widest: f64 = 0.0
+     for k in 11..r.len() {
+-        if k > 61 { break }
++        if k > 120 { break }
+         widest = widest.max(r[k].long)
+         if widest / r[k].long > best { best = widest / r[k].long; neck = k }
+     }

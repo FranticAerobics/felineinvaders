@@ -36,6 +36,7 @@ tools/venv/bin/python scripts/trace_logo.py my-logo.png
 | `scripts/pub/` | The Reliaburger pub: the whole house from cellar to attic, built once from numbers, so that every picture and film plays in the same place. One version for film, one to walk through in a browser. The map and the rules for pictures in it: `models/pub/README.md`. |
 | `scripts/props/` | Hard things, built part by part: clean parts, materials that wear, a check for holes, gaps and loose ends, close-ups, and a comparison with the concept picture. The first one is a brass telescope. Its own README has the steps. |
 | `scripts/textures/` | Textures from a short text (Patina), for games, 3D web pages and film sets, with a bridge into Blender. Its own README says when to take it. |
+| `scripts/characters/` | A walking game character from drawings (Bloodlathe): one possible way, for small figures and quick tries, not for a hero or a film. Its own README says when to take it. |
 | `scripts/shot.py` | Photographs a page with the Chrome on the machine: any window size, phone or computer. |
 | `scripts/city_file.py` | Looks into the file of six pieces a city has on the event pages, and swaps one piece in it. |
 | `models/sreday/` | Outlines (`.svg`), gradient, the latest `render.png` (clear background), `angles/` and the angles PDF. The `.blend` and `.glb` are rebuilt by the script (not committed, 30 to 60 MB each). |
@@ -59,6 +60,7 @@ All free, no account needed.
 | 10 old typefaces from Google Fonts (`tools/fonts`) | signs and posters | OFL, Apache 2.0 |
 | TripoSG (`./fetch-tools.sh shapes`, 8 GB, only where it is needed) | a picture becomes a 3D shape | MIT |
 | Patina 1.1.0 (`./fetch-tools.sh textures`, only where it is needed) | textures from a short text | Apache 2.0 |
+| Bloodlathe (`./fetch-tools.sh characters`, 700 MB, only where it is needed), with its compiler Blood and Node | drawings become a walking character | MIT; the moves CC0 |
 | Python: Pillow, NumPy, OpenCV, scikit-image, Shapely, svgpathtools, trimesh, fontTools | tracing and mesh work | BSD / MIT / Apache |
 
 Left out on purpose: BlenderKit (its library needs a sign-in) and Sverchok (700 MB, no job for it yet).

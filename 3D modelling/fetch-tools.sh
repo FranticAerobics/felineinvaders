@@ -3,6 +3,7 @@
 # it skips what is already there. Nothing here needs an account or costs money.
 # ./fetch-tools.sh shapes   also fetches the model that turns a picture into a 3D shape (8 GB)
 # ./fetch-tools.sh textures   fetches only Patina, which makes textures from a short text
+# ./fetch-tools.sh characters   fetches only Bloodlathe, which makes a walking character from drawings
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 T="$HERE/tools"
@@ -17,6 +18,27 @@ if [ "${1:-}" = textures ]; then
   [ -x "$G/uv/bin/uv" ] || { python3 -m venv "$G/uv" && "$G/uv/bin/pip" install -q uv; }
   (cd "$G/src" && UV_CACHE_DIR="$G/cache" UV_PYTHON_INSTALL_DIR="$G/python" UV_PYTHON_PREFERENCE=only-managed "$G/uv/bin/uv" sync -q --frozen --no-dev) || exit 1
   rm -rf "$G/cache"; du -sh "$G"; exit
+fi
+
+if [ "${1:-}" = characters ]; then
+  echo "== Drawings become a walking character: Bloodlathe (MIT) =="
+  G="$T/bloodlathe"; mkdir -p "$G/home" "$HERE/../big/characters"; COMMIT=34feecd1b84624cb66fd343c4a77a8f2ca7a5df5; NODE=v24.24.0      # the versions that were tried
+  case "$(uname -sm)" in
+    "Darwin arm64")  N=darwin-arm64; SUM=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14 ;;
+    "Linux x86_64")  N=linux-x64;    SUM=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 ;;
+    "Linux aarch64") N=linux-arm64;  SUM=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 ;;
+    *) echo "It runs on a Mac with Apple silicon and on Linux; on a PC inside Ubuntu (WSL)."; exit 1 ;;
+  esac
+  if [ ! -x "$G/node/bin/node" ]; then
+    curl -sSfL -o "$G/node.tar.gz" "https://nodejs.org/dist/$NODE/node-$NODE-$N.tar.gz" && echo "$SUM  $G/node.tar.gz" | shasum -a 256 -c - >/dev/null || { echo "Node did not arrive whole; run this again."; exit 1; }
+    mkdir -p "$G/node" && tar -xzf "$G/node.tar.gz" -C "$G/node" --strip-components 1 && rm "$G/node.tar.gz" || exit 1
+  fi
+  if [ ! -d "$G/src" ]; then
+    rm -rf "$G/new"; git init -q "$G/new" && git -C "$G/new" fetch -q --depth 1 https://github.com/Sstobo/bloodlathe "$COMMIT" && git -C "$G/new" -c advice.detachedHead=false checkout -q FETCH_HEAD \
+      && git -C "$G/new" apply "$HERE/scripts/characters/big-heads.patch" && ln -s ../../../../../big/characters "$G/new/studio/creatures" && mv "$G/new" "$G/src" || exit 1
+  fi
+  "$HERE/scripts/characters/bloodlathe" setup || exit 1
+  du -sh "$G"; exit
 fi
 
 echo "== Apps =="

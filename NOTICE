@@ -13,3 +13,7 @@ The folder reliaburger/ comes from https://github.com/reliaburger/reliaburger
 (its marketing/ folder, commit 758f1b963a8d78ac94b509a8f640910af54cf488), where
 it was published under the Apache License 2.0. It stays under that licence. The
 paths in it were changed to fit its new place.
+
+The file 3D modelling/scripts/characters/big-heads.patch changes a few lines of
+Bloodlathe (https://github.com/Sstobo/bloodlathe) and holds the lines around
+them. Copyright (c) 2026 the Bloodlathe authors, MIT License.
