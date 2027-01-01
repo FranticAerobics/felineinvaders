@@ -17,3 +17,10 @@ paths in it were changed to fit its new place.
 The file 3D modelling/scripts/characters/big-heads.patch changes a few lines of
 Bloodlathe (https://github.com/Sstobo/bloodlathe) and holds the lines around
 them. Copyright (c) 2026 the Bloodlathe authors, MIT License.
+
+The folder engine/model comes unchanged from Bloodlathe
+(https://github.com/Sstobo/bloodlathe, its engine/model folder, commit
+34feecd1b84624cb66fd343c4a77a8f2ca7a5df5). Copyright (c) 2026 the Bloodlathe
+authors, MIT License, see engine/model/LICENSE. The file engine/web/feline.wasm
+also holds parts of the Blood language's own libraries
+(https://github.com/anomalyco/blood). Copyright (c) 2026 Anomaly, MIT License.

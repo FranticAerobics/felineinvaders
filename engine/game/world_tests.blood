@@ -1,0 +1,39 @@
+namespace feline
+
+test "he walks away from the camera when the stick goes up" {
+    let h = Hero {}
+    for _i in 0..120 { h.step(Wish { y: 1.0 }, 0.0, [], 1.0 / 60.0) }
+    assert h.at.z > 2.0 && h.at.z < 2.7
+    assert h.at.x.abs() < 0.01
+}
+
+test "running is faster, and he stops when nobody asks" {
+    let h = Hero {}
+    for _i in 0..60 { h.step(Wish { y: 1.0, run: true }, 0.0, [], 1.0 / 60.0) }
+    assert h.speed > 3.5
+    for _i in 0..60 { h.step(Wish {}, 0.0, [], 1.0 / 60.0) }
+    assert h.speed < 0.01
+}
+
+test "nobody ends up inside a crate, wherever he walks" (seed: u64, mut random: std.Tape) {
+    let all = crates()
+    let h = Hero {}
+    for _i in 0..400 {
+        let w = Wish { x: random.pick(21).to_f32() / 10.0 - 1.0, y: random.pick(21).to_f32() / 10.0 - 1.0, run: random.pick(2) == 1 }
+        h.step(w, 0.0, all, 1.0 / 30.0)
+        for c in all {
+            let inside = (h.at.x - c.at.x).abs() < c.half && (h.at.z - c.at.z).abs() < c.half
+            assert !inside
+        }
+    }
+}
+
+test "whoever runs straight into a crate stops, and gets past it at an angle" {
+    let all: Vec<Crate> = [Crate { at: math.Vec3 { x: 0.0, y: 0.35, z: 3.0 }, half: 0.35 }]
+    let h = Hero {}
+    for _i in 0..120 { h.step(Wish { y: 1.0, run: true }, 0.0, all, 1.0 / 60.0) }
+    assert h.speed < 0.7
+    assert h.at.z < 2.31
+    for _i in 0..120 { h.step(Wish { x: 0.7, y: 0.7, run: true }, 0.0, all, 1.0 / 60.0) }
+    assert h.at.z > 5.0
+}

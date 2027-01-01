@@ -1,0 +1,83 @@
+/// The world: one character who walks where he is told, crates he bumps into, and a camera that follows.
+namespace feline
+
+/// What the player asks for: a direction (x right, y away from the camera, each -1 to 1) and whether to run.
+@derive(Copy, Eq, Show)
+pub struct Wish { pub x: f32 = 0.0, pub y: f32 = 0.0, pub run: bool = false }
+
+@derive(Copy, Eq)
+pub struct Crate { pub at: math.Vec3, pub half: f32 }
+
+@derive(Copy, Eq)
+pub struct Hero {
+    pub at: math.Vec3 = math.Vec3.ZERO
+    pub yaw: f32 = 0.0
+    pub speed: f32 = 0.0
+    /// How fast he walks and jogs, in metres a second: taken from his own feet when his file is opened.
+    pub walk: f32 = WALK
+    pub jog: f32 = JOG
+    /// Short legs step quicker: how much quicker than the move was recorded.
+    pub brisk: f32 = 1.0
+}
+
+/// Radius of the circle he stands in, in metres.
+pub const GIRTH: f32 = 0.35
+pub const WALK: f32 = 1.3
+pub const JOG: f32 = 3.6
+/// The length of the legs the moves were recorded with, in metres.
+pub const LEGS: f32 = 0.93
+pub const FIELD: f32 = 12.0
+const TAU: f32 = 6.2831855
+
+/// The shortest way round from one direction to another.
+pub fn turn_to(from: f32, to: f32) -> f32 {
+    let d = std.f32.rem_euclid(to - from, TAU)
+    if d > TAU / 2.0 { d - TAU } else { d }
+}
+
+/// One moment of walking. `look` is where the camera looks, so that "up" on the stick is always away from it.
+pub fn Hero.step(mut h: Hero, w: Wish, look: f32, crates: Vec<Crate>, dt: f32) {
+    let push = std.f32.sqrt(w.x * w.x + w.y * w.y).min(1.0)
+    let goal = if push < 0.1 { 0.0 } else if w.run { h.jog * h.brisk * push } else { h.walk * h.brisk * push }
+    h.speed += (goal - h.speed) * (1.0 - std.f32.exp(-9.0 * dt))
+    if push >= 0.1 {
+        let to = look + std.f32.atan2(0.0 - w.x, w.y)
+        h.yaw += turn_to(h.yaw, to) * (1.0 - std.f32.exp(-11.0 * dt))
+    }
+    let was = h.at
+    h.at.x += std.f32.sin(h.yaw) * h.speed * dt
+    h.at.z += std.f32.cos(h.yaw) * h.speed * dt
+    for c in crates { h.at = out_of(h.at, c) }
+    h.at.x = h.at.x.max(-FIELD).min(FIELD)
+    h.at.z = h.at.z.max(-FIELD).min(FIELD)
+    // Only as fast as he really got on: whoever runs into a crate does not run on the spot.
+    if dt > 0.0 { h.speed = h.speed.min(std.f32.hypot(h.at.x - was.x, h.at.z - was.z) / dt) }
+}
+
+/// Pushes a circle out of a square, along the shortest way, so that he slides along a crate and does not stick to it.
+pub fn out_of(at: math.Vec3, c: Crate) -> math.Vec3 {
+    let near_x = at.x.max(c.at.x - c.half).min(c.at.x + c.half)
+    let near_z = at.z.max(c.at.z - c.half).min(c.at.z + c.half)
+    let dx = at.x - near_x
+    let dz = at.z - near_z
+    let d = std.f32.sqrt(dx * dx + dz * dz)
+    if d >= GIRTH { return at }
+    if d > 0.0001 { return math.Vec3 { x: near_x + dx / d * GIRTH, y: at.y, z: near_z + dz / d * GIRTH } }
+    // He is right inside: out through the nearest side.
+    let side = c.half + GIRTH
+    let ox = at.x - c.at.x
+    let oz = at.z - c.at.z
+    if ox.abs() > oz.abs() { math.Vec3 { x: c.at.x + (if ox < 0.0 { -side } else { side }), y: at.y, z: at.z } }
+    else { math.Vec3 { x: at.x, y: at.y, z: c.at.z + (if oz < 0.0 { -side } else { side }) } }
+}
+
+pub fn crates() -> Vec<Crate> {
+    let all: Vec<Crate> = []
+    for i in 0..10 {
+        let a = i.to_f32() * 2.399963
+        let r = 3.0 + i.to_f32() * 0.8
+        let half = 0.35 + (i % 3).to_f32() * 0.15
+        all.push(Crate { at: math.Vec3 { x: std.f32.sin(a) * r, y: half, z: std.f32.cos(a) * r }, half })
+    }
+    all
+}

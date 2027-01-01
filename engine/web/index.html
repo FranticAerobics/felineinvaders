@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Feline engine, a trial</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#434050;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font:500 15px/1.4 system-ui,sans-serif;color:#f3eef0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+#how{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));margin:0;text-align:center;text-wrap:balance;text-shadow:0 1px 6px #0009;pointer-events:none;transition:opacity .6s}
+#stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #fff6;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fffa}
+[hidden]{display:none!important}
+</style>
+<canvas tabindex="0" aria-label="A lime green cat on a floor with crates. Arrow keys walk, Shift runs, dragging turns the camera."></canvas>
+<div id="stick" hidden><i></i></div><p id="how" role="status">Opening</p>
+<script type="module">
+import { load } from './feline.js'; import { painter } from './draw.js';
+const $ = s => document.querySelector(s), canvas = $('canvas'), how = $('#how'), touch = matchMedia('(pointer:coarse)').matches, keys = new Set;
+let look = 0, tilt = .22, stick = null, wish = { x: 0, y: 0, run: false }, hold = false;
+addEventListener('keydown', e => { if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); how.style.opacity = 0; if (e.code.startsWith('Arrow')) e.preventDefault() } }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+// A finger on the left half is the stick, pushed to its rim he runs; on the right half, or with the mouse, it turns the camera.
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); if (e.pointerType == 'touch' && e.clientX < innerWidth / 2 && !stick) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; Object.assign($('#stick').style, { left: `${e.clientX}px`, top: `${e.clientY}px` }); $('#stick').hidden = false; how.style.opacity = 0 } });
+canvas.addEventListener('pointermove', e => { if (stick?.id == e.pointerId) { const dx = e.clientX - stick.x, dy = e.clientY - stick.y, n = Math.max(1, Math.hypot(dx, dy) / 44); stick.dx = dx / n / 44; stick.dy = dy / n / 44; $('#stick i').style.translate = `${stick.dx * 44}px ${stick.dy * 44}px` } else if (e.buttons) { look -= e.movementX * .006; tilt = Math.min(1.2, Math.max(.05, tilt + e.movementY * .004)) } });
+for (const w of ['pointerup', 'pointercancel']) canvas.addEventListener(w, e => { if (stick?.id == e.pointerId) { stick = null; $('#stick').hidden = true; $('#stick i').style.translate = '' } });
+const asked = () => { if (hold) return wish; if (stick) { const far = Math.hypot(stick.dx, stick.dy); return { x: stick.dx, y: -stick.dy, run: far > .9 } } const on = (...k) => k.some(c => keys.has(c)) ? 1 : 0; return { x: on('ArrowRight', 'KeyD') - on('ArrowLeft', 'KeyA'), y: on('ArrowUp', 'KeyW') - on('ArrowDown', 'KeyS'), run: !!on('ShiftLeft', 'ShiftRight') } };
+try {
+  const bring = async at => { const r = await fetch(at); if (!r.ok) throw Error(`${at} is not there`); return new Uint8Array(await r.arrayBuffer()) };
+  const [wasm, cat] = await Promise.all([bring('feline.wasm'), bring(new URLSearchParams(location.search).get('who') ?? '../../big/characters/lime-cat/lime-cat.glb')]);
+  const game = await load(wasm), h = game.open(cat), paint = painter(canvas); await paint.dress(game, h); const step = game.frame(h); let last = performance.now(), latest;
+  const once = dt => { const w = asked(), tall = innerHeight > innerWidth, f = step(dt, w.x, w.y, w.run, look, tilt, tall ? 5.2 : 4.2, innerWidth / innerHeight); paint.draw(f); latest = f; return f };
+  how.textContent = touch ? 'Left thumb walks, right thumb looks' : 'Arrows walk, Shift runs, drag to look';
+  (function go(now) { const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; if (!hold) once(dt); requestAnimationFrame(go) })(last);
+  /// For pictures and tests: the clock in our hands.
+  window.feline = { take(seconds, w = {}, from = look, up = tilt) { hold = true; wish = { x: 0, y: 0, run: false, ...w }; look = from; tilt = up; let f; for (let t = 0; t < seconds - 1e-6; t += 1 / 60) f = once(1 / 60); return [...f.slice(28, 31), f[35]] }, get now() { return [...latest] }, free() { hold = false } };
+} catch (e) { how.textContent = e.message }
+</script>
+</html>

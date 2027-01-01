@@ -1,0 +1,10 @@
+namespace feline
+
+test "a file that is no model is turned down, not a crash" {
+    assert fe_new(std.bytes.of_str("not a model")) == 0
+}
+
+test "a stale number for a game does nothing" {
+    let out: Vec<f32> = Vec.filled(36, 0.0)
+    assert fe_step(12345, 0.016, 0.0, 1.0, 0, 0.0, 0.2, 4.0, 1.6, mut out) == 0
+}

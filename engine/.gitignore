@@ -1,0 +1,5 @@
+# the language, fetched by make.sh setup
+tools/
+.blood*/
+# pictures of the page, made by make.sh look
+out/

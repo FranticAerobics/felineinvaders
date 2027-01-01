@@ -10,7 +10,7 @@ Nothing is ever deleted on the other side: a file that should go is taken away i
 Work happens here, in the clone, never inside Dropbox: two machines that open one file there end up with two of them.
 FELINE_BIG=<folder> uses any other folder in place of Dropbox. Needs nothing but Python and git.
 """
-import datetime, hashlib, json, os, re, shutil, subprocess, sys
+import ctypes, datetime, hashlib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__)); LIST = os.path.join(ROOT, "big-files.txt"); LAST = os.path.join(ROOT, ".last-carried.json"); NAME = "Feline Invaders"
 CARRIED = ["big", "3D modelling/models/pub/raw/kit", "3D modelling/models/statue-of-liberty/raw"] + ["3D modelling/models/gravy/raw/" + n for n in ("helpers", "heads", "likeness", "pictures", "sets", "version-5-every-step.bundle")]
@@ -29,6 +29,13 @@ def dropbox():
             if os.path.isdir(k.get("path", "")): return k["path"]
 
 
+def reachable(d):
+    """Can Dropbox's folder be opened? A Mac keeps it shut until somebody has clicked Enable in it, and keeps programs that were started in the background out of cloud folders unless they ask."""
+    if sys.platform == "darwin": ctypes.CDLL(None).setiopolicy_np(3, 0, 2)          # asks, for this run only: open what still lies in the cloud
+    try: os.listdir(d); return True
+    except OSError as e: print(f"Dropbox is signed in, but its folder does not open ({e.strerror}). On a Mac: click Dropbox at the side of a Finder window, then Enable. Then run this again."); return False
+
+
 def awake():
     """Dropbox only brings and sends while its program runs."""
     try:
@@ -44,8 +51,11 @@ def awake():
 def store():
     big = os.environ.get("FELINE_BIG")
     if big: return big if os.path.isdir(big) else None
-    d = dropbox(); f = d and os.path.join(d, NAME)
-    if f and os.path.isdir(f): awake(); return f
+    d = dropbox()
+    if not d: return
+    if not reachable(d): return False                                              # it has said why
+    f = os.path.join(d, NAME)
+    if os.path.isdir(f): awake(); return f
 
 
 def files(base):
@@ -109,7 +119,9 @@ def start():
     if behind and git("merge", "-q", "--ff-only", "@{u}")[0]: print(f"STOP: {behind} newer commits on GitHub do not fit onto the work here. Put them together before going on."); return 1
     print(f"Code: {'brought ' + str(behind) + ' commits' if behind else 'newest'}, {git('log', '-1', '--format=%h of %ad: %s', '--date=short')[1]}" + (f"; {ahead} commits here are not pushed yet" if ahead else ""))
     big = store()
-    if not big: print("Big files: no Dropbox folder on this machine. Install Dropbox, sign in, then: python3 work.py setup"); return 2
+    if not big:
+        if big is None: print("Big files: no Dropbox folder on this machine. Install Dropbox, sign in, then: python3 work.py setup")
+        return 2
     both = carry(big, False); late = owed(big)
     for c in late: print(f"  Not the same as git says: {c}. Either Dropbox is still bringing it, or the other machine has not pushed its last commit. Run this again in a while.")
     print("Ready." if not late and not both else "Not everything is here yet, see above."); return 1 if late or both else 0
@@ -121,7 +133,7 @@ def finish():
         carry(big, False); left += [f"changed on two machines: {f}" for f in carry(big, True)]
         lines = summary(big); text = "# What Dropbox holds for this repository. Written by work.py finish; do not edit.\n" + "\n".join(lines) + "\n"
         if not os.path.exists(LIST) or open(LIST, encoding="utf-8").read() != text: open(LIST, "w", encoding="utf-8", newline="\n").write(text)
-    else: left += [f"no Dropbox folder on this machine, so only here: {l.split('  ', 1)[1].strip()}" for l in summary(ROOT)]
+    else: left += [f"not in Dropbox, so only here: {l.split('  ', 1)[1].strip()}" for l in summary(ROOT)]
     left += [f"not committed: {l[3:]}" for l in git("status", "--porcelain")[1].splitlines()] + [f"made by hand, no script builds it, put it into big/: {f}" for f in by_hand()]
     git("fetch", "-q", "origin"); n = git("log", "--oneline", "--branches", "--not", "--remotes")[1].splitlines()
     left += [f"not pushed: {l}" for l in n] + ([f"stashed: {l}" for l in git("stash", "list")[1].splitlines()])
@@ -132,6 +144,7 @@ def finish():
 def setup():
     d = dropbox()
     if not d: print("Dropbox is not signed in on this machine yet."); return 1
+    if not reachable(d): return 1
     os.makedirs(os.path.join(d, NAME), exist_ok=True); print(f"The big files live in {os.path.join(d, NAME)}"); return 0
 
 

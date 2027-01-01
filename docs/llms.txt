@@ -15,6 +15,7 @@ Everything in the repository except the two cats and the logos, which stay with 
 
 - `3D modelling`: a kit that turns flat artwork into 3D with Blender and free tools, and the models made with it. How each one was built, and what was learned, is in `3D modelling/README.md`.
 - `Art director`: a tool that looks at every new picture before it goes out, first as a flat idea, then as the finished piece.
+- `engine`: the start of an engine for small 3D games in the browser, written in the Blood language. A trial so far: one character walks about.
 - `reliaburger`: films, characters and slides for Reliaburger (https://reliaburger.com), and the generator that turns a text file into a slide deck. How to use it is in `reliaburger/slides/README.md`.
 - `docs`: this page, with the live 3D logo.
 
@@ -100,6 +101,19 @@ This uses Bloodlathe (https://github.com/Sstobo/bloodlathe, MIT licence). It car
 - `orders` prints the words for each drawing and names the pictures to attach. Save each drawing as `big/characters/my-hero/source/<its name>.png`, in the folder of the repository.
 - `build` takes one to four minutes. The result is `3D modelling/tools/bloodlathe/src/out/figure/my-hero/my-hero.glb`. It also shows it at http://localhost:4170; the small server behind that page runs until you stop it.
 - A tail that swings, pictures, a ten second film, and what we learned: `3D modelling/scripts/characters/README.md`.
+
+## How to let a character walk about in the browser
+
+The start of an engine for small 3D games, written in the Blood language (https://github.com/anomalyco/blood, MIT licence). It is a trial: one character walks and jogs on a floor with crates, and a camera follows. It takes any character made with Bloodlathe, see above. It runs on a Mac with Apple silicon and Homebrew; Linux should work, but we have not tried it. In the folder `engine`:
+
+    ./make.sh setup
+    ./make.sh build
+    ./make.sh play ../big/characters/my-hero/my-hero.glb
+
+- `setup` fetches the language, once, at the version that was tried. On a Mac it also installs LLVM with Homebrew, about 2 GB.
+- `build` checks the code, runs its tests and makes `web/feline.wasm`. It takes a few seconds.
+- `play` prints an address to open. Arrows walk, Shift runs, dragging turns the camera; on a phone the left thumb walks and the right one looks. The character has to lie somewhere in the folder of the repository.
+- The rules of the game are in `game/`, the drawing is in `web/draw.js`. What was measured and learned: `engine/README.md`.
 
 ## How to build the Reliaburger pub
 

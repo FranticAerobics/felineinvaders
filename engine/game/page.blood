@@ -1,0 +1,94 @@
+/// What the page may call. A game is a number to it; text, points and pictures are copied out once, a picture's worth of numbers every frame.
+namespace feline
+
+/// Numbers before the bones in what `fe_step` fills: the camera (16), where he stands (16), the eye (3), his speed (1).
+pub const HEAD: u64 = 36
+
+@export("fe_new")
+pub fn fe_new(file: [u8]) -> u64 {
+    let g: Option<Game> = try { .Some(Game.open(file)?) } catch { model.Bad { .. } => .None }
+    match move g {
+        .Some(one) => match std.hot.try_box_new<Game>(move one) { .Ok(h) => h, .Err(_) => 0 },
+        .None => 0,
+    }
+}
+
+/// what: 0 parts, 1 bones, 2 pictures, 3 crates, 4 bytes of points in part i, 5 bytes of its triangles, 6 its picture (or 999), 7 bytes of picture i.
+@export("fe_count")
+pub fn fe_count(h: u64, what: u32, i: u32) -> u32 {
+    let k = i.to_u64()
+    std.hot.try_with_box<Game, u32>(h) { g =>
+        let n: u64 = match what {
+            0 => g.who.parts.len(),
+            1 => g.who.bones.len(),
+            2 => g.who.pictures.len(),
+            3 => g.crates.len(),
+            4 => g.who.parts[k].points.len(),
+            5 => g.who.parts[k].order.len(),
+            6 => g.who.materials[g.who.parts[k].material].picture ?? 999,
+            7 => g.who.pictures[k].len(),
+            _ => 0,
+        }
+        n.to_u32()
+    } ?? 0
+}
+
+/// Copies out what `fe_count` measured with 4, 5 or 7.
+@export("fe_copy")
+pub fn fe_copy(h: u64, what: u32, i: u32, mut out: [u8]) -> u32 {
+    let k = i.to_u64()
+    std.hot.try_with_box<Game, u32>(h) { g =>
+        let from: [u8] = match what { 4 => g.who.parts[k].points.view_of(), 5 => g.who.parts[k].order.view_of(), _ => g.who.pictures[k].view_of() }
+        if from.len() != out.len() { return 0 }
+        for n in 0..from.len() { out[n] = from[n] }
+        from.len().to_u32()
+    } ?? 0
+}
+
+@export("fe_crates")
+pub fn fe_crates(h: u64, mut out: [f32]) -> u32 {
+    std.hot.try_with_box<Game, u32>(h) { g =>
+        for i in 0..g.crates.len() {
+            let c = g.crates[i]
+            out[i * 4] = c.at.x
+            out[i * 4 + 1] = c.at.y
+            out[i * 4 + 2] = c.at.z
+            out[i * 4 + 3] = c.half
+        }
+        g.crates.len().to_u32()
+    } ?? 0
+}
+
+/// One moment of the game, and everything the page needs to draw it.
+@export("fe_step")
+pub fn fe_step(h: u64, dt: f32, x: f32, y: f32, run: u32, look: f32, tilt: f32, far: f32, wide: f32, mut out: [f32]) -> u32 {
+    let .Some(g) = std.hot.try_box_take<Game>(h) else { return 0 }
+    g.step(Wish { x, y, run: run != 0 }, look, dt)
+    let eye = g.eye(look, tilt, far)
+    let chest = math.Vec3 { x: g.hero.at.x, y: 0.95, z: g.hero.at.z }
+    let cam = math.Mat4.perspective_rh_no(0.75, wide, 0.05, 80.0).mul(math.Mat4.look_at_rh(eye, chest, math.Vec3.Y))
+    put(mut out, 0, cam)
+    put(mut out, 16, math.Mat4.from_rotation_translation(math.Quat.from_rotation_y(g.hero.yaw), g.hero.at))
+    out[32] = eye.x
+    out[33] = eye.y
+    out[34] = eye.z
+    out[35] = g.hero.speed
+    for i in 0..g.skin.len() { put(mut out, HEAD + i * 16, g.skin[i]) }
+    let n = g.skin.len().to_u32()
+    if std.hot.try_box_put<Game>(h, move g) is .Some(_) { return 0 }
+    n
+}
+
+/// For measuring: poses `many` characters once, each at another moment of his walk, and answers something that depends on all of them.
+@export("fe_crowd")
+pub fn fe_crowd(h: u64, many: u32, t: f32) -> f32 {
+    std.hot.try_with_box_mut<Game, f32>(h) { mut g =>
+        let sum: f32 = 0.0
+        for i in 0..many.to_u64() {
+            g.who.pose(g.walks, t + i.to_f32() * 0.037, mut g.now)
+            g.who.stand(g.now, mut g.at, mut g.skin)
+            sum += g.skin[5].w_axis.y
+        }
+        sum
+    } ?? 0.0
+}

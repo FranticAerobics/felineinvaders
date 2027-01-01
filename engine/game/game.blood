@@ -1,0 +1,114 @@
+/// The game as a whole: the character from his file, the world he walks in, and what the page needs to draw one picture.
+namespace feline
+
+pub struct Game {
+    pub who: model.Model
+    pub hero: Hero = Hero {}
+    pub crates: Vec<Crate>
+    pub stands: u64
+    pub walks: u64
+    pub jogs: u64
+    pub idle: f32 = 0.0
+    /// How far he is through one pair of steps, 0 to 1: walk and jog share it, so that his feet keep time when one becomes the other.
+    pub stride: f32 = 0.0
+    pub now: Vec<model.Stand> = []
+    pub other: Vec<model.Stand> = []
+    pub at: Vec<math.Mat4> = []
+    pub skin: Vec<math.Mat4> = []
+}
+
+pub fn Game.open(file: [u8]) -> Game fails { model.Bad } {
+    let who = model.read(file)?
+    let stands = who.move_named("Idle_Loop") ?? 0
+    let walks = who.move_named("Walk_Loop") ?? stands
+    let jogs = who.move_named("Jog_Fwd_Loop") ?? walks
+    if who.moves.len() == 0 { fail model.Bad { why: "he has no moves" } }
+    let hero = Hero { walk: pace(who, walks) ?? WALK, jog: pace(who, jogs) ?? JOG, brisk: std.f32.sqrt(LEGS / legs(who)).max(0.7).min(2.2) }
+    Game { who: move who, hero: move hero, crates: crates(), stands, walks, jogs }
+}
+
+/// How fast the ground has to pass under a move that runs on the spot, so that the foot which stands does not slide. In metres a second.
+/// A foot stands while it is as low as it gets, within a twentieth of the length of his legs, and then it goes backwards exactly as fast as he goes forwards.
+pub fn pace(m: model.Model, which: u64) -> Option<f32> {
+    let .Some(left) = m.bone("ball_l") else { return .None }
+    let .Some(right) = m.bone("ball_r") else { return .None }
+    let now: Vec<model.Stand> = []
+    let at: Vec<math.Mat4> = []
+    let skin: Vec<math.Mat4> = []
+    let steps: u64 = 120
+    let long = m.moves[which].seconds
+    let feet: Vec<[math.Vec4; 2]> = []
+    let floor: f32 = 1000.0
+    for i in 0..=steps {
+        m.pose(which, i.to_f32() / steps.to_f32() * long * 0.99999, mut now)
+        m.stand(now, mut at, mut skin)
+        let two: [math.Vec4; 2] = [at[left].w_axis, at[right].w_axis]
+        floor = floor.min(two[0].y).min(two[1].y)
+        feet.push(two)
+    }
+    let low = floor + legs(m) * 0.05
+    let back: Vec<f32> = []
+    for i in 1..feet.len() {
+        for k in 0..2 {
+            if feet[i][k].y < low && feet[i - 1][k].y < low { back.push(feet[i - 1][k].z - feet[i][k].z) }
+        }
+    }
+    if back.len() < 4 { return .None }
+    // The middle one: a foot that only skims the floor on its way forward does not count for much.
+    back.sort_by { a, b => if a < b { .Less } else if a > b { .Greater } else { .Equal } }
+    let found = back[back.len() / 2] * steps.to_f32() / long
+    if found > 0.05 && found < 12.0 { .Some(found) } else { .None }
+}
+
+/// How high his hips are when he rests, in metres; a grown person's if nobody can say.
+pub fn legs(m: model.Model) -> f32 {
+    let .Some(hips) = m.bone("pelvis") else { return LEGS }
+    let now: Vec<model.Stand> = [b.rest for b in m.bones]
+    let at: Vec<math.Mat4> = []
+    let skin: Vec<math.Mat4> = []
+    m.stand(now, mut at, mut skin)
+    at[hips].w_axis.y.max(0.05)
+}
+
+/// How much of the faster move is in it: 0 at `low` metres a second, 1 at `high`.
+pub fn share(speed: f32, low: f32, high: f32) -> f32 { ((speed - low) / (high - low)).max(0.0).min(1.0) }
+
+pub fn Game.step(mut g: Game, w: Wish, look: f32, dt: f32) {
+    g.hero.step(w, look, g.crates, dt)
+    g.idle += dt
+    let fast = share(g.hero.speed, g.hero.walk * g.hero.brisk, g.hero.jog * g.hero.brisk)
+    let walk_long = g.who.moves[g.walks].seconds
+    let jog_long = g.who.moves[g.jogs].seconds
+    // The feet go as fast as the ground: each move is played at the speed it was recorded for, times how much faster or slower he is.
+    let rate = (1.0 - fast) / walk_long * (g.hero.speed / g.hero.walk) + fast / jog_long * (g.hero.speed / g.hero.jog)
+    g.stride = std.f32.rem_euclid(g.stride + rate * dt, 1.0)
+    g.who.pose(g.stands, g.idle, mut g.now)
+    let going = share(g.hero.speed, 0.03, g.hero.walk * g.hero.brisk * 0.7)
+    if going > 0.0 {
+        g.who.pose(g.walks, g.stride * walk_long, mut g.other)
+        if fast > 0.0 {
+            let slow = g.other.clone()
+            g.who.pose(g.jogs, g.stride * jog_long, mut g.other)
+            model.blend(slow, mut g.other, fast)
+        }
+        model.blend(g.now.clone(), mut g.other, going)
+        g.now = g.other.clone()
+    }
+    g.who.stand(g.now, mut g.at, mut g.skin)
+}
+
+/// The camera: behind him, a little above, looking at his chest.
+pub fn Game.eye(g: Game, look: f32, tilt: f32, far: f32) -> math.Vec3 {
+    let flat = std.f32.cos(tilt) * far
+    math.Vec3 { x: g.hero.at.x - std.f32.sin(look) * flat, y: 1.0 + std.f32.sin(tilt) * far, z: g.hero.at.z - std.f32.cos(look) * flat }
+}
+
+pub fn put(mut out: [f32], from: u64, m: math.Mat4) {
+    let cols: [math.Vec4; 4] = [m.x_axis, m.y_axis, m.z_axis, m.w_axis]
+    for i in 0..4 {
+        out[from + i * 4] = cols[i].x
+        out[from + i * 4 + 1] = cols[i].y
+        out[from + i * 4 + 2] = cols[i].z
+        out[from + i * 4 + 3] = cols[i].w
+    }
+}
