@@ -215,6 +215,35 @@ def joined_up(me):
     m.vertices.add(n); m.vertices.foreach_set("co", co.ravel()); m.loops.add(len(vi)); m.loops.foreach_set("vertex_index", new.astype(np.int32)); m.polygons.add(len(tot)); m.polygons.foreach_set("loop_start", start); m.update(calc_edges=True); m.uv_layers.new(name="bake"); return m
 
 
+def apart(me, n=2048):
+    """Laid flat, a pleated coat or a strand of clay comes to lie on itself, and the dark inside of a pleat is painted across the front. So whatever lies on something else is cut off and gets a place of its own. True if there was any."""
+    uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", uv); uv = uv.reshape(-1, 2); me.calc_loop_triangles(); m = len(me.loop_triangles); tri = np.empty(m * 3, np.int32); me.loop_triangles.foreach_get("loops", tri); of = np.empty(m, np.int32); me.loop_triangles.foreach_get("polygon_index", of)
+    T = uv[tri.reshape(-1, 3)].astype(np.float64) * n; d = np.roll(T, -1, 1) - T; turn = np.sign(d[:, 0, 0] * d[:, 1, 1] - d[:, 0, 1] * d[:, 1, 0]); lo = np.floor(T.min(1) - .5).astype(int); wide = (np.ceil(T.max(1) - .5).astype(int) - lo + 1).max(1); s = 4; who, dot = [], []
+    while True:                                                              # which face owns which dots
+        part = np.flatnonzero((wide <= s) & (wide > (0 if s == 4 else s // 2)) & (turn != 0)); g = np.arange(s); gx, gy = (q.ravel() for q in np.meshgrid(g, g)); step = max(1, 4_000_000 // (s * s))
+        for k_ in range(0, len(part), step):
+            q = part[k_:k_ + step]; x, y = lo[q, 0:1] + gx, lo[q, 1:2] + gy; on = np.ones(x.shape, bool)
+            for c in range(3): on &= (d[q, c, 0:1] * (y + .5 - T[q, c, 1:2]) - d[q, c, 1:2] * (x + .5 - T[q, c, 0:1])) * turn[q, None] > 1e-3
+            on &= (x >= 0) & (y >= 0) & (x < n) & (y < n); r, _ = np.nonzero(on); who.append(of[q[r]]); dot.append((y * n + x)[on])
+        if s >= n: break
+        s *= 2
+    who, dot = np.concatenate(who), np.concatenate(dot); o = np.lexsort((who, dot)); who, dot = who[o], dot[o]; second = np.zeros(len(dot), bool); second[1:] = (dot[1:] == dot[:-1]) & (who[1:] != who[:-1]); off = np.flatnonzero(np.bincount(who[second], minlength=len(me.polygons)) > 0)
+    if not len(off): return False
+    shift = np.zeros((len(me.polygons), 2), np.float32); shift[off] = np.stack([2 + np.arange(len(off)) % 40, 2 + np.arange(len(off)) // 40], 1); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", tot); me.uv_layers["bake"].uv.foreach_set("vector", (uv + np.repeat(shift, tot, 0)).ravel()); return True
+
+
+def wide_enough(me, size, least=2.4):
+    """A patch thinner than a dot gets no colour of its own and shows that of its neighbour: pale slits along every panel and chair leg. So each patch is stretched until it is a little over two dots wide, both ways. True if there was anything to stretch."""
+    n = len(me.loops); q = np.empty(n * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", q); q = q.reshape(-1, 2); vi = np.empty(n, np.int32); me.loops.foreach_get("vertex_index", vi); start = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_start", start); tot = np.empty(len(start), np.int32); me.polygons.foreach_get("loop_total", tot)
+    r = np.round(q * 262144).astype(np.int64); _, node = np.unique(np.stack([vi.astype(np.int64), r[:, 0] * 1048576 + r[:, 1]], 1), axis=0, return_inverse=True); node = node.ravel(); lab = np.arange(node.max() + 1)
+    while True:                                                              # everybody takes the lowest number among those they touch, until nothing changes
+        was = lab.copy(); np.minimum.at(lab, node, np.repeat(np.minimum.reduceat(lab[node], start), tot)); lab = lab[lab]
+        if (lab == was).all(): break
+    of = lab[node]; lo, hi = np.full((len(lab), 2), 9., np.float32), np.full((len(lab), 2), -9., np.float32)
+    for d in (0, 1): np.minimum.at(lo[:, d], of, q[:, d]); np.maximum.at(hi[:, d], of, q[:, d])
+    wide = (hi - lo) * size; s = np.where((wide < least) & (wide > 1e-3), least / np.maximum(wide, 1e-3), 1.); thin = s[of]; me.uv_layers["bake"].uv.foreach_set("vector", (lo[of] + (q - lo[of]) * thin).ravel().astype(np.float32)); return bool((s > 1).any())
+
+
 def spread(o, black=None):
     """A flat place in the picture for every face: bigger for what is read (posters, screens, labels), smaller for what is far away, next to nothing for what never gets any light (black, from unlit())."""
     me = o.data; bpy.context.view_layer.objects.active = o; [q.select_set(q == o) for q in scene.objects]; uv = me.uv_layers.get("bake") or me.uv_layers.new(name="bake"); me.uv_layers.active = uv
@@ -223,19 +252,21 @@ def spread(o, black=None):
     names = [m.name for m in me.materials]; mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("material_index", mi); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", tot); w = np.array([.45 if "rug" in n else .8 if "tv" in n else 1. for n in names])[mi]; ce = np.empty(len(mi) * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3)
     if o.name.startswith("street"): d = np.hypot(np.maximum(0, np.maximum(-3 - ce[:, 0], ce[:, 0] - 13.4)), np.maximum(0, np.maximum(-2.9 - ce[:, 1], ce[:, 1] - 8))); w *= np.clip(1.25 - d * .05 - np.maximum(0, ce[:, 2] - 3.2) * .10, .22, 1.25) * np.array([2.4 if "gild" in n or "gold" in n else 1. for n in names])[mi]
     if o.name.startswith("attic"): w *= np.where(ce[:, 2] > A + 2.2, .7, 1.)
-    if black is not None: w = w * np.where(black, .10, 1.)
-    q = np.empty(len(me.loops) * 2, np.float32); uv = flat.uv_layers["bake"]; uv.uv.foreach_get("vector", q); q = q.reshape(-1, 2) * np.repeat(w, tot)[:, None]; uv.uv.foreach_set("vector", q.ravel().astype(np.float32)); size = SIZE.get(o.name, 2048)
-    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=1.5 / size, shape_method="AABB"); bpy.ops.object.mode_set(mode="OBJECT")
+    if black is not None: w = w * black
+    q = np.empty(len(me.loops) * 2, np.float32); uv = flat.uv_layers["bake"]; uv.uv.foreach_get("vector", q); q = q.reshape(-1, 2) * np.repeat(w, tot)[:, None]; uv.uv.foreach_set("vector", q.ravel().astype(np.float32)); size = 1024 if black is None else SIZE.get(o.name, 1024 if o.name.split(",")[0] not in ZONES else 2048)
+    for more in (False, True):                                               # laid out, what lies on itself cut off, the thin ones made wider, laid out again
+        if more and not apart(flat) | wide_enough(flat, size): break
+        bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=1.5 / size, shape_method="AABB"); bpy.ops.object.mode_set(mode="OBJECT")
     q = np.empty(len(me.loops) * 2, np.float32); flat.uv_layers["bake"].uv.foreach_get("vector", q); me.uv_layers["bake"].uv.foreach_set("vector", q); bpy.data.objects.remove(t); bpy.data.meshes.remove(flat); bpy.context.view_layer.objects.active = o; q = q.reshape(-1, 2); return float(q.min()), float(q.max())
 
 
 def unlit(o, tag, gain):
-    """Which faces stay black: undersides, backs, the mortar below the tiles. A quick, small picture tells; they used to take up to half of the big one."""
+    """How much room a face needs: a tenth of its size if it stays black (undersides, backs, the mortar below the tiles), half if it is only dim, such as a coat in a dark corner. A quick, small picture tells; the black ones used to take up to half of the big one."""
     me = o.data; im = bpy.data.images.new("quick", 1024, 1024, float_buffer=True, alpha=False); n = len(me.polygons)
     for m in {m for m in me.materials if m}: N = m.node_tree.nodes; q = N.get("BAKE") or N.new("ShaderNodeTexImage"); q.name = "BAKE"; q.image = im; N.active = q
-    light.at(tag); scene.cycles.samples = 12; b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_color = True; bpy.ops.object.bake(type="COMBINED", uv_layer="bake", margin=2, margin_type="EXTEND", use_clear=True); px = np.empty(1024 * 1024 * im.channels, np.float32); im.pixels.foreach_get(px); px = px.reshape(1024, 1024, -1)[..., :3].max(2) * 2. ** (light.EXPOSURE[tag] + gain); bpy.data.images.remove(im)
+    light.at(tag); scene.cycles.samples = 48; b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_color = True; bpy.ops.object.bake(type="COMBINED", uv_layer="bake", margin=2, margin_type="EXTEND", use_clear=True); px = np.empty(1024 * 1024 * im.channels, np.float32); im.pixels.foreach_get(px); px = px.reshape(1024, 1024, -1)[..., :3].max(2) * 2. ** (light.EXPOSURE[tag] + gain); bpy.data.images.remove(im)
     uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", uv); me.calc_loop_triangles(); tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("loops", tri); of_ = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get("polygon_index", of_)
-    P = np.einsum("sk,tkc->tsc", np.random.default_rng(0).dirichlet((1, 1, 1), 24), uv.reshape(-1, 2)[tri.reshape(-1, 3)]); i = np.clip((P * 1024).astype(int), 0, 1023); v = np.quantile(px[i[..., 1], i[..., 0]], .9, axis=1); best = np.zeros(n); np.maximum.at(best, of_, v); return best < .0035
+    P = np.einsum("sk,tkc->tsc", np.random.default_rng(0).dirichlet((1, 1, 1), 24), uv.reshape(-1, 2)[tri.reshape(-1, 3)]); i = np.clip((P * 1024).astype(int), 0, 1023); v = px[i[..., 1], i[..., 0]]; v = np.maximum(np.quantile(v, .9, axis=1), v.mean(1)); best = np.zeros(n); np.maximum.at(best, of_, v); return np.where(best < .0008, .10, np.where(best < .0035, .5, 1.))
 
 
 def gpu():
@@ -277,7 +308,7 @@ def bake():
         with bpy.data.libraries.load(os.path.join(OUT_, "Gravy.blend")) as (p, q): q.objects = p.objects
         g = q.objects[0]; s.collection.objects.link(g); g.name = "Gravy's shadow"; m = bpy.data.materials.new("Gravy's shadow"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.10, .05, .028, 1); g.data.materials.clear(); g.data.materials.append(m); say("Gravy lies in his basket")
     for o in [q for q in s.objects if q.type == "MESH" and (q.name.split(",")[0] in want or (q.name.startswith("leaf") and "leaf" in want)) and not q.name.endswith((", glass", ", flames"))]:
-        room = o.name.split(",")[0]; when, up = ZONES.get(room, ("evening", .5))[:2]; size = SIZE.get(o.name, 1024 if room not in ZONES else 2048) // less; spread(o); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o; black = unlit(o, "day" if room == "street" else when, 0 if room == "street" else up); lo, hi = spread(o, black); say(o.name, len(o.data.polygons), f"faces laid out, {black.mean():.0%} of them black", round(lo, 3), round(hi, 3)); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o
+        room = o.name.split(",")[0]; when, up = ZONES.get(room, ("evening", .5))[:2]; size = SIZE.get(o.name, 1024 if room not in ZONES else 2048) // less; spread(o); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o; black = unlit(o, "day" if room == "street" else when, 0 if room == "street" else up); lo, hi = spread(o, black); say(o.name, len(o.data.polygons), f"faces laid out, {(black < .2).mean():.0%} of them black", round(lo, 3), round(hi, 3)); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o
         for tag in ((when, "day") if room == "street" else (when,)):
             pics = {k_: bpy.data.images.new(f"{o.name} {k_}", size, size, float_buffer=True, alpha=False) for k_ in ("light", "paint")}
             for k_, kind, n in (("paint", "DIFFUSE", 2), ("light", "COMBINED", samples)):
@@ -305,6 +336,7 @@ def gravy(faces=240000, size=4096):
     for n, me, M in high: o = bpy.data.objects.new("real " + n, me); s.collection.objects.link(o); o.matrix_world = M; real.append(o)
     say("the real one", [len(o.data.polygons) for o in real]); body = max(real, key=lambda o: len(o.data.polygons)); low = body.copy(); low.data = body.data.copy(); low.name = "Gravy, light"; s.collection.objects.link(low); m = low.modifiers.new("fewer", "DECIMATE"); m.ratio = faces / (len(low.data.polygons) * 2); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(low.evaluated_get(bpy.context.evaluated_depsgraph_get())); low.modifiers.clear(); low.data = me; me.name = "Gravy, light"; say("the light one", len(me.polygons))
     [me.attributes.remove(q) for q in list(me.attributes) if not q.is_required and not q.is_internal]; [me.uv_layers.remove(q) for q in list(me.uv_layers)]; me.shade_smooth(); me.uv_layers.new(name="bake"); bpy.context.view_layer.objects.active = low; [q.select_set(q == low) for q in s.objects]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=.002, area_weight=.5); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=1.5 / size, shape_method="AABB"); bpy.ops.object.mode_set(mode="OBJECT"); say("laid out")
+    if apart(me, size): bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=1.5 / size, shape_method="AABB"); bpy.ops.object.mode_set(mode="OBJECT"); say("nothing lies on itself")
     for q in s.objects:
         if q.type == "LIGHT" and q.light_linking.receiver_collection and q.light_linking.receiver_collection.name != "everything but Gravy": q.light_linking.receiver_collection = None      # his own lamp; the lamps of the pub are out while he is painted
     mat = bpy.data.materials.new("Gravy, picture"); mat.use_nodes = True; me.materials.clear(); me.materials.append(mat); s.render.bake.use_selected_to_active = True; s.render.bake.cage_extrusion = .02; s.render.bake.max_ray_distance = .05; s.render.bake.margin = 24; s.render.bake.view_from = "ABOVE_SURFACE"; c = s.cycles; c.max_bounces = 8; c.use_denoising = False; c.caustics_reflective = c.caustics_refractive = False; [q.select_set(q in real or q == low) for q in s.objects]; bpy.context.view_layer.objects.active = low; pics = {}

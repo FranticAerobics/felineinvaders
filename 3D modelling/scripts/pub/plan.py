@@ -37,5 +37,5 @@ TABLES = [(2.75, 1.08, 'round'), (2.9, 5.2, 'round'), (7.1, 2.75, 'round'), (9.9
 # openings: (from, to, bottom, top)
 FRONT = dict(windows=[(.7, 3.7, .80, 2.62), (7.3, 10.3, .80, 2.62)], door=(4.62, 6.38, 0, 2.62), sash=[(1.0, 2.1), (3.6, 4.7), (6.3, 7.4), (8.9, 10.0)])
 SIDE = dict(bar=[(.95, 2.75, .80, 2.62)], kitchen=[(9.2, 10.9, 1.55, 2.55)], yard=(12.7, 13.7, 0, 2.15), sash=[(2.2, 3.3)], corridor=(6.0, 6.8))
-CUTS = dict(x=(3.3, 3.45, 5.4, 5.55, 5.7), y=(5.6, 5.75, 7.05, HOUSE, SALOON, 7.75, 11.5, WING, 13.05, 13.17))      # where one room ends and the next begins: for the browser a wall is cut here, so that every piece gets the light of its own room
+CUTS = dict(x=(3.3, 3.45, 5.4, 5.55, 5.7), y=(5.6, 5.75, 7.05, HOUSE, SALOON, 7.75, 11.5, WING, 13.05, 13.17), z=(CEIL["bar"] + .03, CEIL["rooms"] + .03))      # where one room ends and the next begins: for the browser a wall is cut here, so that every piece gets the light of its own room; z: just above a ceiling, so that no square is half in the room and half in the dark above it
 LANTERN = (7.3, 9.3, 9.7, 12.2)         # the glass roof over the kitchen (x0, y0, x1, y1)

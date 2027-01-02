@@ -212,10 +212,10 @@ def guest(bed=(.82, 6.42), turn=-8, size=.80):
 
 
 def his_light(bed=(.82, 6.42)):
-    """The lamps of the pub would turn Gravy orange. So he has two small ones of his own, one behind him and one from the side of the fire, low enough that every strand throws its little shadow, and of the fire only half: he stays the brown he was approved in."""
+    """The lamps of the pub would turn Gravy orange. So he has two small ones of his own, one behind him and one from the side of the fire, low enough that every strand throws its little shadow, and of the fire only a fifth: he stays the brown he was approved in."""
     c = bpy.data.collections.get("Gravy, asleep")
     if not c or not c.objects: return
-    k.room("Gravy, asleep"); his = [k.lamp("Gravy's own light", "AREA", k.aim(at, (.90, 6.42, .36)), power, (.90, .95, 1.), size, tag="evening house night") for at, power, size in (((1.25, 7.15, 1.60), 9.5, .26), ((.20, 5.62, 1.55), 5.2, .18))]; him, rest = bpy.data.collections.new("lit by Gravy's own light"), bpy.data.collections.new("everything but Gravy")
+    k.room("Gravy, asleep"); his = [k.lamp("Gravy's own light", "AREA", k.aim(at, (.90, 6.42, .36)), power, (.90, .95, 1.), size, tag="evening house night") for at, power, size in (((1.25, 7.15, 1.60), 9.5, .26), ((.20, 5.62, 1.55), 7., .18))]; him, rest = bpy.data.collections.new("lit by Gravy's own light"), bpy.data.collections.new("everything but Gravy")
     for o in [*c.objects, *bpy.data.collections["Gravy"].all_objects]:
         if o.type != "LIGHT": [q.objects.link(o) for q in (him, rest) if o.name not in q.objects]
     for q in rest.collection_objects: q.light_linking.link_state = "EXCLUDE"
@@ -223,4 +223,4 @@ def his_light(bed=(.82, 6.42)):
     for o in bpy.data.objects:
         if o.type == "LIGHT" and o not in his and "evening" in o.get("when", "") and not o.name.startswith("fire"): o.light_linking.receiver_collection = rest
     fire = bpy.data.objects.get("fire light")
-    if fire: fire.data.energy /= 2; other = bpy.data.objects.new("fire light, not on him", fire.data); other.matrix_world = fire.matrix_world; other["when"] = fire["when"]; fire.users_collection[0].objects.link(other); other.light_linking.receiver_collection = rest
+    if fire: other = bpy.data.objects.new("fire light, not on him", fire.data.copy()); other.data.energy *= .78; fire.data.energy *= .22; other.matrix_world = fire.matrix_world; other["when"] = fire["when"]; fire.users_collection[0].objects.link(other); other.light_linking.receiver_collection = rest
