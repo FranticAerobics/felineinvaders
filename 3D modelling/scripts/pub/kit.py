@@ -370,7 +370,18 @@ def boards(name, x0, y0, x1, y1, z, mat, along="x", wide=.19, long=2.6, thick=.0
     return o
 
 
-def flags(name, x0, y0, x1, y1, z, mat, row=.55, gap=.008, holes=(), seed_=3):
+def dressed(seed_, l, h, fine):
+    """The top of a slab as the mason left it. York stone splits in layers, so there are low steps with crooked edges; on some slabs somebody went over it with a broad chisel, stroke beside stroke, and did not finish. Gives the height over every place."""
+    r = np.random.default_rng(seed_); K = r.normal(size=(6, 2)); K = K / np.linalg.norm(K, axis=1)[:, None] * (2 * math.pi / np.array((.62, .40, .27, .15, .085, .050)) * r.uniform(.8, 1.25, 6))[:, None]; ph = r.uniform(0, 2 * math.pi, 8); A = np.array((1., .8, .5, .26, .15, .085)); high = r.uniform(.0011, .0019) * (1. if r.random() < .75 else .35); tooled = fine < .010 and r.random() < .48; t = r.choice((-1, 1)) * r.uniform(.25, 1.0); pitch = r.uniform(.015, .021); start = r.uniform(0, 1, 400); long_ = r.uniform(.055, .115, 400); deep = r.uniform(.0009, .0017, 400)
+    def top(X, Z):
+        q = X[..., None] * K[:, 0] + Z[..., None] * K[:, 1] + ph[:6]; F = (np.sin(q) * A).sum(-1) * 1.05 + 7; n = np.floor(F); f = np.clip((F - n - .5) / .055 + .5, 0, 1); D = (n + f * f * (3 - 2 * f) - 7) * high
+        if tooled:
+            u, v = X * math.cos(t) + Z * math.sin(t), (Z * math.cos(t) - X * math.sin(t)) / pitch + 90 + .16 * np.sin(X * 31 + ph[6]); i = np.clip(np.floor(v).astype(int), 0, 399); w = (u / long_[i] + start[i]) % 1.; stroke = np.clip(1 - np.abs(v - np.floor(v) - .5) / .40, 0, 1) ** .7 * np.clip(w / .10, 0, 1) * np.clip((.90 - w) / .34, 0, 1); D = D - deep[i] * stroke * np.clip((np.sin(X * 6.3 + ph[6]) + np.sin(Z * 7.1 + ph[7]) + .45) * 2.2, 0, 1)
+        return D
+    return top
+
+
+def flags(name, x0, y0, x1, y1, z, mat, row=.55, gap=.008, holes=(), seed_=3, fine=.012):
     """Flagstones: rows of slabs, no two as long."""
     g = Bag(); r = random.Random(seed_); y = y0; laid = []
     while y < y1 - .02:
@@ -380,7 +391,7 @@ def flags(name, x0, y0, x1, y1, z, mat, row=.55, gap=.008, holes=(), seed_=3):
             if b - a < .03 or any(q[0] < (a + b) / 2 < q[2] and q[1] < y + h / 2 < q[3] for q in holes): continue
             if SIMPLE: g.quad([(a, y, z), (b - .01, y, z), (b - .01, y + h - .01, z), (a, y + h - .01, z)]); continue
             if not LIGHT and max(b - a, h) > .12:                              # a slab as it was split: hollows, rounded edges, here and there a corner gone
-                import masonry, numpy as np_; lean, tip, low, g1, g2, g3, g4, tw = r.uniform(-.0068, .0068), r.uniform(-.0068, .0068), r.uniform(-.0045, .0015), *(gap * r.uniform(.2, 1.1) for _ in range(4)), r.uniform(-.007, .007); x_, y_ = a + g1, y + g3; l_, h_ = b - a - g1 - g2, h - g3 - g4; laid.append((x_, x_ + l_, y_, y_ + h_)); masonry.brick(g, np_.random.default_rng(int(a * 7919 + y * 104729) & 0xffffff), lambda X, O, Z: np_.stack([x_ + X - tw * (Z - h_ / 2), y_ + Z + tw * (X - l_ / 2), z - .030 + O + low + lean * (X / l_ - .5) + tip * (Z / h_ - .5)], -1), l_, h_, .030, big=2.2, rough=1.25, fine=.012, chip=r.uniform(.05, .13) if r.random() < .30 and min(l_, h_) > .25 else 0); continue
+                import masonry, numpy as np_; lean, tip, low, g1, g2, g3, g4, tw = r.uniform(-.0068, .0068), r.uniform(-.0068, .0068), r.uniform(-.0045, .0015), *(gap * r.uniform(.2, 1.1) for _ in range(4)), r.uniform(-.007, .007); x_, y_ = a + g1, y + g3; l_, h_ = b - a - g1 - g2, h - g3 - g4; laid.append((x_, x_ + l_, y_, y_ + h_)); cut_ = dressed(int(a * 6151 + y * 98317) & 0xffffff, l_, h_, fine); masonry.brick(g, np_.random.default_rng(int(a * 7919 + y * 104729) & 0xffffff), lambda X, O, Z: np_.stack([x_ + X - tw * (Z - h_ / 2), y_ + Z + tw * (X - l_ / 2), z - .030 + O + cut_(X, Z) * np_.clip((O - .019) / .008, 0, 1) + low + lean * (X / l_ - .5) + tip * (Z / h_ - .5)], -1), l_, h_, .030, big=2.2, rough=1.25, fine=fine, chip=r.uniform(.05, .13) if r.random() < .30 and min(l_, h_) > .25 else 0); continue
             g.box((b - a - gap, h - gap, .05), T((a + b) / 2, y + h / 2, z - .025 + r.uniform(-.005, .002)) @ rot(r.uniform(-.32, .32), "X") @ rot(r.uniform(-.32, .32), "Y") @ rot(r.uniform(-.3, .3)), .011, 1 if LIGHT else 2)
         y += h
     if not LIGHT:                                                            # the joints were filled by hand: here almost to the top, there hardly

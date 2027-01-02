@@ -4,7 +4,7 @@ his first sheet (concepts/Reliaburger characters/scrappy-4.png) for the back and
 
 He faces -y. His right is -x. He is 1.62 m tall. pose() says where the hands are; the elbows follow. His face is a panel of LCD dots under a pane of glass: MOODS in pictures.py are what it can show, and in the browser it looks at whoever comes in.
 """
-import math, random
+import math, random, zlib
 from math import cos, sin, pi
 import numpy as np
 from mathutils import Matrix, Vector
@@ -38,6 +38,12 @@ def skin(name, P, mat, M=None, UV=None, close=True):
     """A surface from rows of points, always with its outside out."""
     P = np.asarray(P, float); q = P[:, :-1] if close else P; c = q.reshape(-1, 3).mean(0); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); out = float(((P - c) * N).sum()) < 0
     if UV is None: a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[len(P) // 2], axis=0), axis=1))]; b = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1))]; UV = np.stack(np.meshgrid(a, b), -1)
+    if mat.name.startswith("old pewter") and not k.LIGHT:                     # nobody casts a smooth arm: flats from the file, and a knock for every door frame he met
+        n = np.linalg.norm(N, axis=-1, keepdims=True); N = np.where(n > 1e-14, N / np.maximum(n, 1e-14), 0) * (-1 if out else 1)
+        if close: m = N[:, 0] + N[:, -1]; N[:, 0] = N[:, -1] = m / np.maximum(np.linalg.norm(m, axis=-1, keepdims=True), 1e-9)
+        size = np.ptp(P.reshape(-1, 3), axis=0); r = np.random.default_rng(zlib.crc32(f"{name} {size.sum():.4f}".encode())); K = r.normal(size=(5, 3)); K = K / np.linalg.norm(K, axis=1)[:, None] * (2 * pi / r.uniform(.022, .060, 5))[:, None]; thin = float(np.sort(size)[1]); q = np.sin(P @ K.T + r.uniform(0, 6, 5)).sum(-1) / 2.2; D = min(.0007, thin * .016) * (q - 1.1 * np.clip(q - .30, 0, 1))
+        for _ in range(int(np.clip(size.max() / .016, 2, 11))): at_ = P[r.integers(len(P)), r.integers(P.shape[1])]; w = min(r.uniform(.0040, .0095), thin * .30); d = np.linalg.norm((P - at_) * r.uniform(.6, 1.4, 3), axis=-1) / w; D = D - w * r.uniform(.09, .17) * (np.exp(-d ** 2 * 1.4) - .20 * np.exp(-((d - 1.3) / .32) ** 2))
+        P = P + N * D[..., None]
     g = Bag(); g.grid(P, UV, .5, flip=out, close=close); return g.done(name, mat, M)
 
 
