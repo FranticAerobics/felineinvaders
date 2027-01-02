@@ -53,4 +53,4 @@ Metres. x runs along the front, 0 on the left, 11 at the side street. y runs fro
 5. Scrappy's round is `act.py`; `scripts/pub/make.sh clip` films it. Other scenes are made the same way, as a list of poses.
 6. The posters are separate objects. The film never names the product Miko's machine runs on, so those posters stay out of a film shot.
 
-How it is built: `../../scripts/pub/README.md`. `pub.blend` is 2 GB and stays out of git; `scripts/pub/make.sh pub` makes it again in about a minute.
+How it is built: `../../scripts/pub/README.md`. `pub.blend` is 8 GB and stays out of git; `scripts/pub/make.sh pub` makes it again in about three minutes.

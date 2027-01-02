@@ -64,9 +64,9 @@ if a[0] == "check":
 # ---- the camera ----
 
 SHOTS = {                                                                   # from second, to second, the camera, what it looks at (None: him, and the camera turns with him), millimetres, stop
-    "takes": (0., 3.1, (8.30, 7.98, 1.50), (9.26, 8.70, 1.12), 22, 11.), "door": (7.6, 9.9, (8.05, 6.60, 1.28), (6.15, 7.05, 1.08), 26, 11.), "crosses": (11.6, 15.2, (6.35, 2.35, .62), None, 28, 8.),
-    "serves": (16.6, 25.6, (8.12, 1.98, 1.42), (6.88, 3.04, 1.08), 23, 11.), "by the fire": (55.4, 64.0, (1.15, 4.35, 1.02), (3.41, 5.17, 1.10), 24, 11.),      # from beside the fire: his face, and the whole bar behind him
-    "asleep": (70.5, 75.5, (2.75, 6.75, 1.00), (.70, 5.90, .40), 27, 11.),      # Scrappy is back in the kitchen: Gravy alone, a breath and a bit
+    "takes": (0., 3.1, (8.30, 7.98, 1.50), (9.26, 8.70, 1.12), 22, 7.), "door": (7.6, 9.9, (8.05, 6.60, 1.28), (6.15, 7.05, 1.08), 26, 7.), "crosses": (12.0, 15.6, (6.35, 2.35, .62), None, 28, 6.),
+    "serves": (16.9, 25.9, (8.12, 1.98, 1.42), (6.88, 3.04, 1.08), 23, 6.), "by the fire": (56.2, 64.8, (1.15, 4.35, 1.02), (3.41, 5.17, 1.10), 24, 6.),      # from beside the fire: his face, and the whole bar behind him
+    "asleep": (74.0, 79.0, (2.75, 6.75, 1.00), (.70, 5.90, .40), 27, 8.),      # Scrappy is back in the kitchen: Gravy alone, a breath and a bit
 }
 
 

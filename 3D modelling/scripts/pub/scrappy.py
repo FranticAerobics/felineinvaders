@@ -16,11 +16,11 @@ SHOULDER = {"upper": 1.170, "lower": .881}                                  # ho
 LOW, STEER = .012, -9.                                                       # his wheel hangs that much lower than his drum was measured from, and is never quite straight
 
 
-def orange(): return s.potclay((202, 103, 60), "robot orange clay", .48, .95, .30)
-def lighter(): return s.potclay((228, 118, 44), "robot orange clay, panel", .44, .8, .30)
-def cream(): return s.potclay((226, 202, 158), "robot cream clay", .40, .40, .45, 0.)
-def metal(): return s.oldmetal((188, 178, 162))
-def redder(): return s.oldmetal((162, 134, 108))
+def orange(): return s.potclay((198, 98, 56), "robot orange clay", .48, .95, .65, worn=1.)
+def lighter(): return s.potclay((216, 110, 48), "robot orange clay, panel", .45, .8, .65, worn=.9)
+def cream(): return s.potclay((226, 202, 158), "robot cream clay", .44, .50, .85, .35)
+def metal(): return s.oldmetal((206, 192, 168))
+def redder(): return s.oldmetal((178, 146, 114))
 def brown(): return s.cloth((140, 104, 82), 500, .3, "braided cable")
 def grime(): return s.plain((34, 20, 14), .8, "dirt in the seam")
 
@@ -48,10 +48,12 @@ def rounded(line, r, step):
 def wavy(a, z, n=0): return .55 * np.sin(3 * a + 1.3 + n) * np.sin(7 * z + n) + .30 * np.sin(5 * a - 9 * z + 2 * n) + .25 * np.sin(9 * a + 23 * z + n) + .16 * np.sin(17 * a - 41 * z + 3 * n)
 
 
-def turned(name, line, mat, M=None, r=.004, wob=.0011, n=0, sides=150, step=.0018):
-    """Turned, but by hand: a lathe in the light house; here the corners are rubbed round and nothing is quite a circle."""
+def turned(name, line, mat, M=None, r=.004, wob=.0011, n=0, sides=150, step=.0018, dents=()):
+    """Turned, but by hand: a lathe in the light house; here the corners are rubbed round and nothing is quite a circle. dents: where somebody bumped into it, (degrees from the front, how high, how wide, how deep)."""
     if k.LIGHT: return lathe(name, line, mat, M, r, None if k.SIMPLE else 52 if max(p[0] for p in line) > .1 else 18)
-    L, q = rounded(line, r, step); L[:, 0] = np.maximum(L[:, 0], 0); a = np.linspace(0, 2 * pi, sides + 1); rr = L[:, :1] + wob * wavy(a[None], L[:, 1:], n) * np.clip(L[:, :1] / .06, 0, 1); X = np.stack([rr * np.cos(a), rr * np.sin(a), np.repeat(L[:, 1:], sides + 1, 1) + .4 * wob * np.sin(4 * a + n) * (L[:, :1] > .01)], -1)
+    L, q = rounded(line, r, step); L[:, 0] = np.maximum(L[:, 0], 0); a = np.linspace(0, 2 * pi, sides + 1); rr = L[:, :1] + wob * wavy(a[None], L[:, 1:], n) * np.clip(L[:, :1] / .06, 0, 1)
+    for da, dz, wide, deep in dents: q_ = np.hypot(((a[None] - math.radians(da - 90) + pi) % (2 * pi) - pi) * R, L[:, 1:] - dz) / wide; rr = rr - deep * (np.exp(-q_ ** 2 * 1.6) - .22 * np.exp(-((q_ - 1.25) / .3) ** 2))
+    X = np.stack([rr * np.cos(a), rr * np.sin(a), np.repeat(L[:, 1:], sides + 1, 1) + .4 * wob * np.sin(4 * a + n) * (L[:, :1] > .01)], -1)
     return skin(name, X, mat, M, np.stack(np.broadcast_arrays(a[None] * max(.02, L[:, 0].max()), q[:, None]), -1))
 
 
@@ -138,8 +140,8 @@ def frame_and_fork():
 def body():
     og, hi, me, dk = orange(), lighter(), metal(), grime()
     lathe("inside of the drum", [(R - .006, .556), (R - .006, 1.262)], dk, None, 0, 14 if k.SIMPLE else 48)
-    turned("drum, below", [(0, .541), (.140, .541), (.160, .543), (.166, .551), (R - .001, .553), (R, .562), (R + .0015, .70), (R + .0005, .806), (R - .007, .811)], og, None, .004, .0010, 1, 200)
-    turned("drum", [(R - .007, .8145), (R + .0008, .819), (R - .0005, .90), (R, 1.05), (R + .0008, 1.18), (R, 1.247), (R - .007, 1.2515)], og, None, .004, .0010, 2, 200)
+    turned("drum, below", [(0, .541), (.140, .541), (.160, .543), (.166, .551), (R - .001, .553), (R, .562), (R + .0015, .70), (R + .0005, .806), (R - .007, .811)], og, None, .004, .0010, 1, 260, dents=((-22, .665, .040, .0065), (58, .625, .030, .0045), (-118, .70, .05, .006)))
+    turned("drum", [(R - .007, .8145), (R + .0008, .819), (R - .0005, .90), (R, 1.05), (R + .0008, 1.18), (R, 1.247), (R - .007, 1.2515)], og, None, .004, .0010, 2, 260, dents=((49, .985, .036, .0060), (-50, 1.085, .030, .0050), (64, 1.19, .024, .0035), (-62, .885, .034, .0050), (160, 1.0, .05, .007)))
     turned("lid", [(R - .007, 1.255), (R + .002, 1.259), (R + .0025, 1.272), (R - .006, 1.289), (.154, 1.303), (.124, 1.312), (.085, 1.317), (.040, 1.319), (0, 1.319)], og, None, .007, .0011, 3, 200)
     if not k.LIGHT: turned("foot ring", [(R - .010, .5645), (R + .0022, .566), (R + .0022, .571), (R - .010, .5725)], dk, None, .001, .0006, 1, 120)
     patch("panel", -34, 32, .838, 1.230, .0050, hi, .020)
@@ -189,7 +191,7 @@ def face(x, z, out=0.):
 
 def opening(a, less=0.):
     """The edge of the screen: a round-cornered oblong. less: that much smaller."""
-    c, d = np.abs(np.cos(a)), np.abs(np.sin(a)); r = ((c / (EX - less)) ** PW + (d / (EZ - less)) ** PW) ** (-1 / PW); return r * np.cos(a), Z0 + r * np.sin(a)
+    c, d = np.abs(np.cos(a)), np.abs(np.sin(a)); r = ((c / (EX - less)) ** PW + (d / (EZ - less)) ** PW) ** (-1 / PW) * (1 + (0 if k.SIMPLE else .0065 * np.sin(3 * a + 1.1) + .0045 * np.sin(5 * a + 2.6))); return r * np.cos(a), Z0 + r * np.sin(a)
 
 
 def head(M, mood="glad"):
@@ -323,16 +325,50 @@ def crumb(a, z, n):
     return o / 3.6
 
 
+TILT = T(.0015, -.0020, 0) @ rot(1.8, "X") @ rot(1.2, "Y")                   # nobody puts the lid on straight
+THUMBS = ((-62, 50, .30, .0082), (38, 40, .26, .0074), (152, 56, .32, .0088), (-150, 30, .24, .0056), (95, 64, .22, .0066), (-8, 62, .20, .0058))      # where it was held: degrees round, degrees from the top, how wide, how deep
+
+
+def thumbed(P):
+    """The dents of two hands in the lid of the bun."""
+    if k.SIMPLE: return P
+    c = np.array((0, 0, .085)); d = P - c; far = np.linalg.norm(d, axis=-1, keepdims=True) + 1e-9; u = d / far; deep = 0
+    for w, top, wide, much in THUMBS: w, top = math.radians(w), math.radians(top); q = np.arccos(np.clip(u @ np.array((sin(top) * cos(w), sin(top) * sin(w), cos(top))), -1, 1)) / wide; deep = deep + much * (np.exp(-q ** 2 * 1.5) - .25 * np.exp(-((q - 1.3) / .32) ** 2))
+    return P - u * np.asarray(deep)[..., None] * np.clip((P[..., 2:] - .100) / .012, 0, 1)
+
+
+def seeds(M, bites=()):
+    """Sesame: thirty-odd grains of pale clay, pressed in one by one."""
+    r, g, done = random.Random(8), Bag(), []; up = lambda p: np.interp(np.linalg.norm(p), (0, .030, .060, .088, .106), (.1613, .1603, .1558, .1448, .1278)); n, m = (4, 5) if k.LIGHT else (12, 18)
+    while len(done) < 36:
+        w, q = r.uniform(0, 2 * pi), .096 * math.sqrt(r.random()); p = np.array((q * cos(w), q * sin(w)))
+        if any(np.linalg.norm(p - o) < .0135 for o in done): continue
+        done.append(p)
+        if bitten(p, bites): continue
+        C, X, Y = (thumbed(np.array((*(p + o), up(p + o)))) for o in ((0, 0), (.003, 0), (0, .003))); N = np.cross(X - C, Y - C); A = frame(C + N / np.linalg.norm(N) * .0004, N, (cos(r.uniform(0, 6)), sin(r.uniform(0, 6)), .01)); b, c = np.meshgrid(np.linspace(0, 2 * pi, m + 1), np.linspace(0, pi, n)); long = r.uniform(.0040, .0050); thin = 1 - .30 * np.cos(c); P = np.stack([long * .56 * thin * np.sin(c) * np.cos(b), long * np.cos(c), long * .40 * np.sin(c) * np.sin(b)], -1); A = np.array(A); P = P @ A[:3, :3].T + A[:3, 3]; g.grid(P, np.stack([b, c], -1) * .004, r.random(), close=True, flip=True)
+    g.done("sesame", s.plain((240, 220, 172), .55, "sesame"), M)
+
+
+def rings_of(bites): return [(x + d * cos(q), y + d * sin(q), r) for x, y in bites for d, q, r in ((0, 0, .046), *((.030, i * 1.05 + 9 * x, .0225) for i in range(6)))]
+def bitten(p, bites):
+    """Is this spot gone, or so near the edge of a bite that a seed would hang in the air?"""
+    c = np.array(LAST); e = np.asarray(p) - c; far = np.linalg.norm(e) + 1e-9; u = e / far
+    for x, y, r in rings_of(bites):
+        o = np.array((x, y)) - c; along = u @ o; h = o @ o - along ** 2
+        if h < r * r and along > 0 and far > along - math.sqrt(r * r - h) - .005: return True
+    return False
+
+
 def double(M, bites=()):
     """The double, as on the slide: two of everything, tall, and a toasted bun that somebody brushed with egg."""
-    was = set(k._here[0].objects); bun, meat, cheese = s.brioche(), s.plain((116, 70, 48), .40, "patty"), s.plain((244, 170, 40), .34, "cheese"); a = np.linspace(0, 2 * pi, (24 if k.LIGHT else 260) + 1)
-    def round_(name, line, mat, r, n, rough=0., wob=.0016, v=None):
-        L, q = (np.array(line, float), None) if k.LIGHT else rounded(line, r, .0012); L[:, 0] = np.maximum(L[:, 0], 0); g = (wavy(a[None], L[:, 1:] * 9, n) * wob + (rough * crumb(a, L[:, 1:] + L[:, :1] * .6, n) if not k.LIGHT else 0)) * np.clip(L[:, :1] / .05, 0, 1); rr = L[:, :1] + g; hgt = np.repeat(L[:, 1:], len(a), 1) + (.5 * rough * np.sin(31 * a + 400 * L[:, :1]) if not k.LIGHT else 0); lo, hi = v or (L[:, 1].min(), L[:, 1].max()); skin(name, np.stack([rr * np.cos(a), rr * np.sin(a), hgt], -1), mat, M, np.stack(np.broadcast_arrays(a[None] * .1, L[:, 1:] - lo), -1))
-    round_("bun, below", [(0, 0), (.096, 0), (.108, .006), (.111, .016), (.107, .026), (0, .027)], bun, .005, 1, v=(0, .060)); round_("bun, above", [(0, .097), (.100, .097), (.1115, .102), (.1125, .112), (.106, .128), (.088, .145), (.060, .156), (.030, .1605), (0, .1615)], bun, .008, 2, v=(.092, .1615))
-    for z, n in ((.0255, 3), (.0560, 5)): round_("patty", [(0, z), (.097, z), (.1065, z + .006), (.1085, z + .014), (.1050, z + .024), (.096, z + .027), (0, z + .027)], meat, .006, n, .0017, .0030)
+    was = set(k._here[0].objects); bun, meat, cheese = s.brioche(), s.plain((116, 70, 48), .62, "patty"), s.plain((240, 164, 38), .46, "cheese"); a = np.linspace(0, 2 * pi, (24 if k.LIGHT else 260) + 1)
+    def round_(name, line, mat, r, n, rough=0., wob=.0016, v=None, press=None, at=Matrix()):
+        L, q = (np.array(line, float), None) if k.LIGHT else rounded(line, r, .0012); L[:, 0] = np.maximum(L[:, 0], 0); g = (wavy(a[None], L[:, 1:] * 9, n) * wob + (rough * crumb(a, L[:, 1:] + L[:, :1] * .6, n) if not k.LIGHT else 0)) * np.clip(L[:, :1] / .05, 0, 1); rr = L[:, :1] + g; hgt = np.repeat(L[:, 1:], len(a), 1) + (.5 * rough * np.sin(31 * a + 400 * L[:, :1]) if not k.LIGHT else 0); lo, hi = v or (L[:, 1].min(), L[:, 1].max()); P = np.stack([rr * np.cos(a), rr * np.sin(a), hgt], -1); skin(name, press(P) if press else P, mat, M @ at, np.stack(np.broadcast_arrays(a[None] * .1, L[:, 1:] - lo), -1))
+    round_("bun, below", [(0, 0), (.096, 0), (.108, .006), (.111, .016), (.107, .026), (0, .027)], bun, .005, 1, .0005, .0030, v=(0, .060)); round_("bun, above", [(0, .097), (.100, .097), (.1115, .102), (.1125, .112), (.106, .128), (.088, .145), (.060, .156), (.030, .1605), (0, .1615)], bun, .008, 2, .0005, .0034, v=(.092, .1615), press=thumbed, at=TILT); None if k.SIMPLE else seeds(M @ TILT, bites)
+    for z, n in ((.0255, 3), (.0560, 5)): round_("patty", [(0, z), (.097, z), (.1065, z + .006), (.1085, z + .014), (.1050, z + .024), (.096, z + .027), (0, z + .027)], meat, .006, n, .0024, .0034)
     for z, turn, n in ((.0530, 24, 1), (.0835, 68, 2)):                       # a square slice on a round patty: what sticks out has gone soft and hangs
-        m = 9 if k.LIGHT else 90; t = np.linspace(-1, 1, m); X, Y = np.meshgrid(t, t); h = .0945; c = .05; X, Y = X * np.sqrt(1 - c * Y * Y / 2) * h, Y * np.sqrt(1 - c * X * X / 2) * h; r = np.hypot(X, Y) + 1e-9; q = np.maximum(r - .1000, 0); bend = np.clip(q / .010, 0, 1); rr = np.where(q > 0, .1000 + .0108 * np.sin(bend * pi / 2) + .06 * np.maximum(q - .010, 0), r); dz = np.where(q > 0, -.0085 * (1 - np.cos(bend * pi / 2)) - .96 * np.maximum(q - .010, 0), 0); w = np.arctan2(Y, X)
-        P = np.stack([rr * np.cos(w), rr * np.sin(w), z + .0026 + dz + .0008 * np.sin(5 * w + n)], -1); Q = P - np.stack([np.cos(w) * .0026 * bend, np.sin(w) * .0026 * bend, .0026 * (1 - bend)], -1); g = Bag(); g.grid(P, np.stack([X, Y], -1), .5)
+        m = 9 if k.LIGHT else 150; t = np.linspace(-1, 1, m); X, Y = np.meshgrid(t, t); S_ = np.clip((np.maximum(np.abs(X), np.abs(Y)) - .93) / .07, 0, 1); h = .0945; c = .05; X, Y = X * (1 + .030 * np.sin(5.2 * Y + 3 * n) + .016 * np.sin(13 * Y + n)), Y * (1 + .030 * np.sin(4.7 * X + n) + .016 * np.sin(11 * X + 2 * n)); X, Y = X * np.sqrt(1 - c * Y * Y / 2) * h, Y * np.sqrt(1 - c * X * X / 2) * h; r = np.hypot(X, Y) + 1e-9; q = np.maximum(r - .1000, 0); bend = np.clip(q / .010, 0, 1); rr = np.where(q > 0, .1000 + .0108 * np.sin(bend * pi / 2) + .06 * np.maximum(q - .010, 0), r); dz = np.where(q > 0, -.0085 * (1 - np.cos(bend * pi / 2)) - .96 * np.maximum(q - .010, 0), 0); w = np.arctan2(Y, X)
+        P = np.stack([rr * np.cos(w), rr * np.sin(w), z + .0026 + dz + .0008 * np.sin(5 * w + n)], -1); out = np.stack([np.cos(w) * np.sin(bend * pi / 2), np.sin(w) * np.sin(bend * pi / 2), np.cos(bend * pi / 2)], -1); Q = P - np.stack([np.cos(w) * .0026 * bend, np.sin(w) * .0026 * bend, .0026 * (1 - bend)], -1); f_ = np.sqrt(1 - S_ ** 2)[..., None]; thick = (.0026 + .0034 * bend)[..., None]; P, Q = Q + out * thick * (.5 + .5 * f_), Q + out * thick * (.5 - .5 * f_); g = Bag(); g.grid(P, np.stack([X, Y], -1), .5)
         if not k.LIGHT:
             g.grid(Q, np.stack([X, Y], -1), .5, flip=True)
             for p_, q_, f in ((P[0], Q[0], True), (P[-1], Q[-1], False), (P[:, 0], Q[:, 0], False), (P[:, -1], Q[:, -1], True)): g.grid(np.array([p_, q_]), np.zeros((2, m, 2)), .5, flip=f)
@@ -348,7 +384,7 @@ BITES = [(.118, -.030), (.112, .046), (.066, -.100), (.064, .104), (.062, .006),
 
 def eat(things, M, bites):
     """Bites: whatever is inside one is pushed back to its edge, as a thumb does it with clay. Seen from the last mouthful, so that nothing folds over."""
-    rings = [(x + d * cos(q), y + d * sin(q), r) for x, y in bites for d, q, r in ((0, 0, .046), *((.030, i * 1.05 + 9 * x, .0225) for i in range(6)))]; I, c = M.inverted(), np.array(LAST)
+    rings = rings_of(bites); I, c = M.inverted(), np.array(LAST)
     for o in things:
         if o.type != "MESH": continue
         A = np.array(I @ o.matrix_basis); B = np.linalg.inv(A); me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); w = v.reshape(-1, 3).astype(float) @ A[:3, :3].T + A[:3, 3]; d = w[:, :2] - c; far = np.linalg.norm(d, axis=1) + 1e-9; u = d / far[:, None]; most = np.full(len(w), 9.)

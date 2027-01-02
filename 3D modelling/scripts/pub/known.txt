@@ -37,8 +37,10 @@ chandelier in great beam
 cheese in bell jar
 chimney in chimney top
 chimney in gable
+chimney in ridge
 chimney in ridge beam
 chimney top in chimney
+chimney top in chimney pot
 chimney, inside in fire, side
 chock in cask
 chock in tunnel
@@ -95,6 +97,7 @@ fire dogs in clay fire
 fire hole in fire surround
 fire, pier in mantel beam
 fire, side in chimney, inside
+fire, side in fire, back
 fire, side in mantel beam
 firewood in wood store
 flex in joist
@@ -103,6 +106,7 @@ flue in wing, side
 fluke in arms
 forearm in joint
 forearm in upper arm
+four-poster in blanket
 four-poster in quilt
 four-poster in sheet
 fridge door in fridge
@@ -144,6 +148,7 @@ joist in beam over the bar
 joist in beam, front
 joist in great beam
 joist in wing, side
+king post in rafters
 king post in ridge beam
 knuckle in old screen
 ladder bar in lamp post
@@ -185,11 +190,13 @@ pillow in mattress
 pillow in sheet
 pillow in small cushion
 pillow in turned down
+pipe in copper hood
 pipe in hood band
 pipe on the front touches nothing
 platter in record
 plug in dock
 pointer touches nothing
+porthole in door
 post foot in cellar | workshop
 post foot in post
 post in brace
@@ -223,6 +230,7 @@ ridge beam in gable
 ridge beam in king post
 ridge in chimney
 ridge in gable
+risers in stair carpet
 road, under in shaft
 rope ring in hall | kitchen
 rope ring in stairs, right
@@ -248,6 +256,7 @@ screen arm in post
 screen touches nothing
 sesame in bell jar
 shade wire in thimble
+shank in arms
 shank in stock
 sheet in blanket
 sheet in mattress
@@ -289,6 +298,7 @@ tie beam in brace
 tie beam in king post
 tie beam in post
 tie beam in purlin
+tie beam in rafters
 tiles in bracket
 tiles in hatch frame
 tiles in hood band

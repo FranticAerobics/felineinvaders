@@ -39,6 +39,11 @@ class Mix(old.Mix):
         sway = self.node("ShaderNodeVectorMath", {0: self.pos, 1: self.node("ShaderNodeVectorMath", {0: self.node("ShaderNodeTexNoise", {"Vector": self.pos, "Scale": 17., "Detail": 1.}).outputs[1], 1: (.085, .085, .085)}, operation="MULTIPLY").outputs[0]}, operation="ADD").outputs[0]; v = self.node("ShaderNodeTexVoronoi", {"Vector": sway, "Scale": 8.5}); far, own = v.outputs["Distance"], self.node("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs[0]
         return self.mul(self.maths("SINE", self.mul(far, 2 * 3.14159 / 8.5 / .0036 * .55)), self.ramp(own, 1 - much, 1.06 - much), self.ramp(far, .50, .34), self.ramp(far, .10, .20), self.ramp(self.noise(13, 2, own=False, where=self.pos), .44, .58))
 
+    def glasses(self, much=.5):
+        """Where a wet glass stood: rings as wide as the foot of a pint, here and there, never quite closed."""
+        v = self.node("ShaderNodeTexVoronoi", {"Vector": self.pos, "Scale": 5.6}, voronoi_dimensions="2D"); far, own = v.outputs["Distance"], self.node("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs[0]; off = self.maths("ABSOLUTE", self.add(self.mul(far, 1 / 5.6), -.0305))
+        return self.mul(self.ramp(off, .0036, .0016), self.ramp(own, 1 - much, 1.04 - much), self.ramp(self.noise(19, 2, own=False, where=self.pos), .36, .56, .12, 1.))
+
     def cuts(self, fine=1.):
         """What carve.grain() told the thing: cut, standing out, the tone of its own knife cut. In the light version nothing is really cut; there every piece gets another spot of sheet(). fine: how much smaller the strokes are."""
         if SHEET[0]:
@@ -234,6 +239,15 @@ def metal(colour, rough=.3, name="metal", hammered=0.):
     x = Mix(f"{name} {colour}"); m = x.cloud(9., 4); return x.done(x.shade(lin(*colour), x.add(.75, x.mul(m, .5))), x.add(rough, x.ramp(m, .3, .7, -.06, .12)), x.add(m, x.mul(x.cloud(60., 1), hammered)), .0015, Metallic=1.)
 
 pewter = lambda: metal((168, 166, 160), .30, "pewter", .8)
+
+@once
+def bartop():
+    """The pewter of the counter: wiped every night in the same half circles, never polished, a ring wherever a glass stood too long."""
+    x = Mix("pewter, wiped"); m, soft = x.cloud(9., 4), x.noise(3.4, 3, own=False, where=x.pos); wipe = x.noise(1, 2, (26, 150, 1), 1.4, False, x.pos); wet = x.glasses(.75); nick = x.ramp(x.noise(58, 2, own=False, where=x.pos), .70, .76)
+    c = x.shade(lin(168, 164, 156), x.add(.62, x.mul(m, .36), x.mul(soft, .22), x.mul(wipe, .14))); c = x.mix(x.mul(wet, .55), c, lin(74, 66, 58)); c = x.mix(x.mul(nick, .35), c, lin(216, 212, 204))
+    return x.done(c, x.add(.30, x.ramp(soft, .3, .7, .14, -.04), x.mul(wipe, .12), x.mul(wet, .16)), x.add(m, x.mul(x.cloud(60., 1), .9), x.mul(nick, -.8)), .0017, Metallic=.95)
+
+
 gilt = lambda: metal((236, 176, 74), .24, "gilding", .4)
 chrome = lambda: metal((214, 216, 220), .10, "chrome")
 black = lambda: metal((44, 42, 42), .46, "blackened iron", .5)
@@ -320,7 +334,7 @@ def clayfire(lit=1.):
     """The clay of a flame: yellow, and the strips of orange and red pressed onto it. The map says which one a spot is: across it 0 yellow, a half orange, 1 red; up it how high. None of them is one clean colour: the strips were kneaded from scraps."""
     x = Mix(f"clay fire {lit}"); sp = x.node("ShaderNodeSeparateXYZ", {0: x.uv}); hot, high = sp.outputs[0], sp.outputs[1]; vein = x.noise(15, 2, (1, 1, .45), .9, True, x.pos, .5); fine = x.noise(44, 2, own=False, where=x.pos); big = x.noise(8, 2, own=True, where=x.pos)
     yellow = x.mix(x.ramp(vein, .40, .70), lin(250, 176, 30), lin(247, 156, 22)); orange = x.mix(x.ramp(vein, .40, .70), lin(232, 92, 10), lin(220, 72, 8)); red = x.mix(x.ramp(vein, .40, .70), lin(176, 30, 6), lin(146, 18, 5)); c = x.mix(x.ramp(hot, .12, .46), yellow, orange); c = x.mix(x.ramp(hot, .58, .92), c, red); c = x.mix(x.mul(x.ramp(x.add(high, x.mul(big, .3)), .86, 1.15), .6), c, lin(254, 202, 60)); c = x.shade(c, x.add(.92, x.mul(fine, .16)))
-    m = x.done(c, x.add(.52, x.mul(fine, .12)), x.add(x.mul(vein, .7), x.mul(fine, .5), x.mul(x.noise(38, 2, own=False, where=x.pos), .5)), .0030, 0., prints=.40, **{"Subsurface Weight": .12, "Subsurface Scale": .008, "Emission Color": c, "Emission Strength": x.mul(x.ramp(hot, 0, .9, .026, .046), lit)}); m["flat"] = (246, 128, 26); return m
+    m = x.done(c, x.add(.52, x.mul(fine, .12)), x.add(x.mul(vein, .7), x.mul(fine, .5), x.mul(x.noise(38, 2, own=False, where=x.pos), .5)), .0030, 0., prints=.40, **{"Subsurface Weight": .30, "Subsurface Scale": .018, "Emission Color": c, "Emission Strength": x.mul(x.ramp(hot, 0, .9, .007, .012), lit)}); m["flat"] = (246, 128, 26); return m
 
 
 @once
@@ -388,7 +402,8 @@ def branch(colour=(150, 108, 72)):
     """A slice of a branch, sanded and oiled: a dark line for every winter. The map says how old the wood is at a spot (1 is forty years)."""
     x = Mix(f"table top, branch {colour}"); old = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs[0]; told = x.cuts()[0] if RELIEF[0] else 0.; years = x.mul(old, 40.); f = x.maths("FRACT", years); late = x.mul(x.ramp(f, .42, .88), x.ramp(f, 1., .93)); big, fine = x.noise(7, 3, own=False, where=x.pos), x.noise(260, 3, own=False, where=x.pos); year = x.maths("FRACT", x.mul(x.maths("FLOOR", years), .377)); part = lambda q: lin(*(int(a * b) for a, b in zip(colour, q)))
     c = x.shade(lin(*colour), x.add(.72, x.mul(big, .26), x.mul(fine, .12), x.mul(year, .16))); c = x.mix(x.mul(x.ramp(old, .34, .0), .50), c, part((.62, .52, .46))); c = x.mix(x.mul(late, .62), c, part((.52, .44, .40))); c = x.mix(x.mul(told, .9), c, lin(38, 22, 14))
-    return x.done(c, x.add(.46, x.mul(fine, .14), x.mul(big, .10)), x.add(x.mul(late, -.5), x.mul(fine, .35)), .0010, **{"Specular IOR Level": .4})
+    wet, arm = x.glasses(.62), x.mul(x.ramp(old, .40, .545), x.ramp(x.noise(5, 2, own=False, where=x.pos), .34, .60)); c = x.mix(x.mul(arm, .42), c, part((1.42, 1.40, 1.34))); c = x.mix(x.mul(wet, .72), c, part((.34, .27, .24)))      # rings of wet glasses, and the edge where sleeves go
+    return x.done(c, x.add(.50, x.mul(fine, .14), x.mul(big, .10), x.mul(arm, -.14), x.mul(wet, -.08)), x.add(x.mul(late, -.5), x.mul(fine, .35)), .0010, **{"Specular IOR Level": .4})
 
 
 @once
@@ -405,12 +420,15 @@ def hemp(colour=(158, 124, 80)):
 
 
 @once
-def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1.):
-    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush."""
+def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0.):
+    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim."""
     x = Mix(f"{name} {colour}"); m, big = x.cloud(11., 4), x.noise(3.1, 3, own=False, where=x.pos); rub = x.noise(1, 3, (64, 5, 1), .5); fine = x.noise(1, 3, (190, 7, 1), .3); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .14), x.mul(rub, .14 * brushed_), x.mul(fine, .08 * brushed_), .11 * (1 - brushed_), x.mul(big, .06))); dark = lin(*(q * .34 for q in colour))
     c = x.mix(x.mul(x.ramp(x.add(big, x.mul(m, .35)), .74, .92), dirt * .30), c, dark); spot = x.ramp(x.noise(58, 2, where=x.pos, own=False), .70, .76)
     if FINE[0]: c = x.mix(x.mul(x.corner(.020), dirt), c, dark); c = x.mix(x.mul(x.edge(.004), .38), c, lin(*(min(255, q * 1.16 + 16) for q in colour)))
-    c = x.mix(x.mul(spot, dirt * .5), c, dark); m_ = x.done(c, x.add(rough, x.ramp(rub, .3, .7, -.05, .08), x.mul(spot, .2)), x.add(x.mul(rub, .55 * brushed_), x.mul(m, .5), x.mul(spot, -.35)), .0017 * (.35 + .65 * hand), .7 * hand, prints=.55 if hand > .6 else .12, **{"Subsurface Weight": .08, "Subsurface Scale": .005, "Coat Weight": .22, "Coat Roughness": .32}); m_["flat"] = colour; return m_
+    c = x.mix(x.mul(spot, dirt * .5), c, dark); r, high, more = x.add(rough, x.ramp(rub, .3, .7, -.05, .08), x.mul(spot, .2)), x.add(x.mul(rub, .55 * brushed_), x.mul(m, .5), x.mul(spot, -.35)), {}
+    if worn and FINE[0]:
+        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25)); chip, rim = x.ramp(at, .636, .646), x.ramp(at, .604, .636); c = x.mix(x.mul(rim, .62), c, lin(72, 34, 22)); c = x.mix(chip, c, x.shade(lin(178, 166, 148), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)}
+    m_ = x.done(c, r, high, .0017 * (.35 + .65 * hand), .7 * hand, prints=.55 if hand > .6 else .12, **more, **{"Subsurface Weight": .08, "Subsurface Scale": .005, "Coat Weight": .22, "Coat Roughness": .32}); m_["flat"] = colour; return m_
 
 
 @once
@@ -418,7 +436,7 @@ def oldmetal(colour=(150, 134, 116)):
     """Cast a long time ago and never polished since: grey where hands go, brown where they do not, black in the corners, and bright along every edge that ever hit a table. Redder ones are the joints."""
     x = Mix(f"old pewter {colour}"); m, n, w = x.cloud(16., 5), x.cloud(70., 3), x.noise(5.5, 3, own=False, where=x.pos); red = (colour[0] - colour[2]) / 60.; c = x.mix(x.ramp(m, .36, .66), lin(*(q * k_ for q, k_ in zip(colour, (.80, .71, .64)))), lin(*(min(255, q * k_) for q, k_ in zip(colour, (1.16, 1.20, 1.24))))); c = x.mix(x.mul(x.ramp(w, .58, .74), .28), c, lin(150, 102, 80)); c = x.shade(c, x.add(.78, x.mul(n, .36)))
     if FINE[0]: c = x.mix(x.mul(x.corner(.014), .95), c, lin(30, 22, 18)); c = x.mix(x.mul(x.edge(.0032), .95), c, lin(236, 226, 210))
-    m_ = x.done(c, x.add(.40, x.ramp(m, .3, .7, .12, -.04), x.mul(n, .12)), x.add(x.mul(m, .5), x.mul(n, .7)), .0011, .35, prints=.10, Metallic=.40); m_["flat"] = colour; return m_
+    m_ = x.done(c, x.add(.33, x.ramp(m, .3, .7, .12, -.04), x.mul(n, .12)), x.add(x.mul(m, .5), x.mul(n, .7)), .0011, .35, prints=.10, Metallic=.78); m_["flat"] = colour; return m_
 
 
 @once
@@ -446,7 +464,7 @@ def lcd(mood="glad", power=7.):
 @once
 def brioche():
     """A bun: pale where it sat in the tin, toasted on top, brushed with egg."""
-    x = Mix("bun, toasted (206, 128, 62)"); v = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs[1]; m, n = x.noise(16., 4, own=False, where=x.pos), x.noise(75., 3, own=False, where=x.pos); h = x.add(v, x.mul(x.add(m, -.5), .012)); c = x.mix(x.ramp(h, .004, .020), lin(240, 206, 150), lin(226, 154, 80)); c = x.mix(x.ramp(h, .022, .058), c, lin(198, 104, 44)); c = x.shade(c, x.add(.88, x.mul(n, .22))); return x.done(c, x.ramp(h, .006, .026, .62, .34), x.add(m, x.mul(n, .4)), .0016, .6, prints=.3, **{"Subsurface Weight": .18, "Subsurface Scale": .006, "Coat Weight": .25, "Coat Roughness": .25})
+    x = Mix("bun, toasted (206, 128, 62)"); v = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs[1]; m, n = x.noise(16., 4, own=False, where=x.pos), x.noise(75., 3, own=False, where=x.pos); h = x.add(v, x.mul(x.add(m, -.5), .012)); c = x.mix(x.ramp(h, .004, .020), lin(240, 206, 150), lin(226, 154, 80)); c = x.mix(x.ramp(h, .022, .058), c, lin(198, 104, 44)); c = x.shade(c, x.add(.88, x.mul(n, .22))); return x.done(c, x.ramp(h, .006, .026, .82, .70), x.add(m, x.mul(n, .5)), .0038, 1., prints=.78, **{"Subsurface Weight": .12, "Subsurface Scale": .005, "Specular IOR Level": .34})
 
 
 @once

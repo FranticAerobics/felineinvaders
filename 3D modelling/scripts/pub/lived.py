@@ -191,7 +191,7 @@ def bar_():
     room("left behind, bar"); r = random.Random(77); H = .75; t = TABLES; up = lambda i, x, y, a, n, z=0, sc=1.: place(n, T(t[i][0] + x, t[i][1] + y, H + z) @ rot(a), sc)
     for q in ((0, .24, .14, 80, "keys"), (4, -.86, -.12, 12, "newspaper"), (5, .10, -.10, 90, "cards")): up(*q)
     place("rag", T(7.62, COUNTER["y0"] + .42, COUNTER["high"]) @ rot(30)); place("bottle crate", T(10.72, 6.45, 0) @ rot(84)); place("radio", T(9.86, 7.36, COUNTER.get("low", .965)) @ rot(12))
-    coats(by(6.84, .0, FRONT_, 1.43), (("tweed coat", 2, 4),), .66); place("umbrella stand", T(4.17, .26, 0)); place("flat cap", T(3.05, .22, .49) @ rot(150)); place("open book", T(1.60, 3.06, .50) @ rot(-120)); place("radiator", by(W, 1.90, RIGHT))
+    coats(by(6.84, .0, FRONT_, 1.43), (("tweed coat", 2, 4),), .66); place("umbrella stand", T(4.17, .26, 0)); place("flat cap", T(3.05, .22, .49) @ rot(150)); place("open book", T(1.40, 2.57, .50) @ rot(-132)); place("radiator", by(W, 1.90, RIGHT))
     place("old switch", by(4.48, 0, FRONT_, 1.40)); pipe("conduit", [(4.48, .012, 1.44), (4.48, .012, 2.70)], .008, s.brass(.5), curve=False); [place("socket", by(x, y, a, z)) for x, y, a, z in ((W - .034, 5.30, RIGHT, .30), (.034, 2.35, LEFT, .30))]
     # Gravy's own things
     x, y = BED; ball("his ball", .042, s.plain((196, 74, 34), .85, "his ball"), T(x + .98, y - .78, .042)); r2 = random.Random(3); shreds("lettuce on the floor", [(x + r2.uniform(.66, 1.25), y + r2.uniform(-.35, .62), .001) for _ in range(5)], 4); note(1, by(.012, y + .10, LEFT, 1.34) @ rot(5, "Y"))
