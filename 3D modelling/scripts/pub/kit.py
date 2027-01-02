@@ -372,7 +372,7 @@ def boards(name, x0, y0, x1, y1, z, mat, along="x", wide=.19, long=2.6, thick=.0
 
 def flags(name, x0, y0, x1, y1, z, mat, row=.55, gap=.008, holes=(), seed_=3):
     """Flagstones: rows of slabs, no two as long."""
-    g = Bag(); r = random.Random(seed_); y = y0
+    g = Bag(); r = random.Random(seed_); y = y0; laid = []
     while y < y1 - .02:
         h = min(row * r.uniform(.8, 1.2), y1 - y); h = y1 - y if y1 - y - h < .2 else h; x = x0 - r.uniform(0, .5)
         while x < x1 - .02:
@@ -380,9 +380,14 @@ def flags(name, x0, y0, x1, y1, z, mat, row=.55, gap=.008, holes=(), seed_=3):
             if b - a < .03 or any(q[0] < (a + b) / 2 < q[2] and q[1] < y + h / 2 < q[3] for q in holes): continue
             if SIMPLE: g.quad([(a, y, z), (b - .01, y, z), (b - .01, y + h - .01, z), (a, y + h - .01, z)]); continue
             if not LIGHT and max(b - a, h) > .12:                              # a slab as it was split: hollows, rounded edges, here and there a corner gone
-                import masonry, numpy as np_; lean, tip, low, x_, y_ = r.uniform(-.0045, .0045), r.uniform(-.0045, .0045), r.uniform(-.004, .002), a + gap / 2, y + gap / 2; masonry.brick(g, np_.random.default_rng(int(a * 7919 + y * 104729) & 0xffffff), lambda X, O, Z: np_.stack([x_ + X, y_ + Z, z - .030 + O + low + lean * (X / (b - a) - .5) + tip * (Z / h - .5)], -1), b - a - gap, h - gap, .030, big=2.6); continue
+                import masonry, numpy as np_; lean, tip, low, g1, g2, g3, g4, tw = r.uniform(-.0068, .0068), r.uniform(-.0068, .0068), r.uniform(-.0045, .0015), *(gap * r.uniform(.2, 1.1) for _ in range(4)), r.uniform(-.007, .007); x_, y_ = a + g1, y + g3; l_, h_ = b - a - g1 - g2, h - g3 - g4; laid.append((x_, x_ + l_, y_, y_ + h_)); masonry.brick(g, np_.random.default_rng(int(a * 7919 + y * 104729) & 0xffffff), lambda X, O, Z: np_.stack([x_ + X - tw * (Z - h_ / 2), y_ + Z + tw * (X - l_ / 2), z - .030 + O + low + lean * (X / l_ - .5) + tip * (Z / h_ - .5)], -1), l_, h_, .030, big=2.2, rough=1.25, fine=.012, chip=r.uniform(.05, .13) if r.random() < .30 and min(l_, h_) > .25 else 0); continue
             g.box((b - a - gap, h - gap, .05), T((a + b) / 2, y + h / 2, z - .025 + r.uniform(-.005, .002)) @ rot(r.uniform(-.32, .32), "X") @ rot(r.uniform(-.32, .32), "Y") @ rot(r.uniform(-.3, .3)), .011, 1 if LIGHT else 2)
         y += h
+    if not LIGHT:                                                            # the joints were filled by hand: here almost to the top, there hardly
+        import stuff; X, Y = np.meshgrid(np.linspace(x0, x1, int((x1 - x0) / .010) + 2), np.linspace(y0, y1, int((y1 - y0) / .010) + 2)); H = sum(c * np.sin(X * p + Y * q + o) for c, p, q, o in ((.0034, 5.1, 7.3, 1), (.0026, -11.7, 8.9, 4), (.0016, 31, -27, 2), (.0010, 73, 61, 0))); M_ = Bag(); H = np.clip(H, -.008, .0058)
+        for a, b, c, d in laid: H[(X > a + .012) & (X < b - .012) & (Y > c + .012) & (Y < d - .012)] = -.030      # under a slab there is none: it would come up through the hollows
+        M_.grid(np.stack([X, Y, z - .0105 + H], -1), np.stack([X, Y], -1), .5)
+        if not holes: M_.done("joints", stuff.plain((96, 78, 58), .95, "mortar"))
     return g.done(name, mat)
 
 

@@ -26,6 +26,15 @@ def picture_light(x, y, z, wall_, w=.34):
     lamp("picture light", "AREA", M @ T(0, -.185, .003) @ rot(28, "X"), 4.4, (1, .76, .50), w * .8, .03, tag="evening house night")
 
 
+def mind_your_head():
+    """A brass plate on a board, well in front of the beam, and beside it, right where the heads hit, a stitched leather pad with a row of brass nails round it."""
+    M = T(1.62, SALOON - .088, BEAM + .165) @ rot(1.5, "Y"); br = s.brass(.3); box("sign board", (.50, .060, .150), s.walnut(), M, .005); box("sign plate", (.425, .005, .112), br, M @ T(0, -.0320, 0), .0015); k.picture("mind your head", .36, .088, s.shown("plate-beam.png", rough=.3), M @ T(0, -.0350, 0))
+    for q in (1, -1): N = M @ T(q * .196, -.0340, 0) @ rot(90, "X"); ball("sign screw", .0085, br, N, (1, 1, .55), seg=12); k.LIGHT or box("slot", (.013, .0022, .002), s.plain((30, 20, 10), .9, "screw slot"), N @ T(0, 0, .0044) @ rot(35 * q), 0)
+    P = T(2.36, SALOON - .086, BEAM + .062) @ rot(-2, "Y") @ rot(90, "X"); le = s.leather((104, 34, 22)); box("pad, hem", (.50, .190, .050), le, P, .010, 3); cushion("pad on the beam", .425, .116, .105, le, P @ T(0, 0, .012), 1.1, 0)
+    w, d = .458, .150; line = [(x, sg * d / 2) for sg in (1, -1) for x in np.linspace(-w / 2, w / 2, 13)] + [(sg * w / 2, y) for sg in (1, -1) for y in np.linspace(-d / 2, d / 2, 5)[1:-1]]; [ball("pad nail", .0088, br, P @ T(x, y, .0255), (1, 1, .7), seg=6 if k.LIGHT else 12) for x, y in line]
+    if not k.LIGHT: th = s.plain((226, 198, 150), .8, "stitch"); [pipe("stitch", [(x - .0065, sg * .0605, .0262), (x, sg * .0605, .0292), (x + .0065, sg * .0605, .0262)], .0016, th, P, curve=False, sides=5) for sg in (1, -1) for x in np.arange(-.20, .2001, .0215)]
+
+
 def cushion(name, w, d, h, mat, M, puff=.35, buttons=0):
     """A stuffed cushion: fat in the middle, round at the edge."""
     n = 10 if k.LIGHT else 30; g = Bag()
@@ -235,7 +244,7 @@ def walls_():
     for y in (w0 - .035, w1 + .035): g.box((.05, .09, 1.94), T(W - .015, y, 1.74), .008, 2, long=2)
     g.box((.06, w1 - w0 + .22, .10), T(W - .02, (w0 + w1) / 2, 2.67), .010, 2); g.box((.16, w1 - w0 + .22, .035), T(W - .06, (w0 + w1) / 2, .79), .008, 2); g.done("window linings", ok)
     import shell                                                            # the low beam, and what it did to people
-    shell.wavy("the low beam", (.30, SALOON + .06, BEAM + .15), (3.10, SALOON + .06, BEAM + .15), .26, .30, s.beam(), 9); [shell.wavy("beam post", (x, SALOON + .065, 0), (x, SALOON + .065, BEAM), .24, .20, s.beam(), int(x * 9)) for x in (.42, 2.98)]; k.wall("over the low beam", (.45, SALOON), (2.95, SALOON), BEAM + .24, 2.3, IN, [], s.plaster((222, 204, 168), .7), s.plaster((222, 204, 168), .7)); k.picture("mind your head", .40, .098, s.shown("plate-beam.png", rough=.3), T(1.7, SALOON - .085, BEAM + .16) @ rot(1.5, "Y")); cushion("the pad Miko nailed on", .44, .16, .05, s.leather((92, 26, 20)), T(2.35, SALOON - .085, BEAM + .05) @ rot(90, "X"), .3, 0)
+    shell.wavy("the low beam", (.30, SALOON + .06, BEAM + .15), (3.10, SALOON + .06, BEAM + .15), .26, .30, s.beam(), 9); [shell.wavy("beam post", (x, SALOON + .065, 0), (x, SALOON + .065, BEAM), .24, .20, s.beam(), int(x * 9)) for x in (.42, 2.98)]; k.wall("over the low beam", (.45, SALOON), (2.95, SALOON), BEAM + .24, 2.3, IN, [], s.plaster((222, 204, 168), .7), s.plaster((222, 204, 168), .7)); mind_your_head()
     room("masts"); wd = s.wood((150, 116, 80), (74, 52, 34), .06, .8, "mast", .8, .6, deep=2., hewn=.45, cracks=1.); ir = s.iron(.5)
     for x in (4.02, 7.6):
         lathe("mast", [(0, 0), (.125, 0), (.125, .05), (.115, 1.2), (.108, 2.62), (0, 2.62)], wd, T(x, 3.7, 0), .003) if k.LIGHT else carve.turned("mast", [(.127, 0), (.125, .05), (.115, 1.2), (.108, 2.62)], wd, T(x, 3.7, 0), int(x * 7), bites=1.05, lines=.55, cracks=3, knots=2, bite=(.80, .052)); [lathe("mast hoop", [(.114, -.03), (.123, -.028), (.123, .028), (.114, .03)], ir, T(x, 3.7, z), .002) for z in (.12, 1.55, 2.35)]; mast_rope(x)

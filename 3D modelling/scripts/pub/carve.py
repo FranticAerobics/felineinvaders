@@ -6,7 +6,7 @@ Only the film version is really cut. The light house gets the same strokes as li
 import numpy as np
 
 
-def grain(L, G, rows, cols, seed=0, lines=1., bites=1., cracks=3, knots=2, bite=(.70, .060), flow_=1., thin=1.):
+def grain(L, G, rows, cols, seed=0, lines=1., bites=1., cracks=3, knots=2, bite=(.70, .060), flow_=1., thin=1., hewn=0., long=(.5, 1.8)):
     """A piece L long and G round (it closes on itself). Returns how far out every spot is (rows x cols, metres, minus is in), and three things the paint asks for: how much of it is a cut (0 to 1, where the dark stain stays), how much it stands out (0 to 1, where a dry brush leaves colour) and the tone of its own knife cut (-.5 to .5)."""
     r = np.random.default_rng(abs(int(seed)) + 11); s, u = np.linspace(0, L, rows), np.linspace(0, G, cols); S, U = np.meshgrid(s, u, indexing="ij"); ds, du = s[1], u[1]; round_ = lambda d: (d + G / 2) % G - G / 2; turn = 2 * np.pi / G
     flow = flow_ * .009 * np.sin(1.7 * S + r.uniform(0, 6)) + flow_ * .004 * np.sin(4.3 * S + r.uniform(0, 6) + 1.4 * np.sin(turn * U + r.uniform(0, 6))); D = np.zeros((rows, cols)); C = np.zeros((rows, cols)); own = np.zeros((rows, cols))
@@ -19,6 +19,12 @@ def grain(L, G, rows, cols, seed=0, lines=1., bites=1., cracks=3, knots=2, bite=
         for a in range(-1, int(L / bs) + 2):
             for b in range(nu): s0, u0 = (a + .5 + .5 * (b % 2) + r.uniform(-.30, .30)) * bs, (b + .5 + r.uniform(-.24, .24)) * bu; i = slice(max(0, int((s0 - 1.9 * bs) / ds)), max(0, int((s0 + 1.9 * bs) / ds) + 1)); tilt = r.uniform(-.25, .25); d = round_(U[i] - u0); q = ((S[i] - s0 + tilt * d) / (.66 * bs)) ** 2 + (d / (.66 * bu)) ** 2 + r.uniform(-.34, .42); near = q < F[i]; F[i] = np.where(near, q, F[i]); own[i] = np.where(near, r.uniform(-.5, .5), own[i])
         D += .0046 * bites * (np.minimum(F, 1.15) - .8)
+    if hewn:                                                                # an old beam under the axe: long flat cuts, three to seven times as long as wide, no two alike, in groups, with plain wood left between them. hewn: how much of it was cut
+        F = np.zeros((rows, cols)); here = r.uniform(0, L, max(2, int(L / .40))), r.uniform(0, G, max(2, int(L / .40)))
+        for _ in range(int(hewn * L * G / .0115)):
+            w = r.uniform(.030, .082) * min(1., (G / .9) ** .5); l = w * r.uniform(3.2, 7.); deep = r.uniform(.0040, .0135) * (w / .055) ** .5; k = r.integers(len(here[0])); s0, u0 = (here[0][k] + r.normal(0, .15), here[1][k] + r.normal(0, .07)) if r.random() < .55 else (r.uniform(-.06, 1.06) * L, r.uniform(0, G)); way, lean, tilt = r.choice((1, -1)), r.uniform(-.13, .13), r.uniform(-.055, .055)
+            i = slice(max(0, int((s0 - l / 2) / ds)), max(0, int((s0 + l / 2) / ds) + 2)); t = way * (S[i] - s0) / l + .5; d = round_(U[i] - u0) + lean * (S[i] - s0); q = np.abs(d) / (w / 2); in_ = (q < 1) & (t > 0) & (t < 1); z = np.where(in_, (-deep * (1 - q ** 2.6) + tilt * d * (1 - q)) * np.clip(t / .07, 0, 1) * np.clip((1 - t) / .60, 0, 1) ** .7, 0); near = z < F[i]; F[i] = np.where(near, z, F[i]); own[i] = np.where(near, r.uniform(-.5, .5), own[i]); C[i] = np.maximum(C[i] * ~near, np.where(near, .55 * np.clip(1 - t / .09, 0, 1), 0))      # the axe goes in steep and comes out flat; the dark stays where it went in
+        D += F
 
     def line(s0, l, u0, w, deep, jag=.0016, lip=.34):
         i0, i1 = max(0, int((s0 - l / 2) / ds)), min(rows, int((s0 + l / 2) / ds) + 1)
@@ -30,7 +36,7 @@ def grain(L, G, rows, cols, seed=0, lines=1., bites=1., cracks=3, knots=2, bite=
     for _ in range(int(L * G * 105 * lines * own_way) + (L * G > .01)): u0 = r.choice(near_) + r.normal(0, .020) if r.random() < .62 else r.uniform(0, G); big = r.random() ** 2.2; line(r.uniform(-.02, 1.02) * L, r.uniform(.06, .22) + .55 * big, u0 % G, thin * (.0034 + .0062 * big), thin * (.0011 + .0036 * big), .0016 * thin)
     for _ in range(int(L * G * 9 * own_way)):                                # where the knife slipped: a short nick across the grain
         a, b, l, w, turn_, deep = r.uniform(.02, .98) * L, r.uniform(0, G), r.uniform(.010, .030), r.uniform(.0022, .0036), r.uniform(.5, 2.6), r.uniform(.0016, .0038); i = slice(max(0, int((a - l) / ds)), int((a + l) / ds) + 2); d = round_(U[i] - b); e = S[i] - a; p, q = e * np.cos(turn_) + d * np.sin(turn_), -e * np.sin(turn_) + d * np.cos(turn_); cut_ = np.clip(1 - np.abs(q) / max(w, .8 * ds * abs(np.sin(turn_))), 0, 1) * np.clip(1 - (p / l * 2) ** 2, 0, 1); D[i] -= deep * cut_; C[i] = np.maximum(C[i], .5 * cut_)
-    for _ in range(cracks): line(r.uniform(.05, .95) * L, r.uniform(.5, 1.8) * min(1, L / 2), r.uniform(0, G), r.uniform(.006, .0095), r.uniform(.010, .020), .010, .05)
+    for _ in range(cracks): line(r.uniform(.05, .95) * L, r.uniform(*long) * min(1, L / 2), r.uniform(0, G), r.uniform(.006, .0095), r.uniform(.010, .020), .010, .05)
     D[:, -1], C[:, -1], own[:, -1] = D[:, 0], C[:, 0], own[:, 0]; return D, np.stack([C, ridge(D, ds, du), own], -1)
 
 

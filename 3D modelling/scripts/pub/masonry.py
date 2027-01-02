@@ -17,12 +17,14 @@ def steps(l, n):
 RISE = np.array([0., .46, .80, .965])
 
 
-def brick(g, r, place, l, h, out, mat=0, big=1., rough=1.):
-    """One brick, l long and h high, its lower left corner at the origin of place(x, out, z). big: how wide the dents are; a slab has more of them, and wider ones."""
-    x, z = (steps(l, 9), steps(h, 4)) if big == 1 else (steps(l, max(9, int(l / .022))), steps(h, max(9, int(h / .022)))); ex, ez = (np.r_[RISE, np.ones(len(q) - 8), RISE[::-1]] for q in (x, z)); X, Z = np.meshgrid(x, z); up = 1 - np.minimum(1, np.hypot(1 - ex[None], 1 - ez[:, None])); D = np.zeros_like(X)
+def brick(g, r, place, l, h, out, mat=0, big=1., rough=1., fine=.022, chip=0.):
+    """One brick, l long and h high, its lower left corner at the origin of place(x, out, z). big: how wide the dents are; a slab has more of them, and wider ones. fine: how far apart its points are. chip: how wide a corner is missing."""
+    x, z = (steps(l, 9), steps(h, 4)) if big == 1 else (steps(l, max(9, int(l / fine))), steps(h, max(9, int(h / fine)))); ex, ez = (np.r_[RISE, np.ones(len(q) - 8), RISE[::-1]] for q in (x, z)); X, Z = np.meshgrid(x, z); up = 1 - np.minimum(1, np.hypot(1 - ex[None], 1 - ez[:, None])); D = np.zeros_like(X)
     for _ in range(r.integers(1, 4) if big == 1 else int(6 + 30 * l * h)): a, b, w = r.uniform(0, l), r.uniform(0, h), r.uniform(.014, .034) * big; D -= r.uniform(.0010, .0036) * np.exp(-((X - a) ** 2 + 1.5 * (Z - b) ** 2) / w ** 2)
     D += r.uniform(-.0030, .0030) + (X / l - .5) * r.uniform(-.0045, .0045) + (Z / h - .5) * r.uniform(-.0040, .0040); wob = lambda q: .0011 * np.sin(q * r.uniform(28, 60) + r.uniform(0, 6)) + .0008 * np.sin(q * r.uniform(70, 120) + r.uniform(0, 6))
     if r.random() < (.30 if rough <= 1 else .55): cx, cz = r.choice((0, l)), r.choice((0, h)); q = r.uniform(.010, .026) * big ** .5; up = up - .8 * np.exp(-((X - cx) ** 2 + (Z - cz) ** 2) / q ** 2)
+    if chip:                                                                 # a corner knocked off long ago: a slanting break, sharp on top, rough inside
+        cx, cz, a, b = r.choice((0, l)), r.choice((0, h)), chip * r.uniform(.7, 1.3), chip * r.uniform(.7, 1.3); t = np.abs(X - cx) / a + np.abs(Z - cz) / b + .10 * np.sin(X * 90 + 3) * np.sin(Z * 110) + .05 * np.sin(X * 210 - Z * 170); up = np.where(t < 1, np.minimum(up, .80 - .62 * (1 - t) + .05 * np.sin(X * 260) * np.sin(Z * 230)), up)
     D = D * rough; P = place(X + wob(Z) * (1 - 2 * X / l) * -1, out * up + D * np.clip(up * 1.6, 0, 1), Z + wob(X) * (1 - 2 * Z / h) * -1); off = r.random(2) * 9; g.grid(P, np.stack([X + off[0], Z + off[1]], -1), float(r.random()), mat)
 
 
