@@ -162,19 +162,24 @@ def body():
     band("slot", 29, 86, .764, .786, R - .004, R + .0022, s.plain((16, 12, 11), .7, "inside")); band("slot lip", 27, 90, .7320, .7645, R - .002, R + .014, me); [ball("slot screw", .0042, me, on_drum(a, .748, .014), (1, .5, 1), seg=8) for a in (31, 86)]; band("slot", -80, -46, .766, .782, R - .004, R + .0022, s.plain((16, 12, 11), .7, "inside"))
 
 
+def boot(a, z, up):
+    """The hood a bundle of cables goes into: screwed on the drum, open to the side the cables come from."""
+    me = metal(); M = on_drum(a, z); loft("cable hood", [(-.0135, .0255, .0185), (.0060, .0250, .0180), (.0135, .0215, .0150)], me, M @ T(0, -.0135, 0) @ rot(0 if up else 180, "X"), .0040, 5.); [screw(M @ T(q * .0165, -.0312, .0015 if up else -.0015) @ rot(90, "X"), .0046, s.brass(.5), .0028, 40 + 60 * q) for q in (1, -1)]
+
+
 def back():
     """What nobody sees from the front: two brackets that once held something, and his cables, tied up in bundles."""
-    me = metal()
+    me = metal(); [boot(*q) for q in ((122, 1.222, True), (99, .696, False), (258, 1.088, True), (106, 1.094, True))]
     for a in (162, 198):
         sg = 1 if a < 180 else -1; M = on_drum(a, .952, .002); box("bracket", (.046, .005, .084), me, M @ T(0, -.001, 0), .0015); box("bracket, folded", (.005, .046, .080), me, M @ T(sg * .0205, -.024, 0), .0015); [screw(M @ T(-sg * .004, -.0035, z) @ rot(90, "X"), .0078, s.brass(.5), .005, 20 + 300 * z) for z in (-.026, .026)]
-    way = lambda pts: [tuple(on_drum(a, z, o).translation) for a, z, o in pts]; one = [(97, 1.235, -.010), (98, 1.215, .012), (101, 1.08, .016), (130, 1.018, .016), (161, 1.020, .018), (181, .945, .018), (173, .835, .017), (142, .762, .017), (112, .752, .017), (100, .750, .012), (97, .750, -.010)]; two = [(259, 1.085, -.022), (258, 1.065, .012), (254, 1.02, .026), (246, .970, .028), (226, .895, .018), (196, .850, .034), (163, .852, .034), (137, .900, .020), (124, .965, .018), (113, 1.02, .019), (107, 1.075, .018), (105, 1.100, .010), (105, 1.112, -.022)]
+    way = lambda pts: [tuple(on_drum(a, z, o).translation) for a, z, o in pts]; one = [(122, 1.222, .0125), (122, 1.200, .0125), (122, 1.150, .015), (123, 1.095, .016), (131, 1.048, .016), (150, 1.030, .017), (168, 1.026, .018), (180, .992, .018), (181, .935, .018), (173, .845, .017), (150, .772, .017), (126, .752, .017), (106, .744, .016), (99, .728, .014), (99, .708, .0125), (99, .698, .0125)]; two = [(258, 1.090, .0125), (258, 1.066, .0125), (255, 1.02, .022), (246, .970, .026), (226, .893, .022), (200, .852, .038), (184, .846, .044), (163, .852, .042), (140, .893, .024), (126, .958, .018), (113, 1.015, .017), (106, 1.055, .014), (106, 1.078, .0125), (106, 1.096, .0125)]
     for path, n0, held in ((one, 0, (.30, .62, .90)), (two, 3, (.20, .52))):
-        P = k.smooth(way(path), 10); bundle = []
-        for i, (c, da, dz) in enumerate((((140, 104, 82), 0, 0), ((104, 92, 86), .0105, .004), ((166, 122, 92), .004, .0115))[:2 if k.SIMPLE else 3]):
-            out = P * (1, 1, 0); out = out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9); t = np.linspace(0, 6, len(P)); w = .0016 * np.sin(t * 1.9 + i * 2)[:, None]; Q = P + out * (.0075 * (i == 2) + w) + np.array((0, 0, 1.)) * (da + dz * np.cos(t + n0))[:, None]; pipe("back cable", [tuple(q) for q in Q[::1 if not k.LIGHT else 3]], .0052, s.cloth(c, 500, .3, "braided cable"), curve=False, sides=None if k.LIGHT else 14); bundle.append(Q)
+        P = k.smooth(way(path), 10); run = np.gradient(P, axis=0); run /= np.linalg.norm(run, axis=1, keepdims=True); bundle = []
+        for i, (c, da, dz) in enumerate((((140, 104, 82), 0, 0), ((104, 92, 86), .0112, .0008), ((166, 122, 92), .0056, .0008))[:2 if k.SIMPLE else 3]):
+            out = P * (1, 1, 0); out = out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9); beside = np.cross(run, out); beside /= np.linalg.norm(beside, axis=1, keepdims=True); t = np.linspace(0, 6, len(P)); w = .0004 * np.sin(t * 1.9 + i * 2)[:, None]; Q = P + out * (.0096 * (i == 2) + w) + beside * (da - .0056 + dz * np.cos(t + n0))[:, None]; pipe("back cable", [tuple(q) for q in Q[::1 if not k.LIGHT else 3]], .0052, s.cloth(c, 500, .3, "braided cable"), curve=False, sides=None if k.LIGHT else 14); bundle.append(Q)
         if k.SIMPLE: continue
         m = np.mean(bundle, 0)
-        for h in held: i = int(h * (len(m) - 1)); lathe("cable tie", [(.0118, -.0045), (.0140, -.0045), (.0140, .0045), (.0118, .0045)], s.plain((196, 184, 164), .5, "cable tie"), frame(m[i], m[min(i + 1, len(m) - 1)] - m[i - 1], (0, 0, 1)), .001, None if k.LIGHT else 32)
+        for h in held: i = int(h * (len(m) - 1)); lathe("cable tie", [(.0121, -.0045), (.0141, -.0045), (.0141, .0045), (.0121, .0045), (.0121, -.0045)], s.plain((196, 184, 164), .5, "cable tie"), frame(m[i], m[min(i + 1, len(m) - 1)] - m[i - 1], (0, 0, 1)), .001, None if k.LIGHT else 32)
 
 
 
@@ -242,6 +247,7 @@ def hand(W, me, thumb, curl=(12, 16, 12), spread=5, grip=(28, 22), turn=(54, 24)
     finger(W @ T(thumb * .040, -.004, .052) @ rot(thumb * turn[0], "Y") @ rot(turn[1], "X") @ rot(-thumb * 20), (.043, .038), .0245, (4, grip[0]), .0118)
 
 
+JOIN = .250                                                                 # how far from his middle a shoulder turns
 LEN = {"upper": (.322, .310), "lower": (.250, .325)}                        # from the shoulder to the elbow, from there to the wrist
 CX, CY = -.848, .530                                                        # on which side of an arm its cable runs
 
@@ -249,24 +255,43 @@ CX, CY = -.848, .530                                                        # on
 def shoulder(side, kind):
     """What of an arm belongs to the drum: a washer of cream clay and a short neck."""
     q = 1. if kind == "upper" else .90; me, jo = metal(), redder(); O = frame((side * (R - .004), 0, SHOULDER[kind]), (side, 0, 0), (0, 0, 1)); turned("shoulder washer", [(0, 0), (.050 * q, 0), (.0585 * q, .004), (.0590 * q, .012), (.0540 * q, .0215), (.0440 * q, .0240), (.0385 * q, .0200), (.0370 * q, .0130), (0, .0130)], s.potclay((228, 204, 168), "washer clay", .6, .5, .5, 0.), O, .004, .0006, side, 90)
-    if kind == "upper": turned("neck of the shoulder", [(0, .012), (.0335, .012), (.0290, .020), (.0285, .060), (.022, .070), (0, .072)], jo, O, .003, .0004, 2, 60)
-    else: turned("neck of the shoulder", [(0, .012), (.0330, .012), (.0365, .018), (.0375, .034), (.0385, .040), (.0385, .092), (.0360, .096), (.0300, .097), (0, .097)], me, O, .003, .0005, 2, 72); screw(O @ T(0, 0, .0955), .0235, jo, .0075, 62)
+
+
+def tongue():
+    """The half of a shoulder that turns in the drum: a flat tongue with a round eye (here), its foot in the washer. z looks out of the drum, y is the axle of the hinge."""
+    jo = redder(); turned("foot of the tongue", [(0, -.0655), (.0300, -.0655), (.0300, -.0560), (.0262, -.0525), (0, -.0515)], jo, None, .0022, .0003, 2, 60); loft("tongue", [(-.0560, .0225, .0112), (-.0300, .0205, .0112), (.0020, .0200, .0110)], jo, None, .0018, 7.); lathe("eye of the tongue", [(0, -.0110), (.0335, -.0110), (.0335, .0110), (0, .0110)], jo, frame((0, 0, 0), (0, 1, 0), (0, 0, 1)), .0015, None if k.LIGHT else 72)
+
+
+def fork(kind):
+    """The other half: two cheeks that hold the eye (here) between them, a block that keeps them apart, and the socket the arm is fixed in. z runs along the arm, y is the axle. A shoulder is this hinge, turning in the drum: whatever he does, no part of it goes through another."""
+    me, jo = metal(), redder(); Y, Z = Vector((0, 1, 0)), Vector((0, 0, 1)); loft("block in the fork", [(.0500, .0245, .0112), (.0620, .0205, .0112), (.0780, .0155, .0112)], jo, None, .0015, 6.)
+    for sg in (1, -1):
+        cast("cheek of the shoulder", Y * (sg * .0178), Y, Z, .0430, .070, .0180, .0060, .0042, me, .0032, False); screw(frame(Y * (sg * .0233), Y * sg, Z), .0265, jo, .0085, 31 * sg + 24 + 20 * (kind == "upper")); screw(frame(Vector((0, sg * .0219, .0570)), Y * sg, Z), .0062, s.brass(.5), .0034, 70 * sg)
+    turned("socket of the arm", [(0, .0735), (.0300, .0735), (.0306, .0770), (.0306, .0920), (.0285, .0960), (.0285, .1040), (.0262, .1070), (0, .1070)], me, None, .0018, .0004, 3, 72)
 
 
 def upper_arm(kind):
     """From the shoulder (here) to the elbow (along z). y is the axle of the elbow."""
     me, jo = metal(), redder(); l1 = LEN[kind][0]; I, Y, Z = Matrix(), Vector((0, 1, 0)), Vector((0, 0, 1)); E = Z * l1
     if kind == "upper":
-        cast("shoulder lever", (0, 0, 0), Y, Z, .0580, .110, .0190, .0220, .0165, me, .0065); X = frame((0, 0, 0), Y, Z); [screw(X @ rot(0 if sg > 0 else 180, "X") @ T(0, 0, .0210), .0305, me, .0080, 0, slot=False) for sg in (1, -1)]
-        ring = .132; lathe("clamp", [(.0170, ring - .0085), (.0268, ring - .0085), (.0268, ring + .0085), (.0170, ring + .0085)], me, I, .0015, None if k.LIGHT else 60); ear(ring, .0260); turned("arm", [(0, .084), (.010, .086), (.0205, .112), (.0215, ring), (.0186, ring + .012), (.0182, l1 - .124), (.0235, l1 - .120), (.0240, l1 - .100), (.0215, l1 - .096), (.0310, l1 - .091), (.0325, l1 - .086), (.0325, l1 - .070), (.0270, l1 - .062), (0, l1 - .060)], me, I, .0018, .0004, 1, 72)
-    else: ball("shoulder ball", .0370, me, I, seg=None if k.LIGHT else 24); turned("arm", [(0, .010), (.0265, .010), (.0275, .050), (.0270, l1 - .104), (.0305, l1 - .100), (.0305, l1 - .092), (.0280, l1 - .089), (.0330, l1 - .085), (.0330, l1 - .068), (.0270, l1 - .061), (0, l1 - .059)], me, I, .0018, .0004, 1, 72)
+        turned("arm", [(0, .0960), (.0205, .0960), (.0208, .114), (.0215, .132), (.0186, .144), (.0182, l1 - .124), (.0235, l1 - .120), (.0240, l1 - .100), (.0215, l1 - .096), (.0310, l1 - .091), (.0325, l1 - .086), (.0325, l1 - .070), (.0270, l1 - .062), (0, l1 - .060)], me, I, .0018, .0004, 1, 72)
+    else: turned("arm", [(0, .0960), (.0240, .0960), (.0240, .112), (.0250, l1 - .110), (.0262, l1 - .104), (.0305, l1 - .100), (.0305, l1 - .092), (.0280, l1 - .089), (.0330, l1 - .085), (.0330, l1 - .068), (.0270, l1 - .061), (0, l1 - .059)], me, I, .0018, .0004, 1, 72)
+    ring = RING[kind]; lathe("clamp", [(.0170, ring - .0085), (.0278, ring - .0085), (.0278, ring + .0085), (.0170, ring + .0085)], me, I, .0015, None if k.LIGHT else 60); ear(ring, .0260); plug(ring - .0440, .0360, True)
     for sg in (1, -1): cast("elbow cheek", E + Y * (sg * .0215), Y, -Z, .0420, .060, .0130, .0075, .0065, jo, .0030, False); screw(frame(E + Y * (sg * .0285), Y * sg, Z), .0255, me, .0085, 48 * sg + 20)
 
 
 def forearm(kind):
     """From the elbow (here) to the wrist (along z). y is the axle of the elbow."""
     me, jo = metal(), redder(); l2 = LEN[kind][1]; I, e = Matrix(), l2 - .012; cast("elbow tongue", (0, 0, 0), (0, 1, 0), (0, 0, 1), .0355, .060, .0255, .0125, .0125, me, .0025, False)
-    turned("forearm", [(0, .046), (.0270, .046), (.0335, .052), (.0335, .062), (.0290, .065), (.0290, .083), (.0318, .086), (.0318, .094), (.0225, .100), (.0218, e - .066), (.0222, e - .050), (.0262, e - .046), (.0268, e - .008), (.0225, e), (0, e + .001)], me, I, .0018, .0004, 4, 72); lathe("band", [(.0200, e - .0665), (.0278, e - .0665), (.0278, e - .0525), (.0200, e - .0525)], me, I, .0015, None if k.LIGHT else 60); ear(e - .0595, .0265); lathe("neck of the wrist", [(0, e - .002), (.0125, e - .002), (.0115, l2), (0, l2)], jo, I, .001)
+    turned("forearm", [(0, .046), (.0270, .046), (.0335, .052), (.0335, .062), (.0290, .065), (.0290, .083), (.0318, .086), (.0318, .094), (.0225, .100), (.0218, e - .066), (.0222, e - .050), (.0262, e - .046), (.0268, e - .008), (.0225, e), (0, e + .001)], me, I, .0018, .0004, 4, 72); lathe("band", [(.0200, e - .0665), (.0278, e - .0665), (.0278, e - .0525), (.0200, e - .0525)], me, I, .0015, None if k.LIGHT else 60); ear(e - .0595, .0265); plug(e - .0235, .0350, False); lathe("neck of the wrist", [(0, e - .002), (.0125, e - .002), (.0115, l2), (0, l2)], jo, I, .001)
+
+
+def plug(z, r, up):
+    """Where a cable begins or ends: a brass plug soldered to the arm, its mouth up the arm or down."""
+    lathe("plug of the cable", [(0, 0), (.0070, 0), (.0086, .0020), (.0086, .0245), (.0074, .0265), (0, .0265)], s.brass(.45), T(CX * r, CY * r, z) @ rot(0 if up else 180, "X"), .001, 10 if k.LIGHT else 32)
+
+
+RING = {"upper": .134, "lower": .128}                                       # the clamp its cable comes through first
 
 
 def ear(z, r0): box("cable ear", (.017, .026, .017), metal(), frame((CX * (r0 + .006), CY * (r0 + .006), z), (0, 0, 1), (CX, CY, 0)), .003)
@@ -284,12 +309,14 @@ def parts():
     with prop("scrappy fork"): frame_and_fork()
     with prop("scrappy wheel"): wheel()
     for kind in LEN:
+        with prop(f"scrappy tongue, {kind}"): tongue()
+        with prop(f"scrappy fork of the arm, {kind}"): fork(kind)
         with prop(f"scrappy arm, {kind}"): upper_arm(kind)
         with prop(f"scrappy forearm, {kind}"): forearm(kind)
     for name, how in SHAPES.items():
         for side in (1, -1):
             with prop(f"scrappy hand, {name} {'left' if side > 0 else 'right'}"): hand(Matrix.Scale(1.08, 4), metal(), -side, **how)
-    with prop("double on a plate"): plate(Matrix()); double(T(0, 0, .0098) @ rot(8)); flag(T(0, 0, .1703) @ rot(33), .200)
+    with prop("double on a plate"): plate(Matrix()); double(T(0, 0, .0098) @ rot(8)); flag(T(0, 0, .1703) @ rot(33), .221)
     for name, bites in (("bitten", BITES[:2]), ("half", BITES[:4]), ("last bite", BITES)):
         with prop(f"double on a plate, {name}"): plate(Matrix()); double(T(0, 0, .0098) @ rot(8), bites); crumbs(len(bites))
     with prop("empty plate"): plate(Matrix()); crumbs(9)
@@ -302,29 +329,40 @@ def face_part(mood):
     return name
 
 
+def hinge(side, u, n):
+    """Which way the axle of a shoulder lies: square to the arm and to the line out of the drum, so that the tongue turns in the drum and the fork on the tongue. u: along the arm; n: the axle of the elbow, for an arm that points straight out."""
+    x = Vector((side, 0, 0)); a = x.cross(u); return a.normalized() if a.length > .04 else (n - x * n.dot(x)).normalized()
+
+
 def solve(arms, head=(2., TIP, 0.), mood="glad", roll=0., steer=STEER):
     """A pose: for each arm (wrist, which way the elbow points, fingers, palm, shape of the hand); head: turned, bowed, tipped. Gives every part and its place."""
     out = [("scrappy body", Matrix()), ("scrappy fork", rot(steer)), ("scrappy wheel", rot(steer) @ AXLE @ rot(roll)), (face_part(mood), T(*NECK) @ rot(head[0]) @ rot(head[1], "X") @ rot(head[2], "Y"))]; cables = []
     for (side, kind), (wrist, to, fingers, palm, shape) in zip(ARMS, arms):
-        J, W = Vector((side * .243, 0, SHOULDER[kind])), Vector(wrist); l1, l2 = LEN[kind]; d = W - J
+        J, W = Vector((side * JOIN, 0, SHOULDER[kind])), Vector(wrist); l1, l2 = LEN[kind]; d = W - J
         if d.length > (l1 + l2) * .998: W = J + d * ((l1 + l2) * .998 / d.length); d = W - J                       # he cannot reach further than his arms are long
-        to = Vector(to); n = to.cross(d).normalized(); E = elbow(J, W, l1, l2, to); U, F = frame(J, E - J, n), frame(E, W - E, n); H = frame(W, fingers, -Vector(palm)); out += [(f"scrappy arm, {kind}", U), (f"scrappy forearm, {kind}", F), (f"scrappy hand, {shape} {'left' if side > 0 else 'right'}", H)]; cables.append((U, F))
+        to = Vector(to); n = to.cross(d).normalized(); E = elbow(J, W, l1, l2, to); U, F = frame(J, E - J, n), frame(E, W - E, n); H = frame(W, fingers, -Vector(palm)); u = (E - J).normalized(); y = hinge(side, u, n); out += [(f"scrappy tongue, {kind}", frame(J, (side, 0, 0), y)), (f"scrappy fork of the arm, {kind}", frame(J, u, y)), (f"scrappy arm, {kind}", U), (f"scrappy forearm, {kind}", F), (f"scrappy hand, {shape} {'left' if side > 0 else 'right'}", H)]; cables.append((U, F))
     return out, cables
 
 
-def cable_line(i, U, F, A=Matrix()):
-    """The cable of arm i: over its shoulder (or out of his back), round the outside of the elbow, into the ear at the wrist."""
-    side, kind = ARMS[i]; l1, l2 = LEN[kind]; e = l2 - .012; u, f = (lambda x, y, z: U @ Vector((x, y, z))), (lambda x, y, z: F @ Vector((x, y, z)))
-    if i == 3: a = [u(0, .030, .006), u(CX * .020, .048, .010), u(CX * .042, .026, .060), u(CX * .0355, CY * .0355, .132), u(CX * .030, CY * .030, .182)]
-    elif i == 2: a = [A @ on_drum(-120, 1.040, -.006).translation, A @ on_drum(-116, 1.058, .030).translation, u(-.060, .0, .150)]
-    else: a = [A @ on_drum(side * 118, .800, -.006).translation, A @ on_drum(side * 112, .796, .020).translation]
-    return [*a, u(-.046, .010, l1 - .085), u(-.066, .004, l1 - .006), f(-.066, .004, .020), f(CX * .052, CY * .052, .095), f(CX * .030, CY * .030, e - .125), f(CX * .0345, CY * .0345, e - .0595), f(CX * .033, CY * .033, e - .040)]
+def flow(pts, steps=8):
+    """A line that runs smoothly through points that do not stand evenly (centripetal Catmull-Rom, the same curve the browser draws): no corners where a long stretch meets a short one."""
+    P = [np.array(p, float) for p in pts]; Q = [2 * P[0] - P[1], *P, 2 * P[-1] - P[-2]]; out = []
+    for a, b, c, d in zip(Q, Q[1:], Q[2:], Q[3:]):
+        u, v, w = (max(1e-4, np.linalg.norm(q - p) ** .5) for p, q in ((a, b), (b, c), (c, d))); m = (b - a) / u - (c - a) / (u + v) + (c - b) / v; n = (c - b) / v - (d - b) / (v + w) + (d - c) / w; m, n = m * v, n * v
+        out += [b + m * t + (3 * (c - b) - 2 * m - n) * t * t + (2 * (b - c) + m + n) * t ** 3 for t in (j / steps for j in range(steps))]
+    return [tuple(q) for q in (*out, P[-1])]
+
+
+def cable_line(i, U, F, A=None):
+    """The cable of arm i: out of its plug below the shoulder, through the ear on the clamp, round the outside of the elbow on an arc that no bend can flatten, through the ear at the wrist and into the other plug. It hangs on nothing but the arm, so no pose can pull it through him."""
+    side, kind = ARMS[i]; l1, l2 = LEN[kind]; e, z = l2 - .012, RING[kind]; u, f = (lambda x, y, z: U @ Vector((x, y, z))), (lambda x, y, z: F @ Vector((x, y, z))); E = F.translation; on, off = u(-.0660, .004, l1 - .004) - E, f(-.0660, .004, .004) - E; mid = (on + off).normalized(); arc = [E + .0675 * q.normalized() for q in (on + mid * .0675, mid, off + mid * .0675)]
+    return flow([u(CX * .0360, CY * .0360, z - .026), u(CX * .0360, CY * .0360, z), u(CX * .0370, CY * .0370, z + .016), u(-.052, .010, (z + l1) * .5), E + on, *arc, E + off, f(CX * .057, CY * .057, .085), f(CX * .038, CY * .038, e - .125), f(CX * .0350, CY * .0350, e - .0595), f(CX * .0350, CY * .0350, e - .040)], 4 if k.LIGHT else 8)
 
 
 def assemble(spec, M=None):
     """Put him together in one pose, somewhere."""
     M = M or Matrix(); out, cables = solve(**spec); [place(n, M @ Q) for n, Q in out]
-    for i, (U, F) in enumerate(cables): pipe("arm cable", [tuple(q) for q in cable_line(i, U, F)], .0062, brown(), M, steps=12, sides=None if k.LIGHT else 16)
+    for i, (U, F) in enumerate(cables): pipe("arm cable", cable_line(i, U, F), .0062, brown(), M, curve=False, sides=None if k.LIGHT else 16)
 
 
 # ---- what he serves ----
@@ -438,10 +476,9 @@ def flag(M, long=.34):
 
 def serving(big=1., mood="glad"):
     """As on the slide: the two lower hands hold the plate, the upper right one plants the flag, the last arm hangs."""
-    P = Vector((-.335, -.545, .792)) if big > 1.1 else Vector((-.300, -.500, .792)); z = P.z + .1703 * big; rim = big / 1.25; arms = []
-    f, p = Vector((-.86, -.50, .02)).normalized(), Vector((-.50, .62, .60)).normalized(); arms.append((P + Vector((.210, .123, .0180)) * rim - f * .096 - p * .014, (.55, -.35, -.9), f, p, "hold"))
-    f = Vector((.55, -.83, .0)).normalized(); arms.append((P + Vector((-.050, .090, -.0215)) - f * .094, (-.7, .5, -1.), f, (0, 0, 1), "flat"))
-    f, p = Vector((-.80, -.56, .12)).normalized(), Vector((.57, -.82, 0)).normalized(); arms.append((Vector((P.x, P.y, z + .085 * big)) - f * .0983 - p * .0292, (-1., .55, -.7), f, p, "fist"))
+    P = Vector((-.335, -.545, .792)) if big > 1.1 else Vector((-.300, -.500, .792)); z = P.z + .1703 * big; arms = []
+    for f, to in (((-.86, -.50, 0), (.55, -.35, -.9)), ((.55, -.83, 0), (-.7, .5, -1.))): f = Vector(f).normalized(); arms.append((P - f * (.233 + .072 * big) + Vector((0, 0, -.0142)), to, f, (0, 0, 1), "flat"))      # the fingertips under the foot of the plate
+    f, p = Vector((-.80, -.56, .12)).normalized(), Vector((.57, -.82, 0)).normalized(); arms.append((Vector((P.x, P.y, z + .054 * big)) - f * .0983 - p * .0292, (-1., .55, -.7), f, p, "fist"))
     arms.append(((.404, -.060, .616), (.5, .87, 0), (-.24, -.17, -.95), (-.78, .62, .0), "hang")); return dict(arms=arms, mood=mood), P
 
 

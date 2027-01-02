@@ -29,6 +29,7 @@ A no to one of them is a stop. Then deeper:
 
 3. **How close is it to the real thing, seen through the hands that made it?** Not next to a photograph, but next to what somebody would make who loves the real thing and has only their hands, the material and its tools. `real:` says what stands behind the piece, `photos:` shows it.
 4. **Does it make sense?** The right parts, the right number, in the right place. Five wheels, or a hand without an arm, are not style.
+   **Nothing goes through anything else.** A cable through a plate, a hand through a body, a picture in a door frame: at least a round, however small, and a stop when it is seen at once. Never licence. A piece that has a check of its own (the pub: `check.py`, `fit.py`, `clip.py`) is measured clean first, then looked at.
 5. Everything else is **poetic licence.** Nobody counts the windows of a cable car.
 6. **Could an ordinary visitor say "an AI made this" and point at why?** Then it does not go out. A professional may be able to tell.
 7. **Would people believe that hands made it?** Only when the brief says `hands: clay` or the like. Somebody who was told nothing says how it was made: by hand, in doubt, or a computer. "A computer" is a round. The director looks at every joint for a pose that was bent instead of made: strokes that stretch, twist or run together in a swirl.

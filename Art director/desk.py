@@ -95,7 +95,8 @@ WHO = ["nobody", "a professional", "anyone"]
 CLOSE = {"type": "integer"}
 ANSWER = ["yes", "nearly", "no"]
 MADE = ["by hand", "in doubt", "a computer"]
-VERDICT = obj(meant={"type": "string", "enum": ANSWER}, meant_why=TEXT, resembles={"type": "string", "enum": ANSWER}, resembles_why=TEXT, real=TEXT, ai={"type": "string", "enum": WHO}, tell=TEXT, score={"type": "integer"}, why=TEXT, laugh=TEXT, fix=FIX, next_time=TEXT)
+THROUGH = ["nothing", "small", "at once"]                    # does anything pass through anything else
+VERDICT = obj(meant={"type": "string", "enum": ANSWER}, meant_why=TEXT, resembles={"type": "string", "enum": ANSWER}, resembles_why=TEXT, real=TEXT, ai={"type": "string", "enum": WHO}, tell=TEXT, through={"type": "string", "enum": THROUGH}, through_what=TEXT, score={"type": "integer"}, why=TEXT, laugh=TEXT, fix=FIX, next_time=TEXT)
 
 
 def cold(sheet, moving=False, hands=""):
@@ -116,7 +117,7 @@ def jury(b, stage, small, sheets, labels, but=(), seats=3, moving=False, near=()
         votes = list(pool.map(one, range(seats))); torn = min(v["score"] for v in votes) < GO <= max(v["score"] for v in votes)
         votes = sorted(votes + (list(pool.map(one, range(2))) if torn else []), key=lambda v: v["score"])
     mid = votes[len(votes) // 2]
-    for k, words, order in (("ai", "tell", WHO), ("meant", "meant_why", ANSWER), ("resembles", "resembles_why", ANSWER), ("made", "tells", MADE)):
+    for k, words, order in (("ai", "tell", WHO), ("meant", "meant_why", ANSWER), ("resembles", "resembles_why", ANSWER), ("made", "tells", MADE), ("through", "through_what", THROUGH)):
         if k in mid:                                          # the middle opinion here too, with the words of somebody who holds it
             x = sorted((v[k] for v in votes), key=order.index)[len(votes) // 2]; mid = mid if x == mid[k] else {**mid, k: x, words: next(v[words] for v in votes if v[k] == x)}
     return {**mid, "votes": [v["score"] for v in votes]}
@@ -159,6 +160,7 @@ def judge(b, stage, sheets, first, labels, owner, calls, near=()):
             "real: held next to the real thing, as somebody who loves it would make it with their hands: what is right, and what is not? At most two sentences. An empty string when nothing real stands behind the piece.\n"
             "ai: the one-prompt test. Who could point at something in it and say \"an AI made this\": nobody, a professional, or anyone (an ordinary visitor who was not told to look for it)?\n"
             "tell: what they would point at, and where; in a video also at which second. An empty string when nobody could.\n"
+            "through: does any solid thing pass through another one: a cable or a rod through a part, a hand through a body or a plate, one piece of furniture in the next, a foot in the floor? nothing; small (there, but one has to look); at once (a visitor sees it straight away). A joint, a plug in its hole or clay pressed onto clay is nothing. Say so only when you see it, not when one thing merely hides another.\nthrough_what: what goes through what, and where. An empty string when nothing does.\n"
             "score: 0 to 100.\nwhy: the one sentence you would say out loud, at most 25 words.\n"
             "laugh: only if people who love the real thing would pass the picture around to make fun of it: what about it? Otherwise, and that is the normal case, an empty string.\n"
             "fix: at most three; an empty list when you let it go.\nnext_time: one remark for later, only if it is worth it, otherwise an empty string."
@@ -172,6 +174,8 @@ def judge(b, stage, sheets, first, labels, owner, calls, near=()):
         v["made"], v["tells"] = first["made"], first["tells"]; v["score"] = min(v["score"], GO - 8) if v["made"] == "a computer" else v["score"]
     if v["ai"] == "anyone":                                   # and so does the one-prompt test
         v["score"] = min(v["score"], GO - 8)
+    if v["through"] != "nothing":                             # the owner's rule: nothing goes through anything else, however nice the rest is
+        v["score"] = min(v["score"], ROUND - 5 if v["through"] == "at once" else GO - 8)
     v["verdict"] = "go" if v["score"] >= GO else "round" if v["score"] >= ROUND else "stop"
     v["fix"] = [] if v["verdict"] == "go" else v["fix"][:3]
     return v
@@ -336,7 +340,7 @@ def record(piece, stage, builder, first, v, pics, **more):
     es = log(); n = max([e["n"] for e in es] or [0]) + 1
     e = {"n": n, "when": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "piece": piece, "stage": stage, "builder": builder, "score": v["score"], "verdict": v["verdict"],
          "why": v["why"], "ai": v.get("ai", ""), "tell": v.get("tell", ""), "laugh": v["laugh"], "fix": v["fix"], "next_time": v.get("next_time", ""), "cold": first, "pictures": pics, "word": "", "note": "",
-         **{k: v[k] for k in ("meant", "meant_why", "resembles", "resembles_why", "real", "made", "tells", "warp") if v.get(k)}, **more}
+         **{k: v[k] for k in ("meant", "meant_why", "resembles", "resembles_why", "real", "made", "tells", "warp", "through_what") if v.get(k)}, **more}
     keep(es + [e], f"Art director: {piece}, {stage}"); return e
 
 
@@ -345,7 +349,7 @@ def questions(e, by="   "):
     for k, words, says in (("meant", "meant_why", "looks the way it was meant to"), ("resembles", "resembles_why", "resembles what it is supposed to be"), ("made", "tells", "how somebody thinks it was made")):
         if e.get(k):
             print(f"{by}{says}: {e[k].upper() if e[k] in ('no', 'a computer') else e[k]}. {e[words]}")
-    for k, says in (("real", "next to the real thing"), ("warp", "bent, not made")):
+    for k, says in (("real", "next to the real thing"), ("warp", "bent, not made"), ("through_what", "goes through something else")):
         if e.get(k, "").strip():
             print(f"{by}{says}: {e[k]}")
 

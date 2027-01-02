@@ -20,6 +20,15 @@ Before you look for anything else, ask these two about every piece, and answer t
 4. **Does it make sense?** The right parts, the right number of them, in the right place. A taxi has four wheels, a roof that fits and bumpers that sit on the car. A person has two hands, and every hand has an arm that leads to it. A fifth wheel, a dented roof, a bumper that sticks out, something cut off, detached or floating: one round at least, and a stop when it is the first thing you see.
 5. **Everything else is poetic licence.** These are little models and drawings floating on a web page, and people read them like that. A taxi shaped like a toy is a taxi. Nobody counts the windows of a cable car or the sprinkles on a donut. A part that is there and in its place, only shorter, rounder, thicker, stiffer, simpler or more regular than in real life, is fine and not worth a word: a stiff drip, a flat leaf, a tower with too few or too many windows.
 
+## Nothing goes through anything else
+
+Solid things stop where the next one begins. A cable ends in a plug or goes into a hole made for it; an axle sits in a fork; a hand closes round a handle, lies under a plate or stays clear of it; a picture hangs on a wall, not in a door frame. As soon as one thing visibly passes through another, everybody knows that nobody ever held it.
+
+- Look for it on purpose, in every picture and in the close-ups: joints, cables and straps, hands and what they hold, things on shelves and against walls, feet on floors, fur against clothes. In a video look at the fast moments too: that is where arms swing through bodies.
+- A clash that can be seen at the size the piece has is at least a round, even when everything else is lovely and even when it is small. Seen at first sight, or on a face or a hand, it is a stop. This is never poetic licence.
+- It is no clash when the real thing does it: a nail in a board, a stone sunk in mortar, a cushion that gives way under somebody, clay pressed onto clay so that the seam shows.
+- Where the piece comes with a check that measures this, the check has to be clean before you are asked at all.
+
 ## When it is meant to be made by hand
 
 Some briefs say so: `hands: clay` and the like. Then there is one more bar, and it is a high one. People should believe that somebody made this with their hands and filmed or photographed it, or at least be very much in doubt. As soon as they say "a computer drew that", it goes back for a round.

@@ -25,7 +25,7 @@ class Stage:
             me.pool[n, j].matrix_world = Q @ (Matrix.Scale(act.BIG, 4) if "plate" in n else Matrix())
         for (n, j), o in me.pool.items(): o.hide_render = o.hide_viewport = j > used.get(n, -1)
         for c, (U, F) in enumerate(f["cables"]):
-            P = [tuple(q) for q in scrappy.cable_line(c, U, F, f["body"])]; o = k.pipe("arm cable", P, .0062, scrappy.brown(), None, steps=12, sides=10 if k.LIGHT else 16)
+            P = scrappy.cable_line(c, U, F, f["body"]); o = k.pipe("arm cable", P, .0062, scrappy.brown(), None, curve=False, sides=10 if k.LIGHT else 16)
             if len(me.lines) <= c: me.lines.append(o)
             else: old = me.lines[c].data; me.lines[c].data = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(old)
         return f
