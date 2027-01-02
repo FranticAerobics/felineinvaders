@@ -238,7 +238,7 @@ def theirs():
     [place("pot plant", T(x, .03, F + .29) @ rot(x * 99), .55) for x in (6.85,)]
     place("armchair", T(10.32, 1.95, F) @ rot(-62), .95); bar.framed("portrait-gravy.png", .56, X0, 3.72, F + 1.56, LEFT, 1000 / 1360, s.gilt(), .045, -.5)
     S = T(10.64, 4.58, F) @ rot(RIGHT + 6); box("suitcase", (.72, .46, .20), s.leather((142, 86, 48), "suitcase"), S @ T(0, 0, .10), .025, 3); box("suitcase", (.60, .40, .17), s.leather((62, 74, 70), "suitcase"), S @ T(.02, .0, .286) @ rot(5), .025, 3); [(box("strap", (.035, .47, .207), s.leather((52, 40, 34)), S @ T(q * .22, 0, .10), .004), box("clasp", (.05, .012, .03), br, S @ T(q * .22, -.236, .13), .003)) for q in (1, -1)]; [k.picture("travel label", .11, .11, s.shown(f), S @ T(x, y, .3755 if k.LIGHT else .3725) @ rot(a) @ rot(-90, "X")) for f, x, y, a in (("beermat.png", -.14, .06, 12), ("sreday.png", .06, -.05, -20), ("llmday.png", .18, .08, 30))]
-    lamp("ceiling light", "POINT", T(8.3, 1.75, F + 2.25), 46, (1, .78, .54), .12, tag="evening house"); shade(T(8.3, 1.75, CE), (240, 232, 214))
+    lamp("ceiling light", "POINT", T(8.3, 1.75, F + 2.42), 46, (1, .78, .54), .12, tag="evening house"); shade(T(8.3, 1.75, CE + .17), (240, 232, 214))      # high enough for two people of 2.01 m
 
 
 def corridor():
@@ -248,14 +248,14 @@ def corridor():
     [bar.framed(f, h, x, y1 if x < 5.7 else HOUSE, F + 1.56, BACK, q, m, .035, t) for f, h, x, q, m, t in (("deck-captain.png", .58, 2.72, .8, s.gilt(), -.4), ("deck-gravy-yawn.png", .50, 9.40, .8, s.walnut(), .3))]; [bar.framed(f, h, x, y0, F + 1.56, FRONT_, q, m, .035, t) for f, h, x, q, m, t in (("deck-robots.png", .50, 1.6, 1.3, s.walnut(), .3), ("deck-scrappy.png", .54, 5.50, .8, s.gilt(), -.3))]
     for x, y, a in ((3.20, y1, BACK), (6.42, HOUSE, BACK), (10.4, HOUSE, BACK), (7.9, y0, FRONT_)): place("wall lantern", T(x, y, F + 1.95) @ rot(a))
     box("side table", (.80, .28, .03), ok, T(9.4, y1 - .17, F + .80), .008, 2, long=0); [lathe("leg", [(0, 0), (.014, 0), (.024, .4), (.018, .78), (0, .78)], ok, T(9.4 + a * .35, y1 - .17 + b * .09, F), .003) for a in (1, -1) for b in (1, -1)]; place("pot plant", T(9.56, y1 - .17, F + .815), .7); place("ship bell", T(9.36, y1 - .17, F + .86), .5) if False else None; (a, b) = SIDE["corridor"]; m = (a + b) / 2; g = Bag(); g.box((.15, b - a + .2, .035), T(W - .045, m, F + .69), .010, 3, long=1); [g.box((.03, .07, 1.55), T(W - .010, y, F + 1.45), .006, 2, long=2) for y in (a - .035, b + .035)]; g.box((.035, b - a + .16, .09), T(W - .012, m, F + 2.25), .010, 2, long=1); g.done("window lining", wh)
-    k.picture("bathroom", .26, .063, s.shown("plate-women.png", rough=.3), T(1.6, y1 - .06, F + 1.6)) if False else None; q = lamp("corridor light", "AREA", T(5.5, 6.4, CE - .05), 130, (1, .82, .62), 7, .6, tag="evening house day"); q.visible_camera = q.visible_glossy = False
+    k.picture("bathroom", .26, .063, s.shown("plate-women.png", rough=.3), T(1.6, y1 - .06, F + 1.6)) if False else None; q = lamp("corridor light", "AREA", T(5.5, 6.4, CE - .05), 58, (1, .82, .62), 7, .6, tag="evening house day"); q.visible_camera = q.visible_glossy = False
 
 
 def daylight():
     """Sky light helped in through the windows, the way a photographer would."""
     room("lights")
-    for a, b in FRONT["sash"]: q = lamp("sky at the window", "AREA", k.aim(((a + b) / 2, -.05, F + 1.4), ((a + b) / 2, 3, F + 1.28)), 105, (.86, .93, 1), b - a, 1.9, tag="day"); q.visible_camera = q.visible_glossy = q.visible_transmission = False
-    (a, b), = SIDE["sash"]; q = lamp("sky at the window", "AREA", k.aim((W + .05, (a + b) / 2, F + 1.4), (W - 3, (a + b) / 2, F + 1.28)), 105, (.86, .93, 1), b - a, 1.9, tag="day"); q.visible_camera = q.visible_glossy = q.visible_transmission = False
+    for a, b in FRONT["sash"]: q = lamp("sky at the window", "AREA", k.aim(((a + b) / 2, -.05, F + 1.4), ((a + b) / 2, 3, F + 1.28)), 65, (.86, .93, 1), b - a, 1.9, tag="day"); q.visible_camera = q.visible_glossy = q.visible_transmission = False
+    (a, b), = SIDE["sash"]; q = lamp("sky at the window", "AREA", k.aim((W + .05, (a + b) / 2, F + 1.4), (W - 3, (a + b) / 2, F + 1.28)), 65, (.86, .93, 1), b - a, 1.9, tag="day"); q.visible_camera = q.visible_glossy = q.visible_transmission = False
 
 
 def build():

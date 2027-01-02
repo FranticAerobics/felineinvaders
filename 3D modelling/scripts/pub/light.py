@@ -26,7 +26,7 @@ def at(when):
         p = N.new("ShaderNodeLightPath"); b2, m = N.new("ShaderNodeBackground"), N.new("ShaderNodeMixShader"); b2.inputs[0].default_value = (.86, .84, .78, 1); b2.inputs[1].default_value = 1.; L(p.outputs["Is Camera Ray"], m.inputs[0]); L(b.outputs[0], m.inputs[1]); L(b2.outputs[0], m.inputs[2]); L(m.outputs[0], o.inputs[0])
 
 
-def sun_inside(power=15.):
+def sun_inside(power=25.5):
     """Morning sun on the bedroom floors. The houses across the street stand in its way, so it has a lamp of its own that does not see them, and that lights nothing but the rooms upstairs."""
     import numpy as np, kit as k
     from mathutils import Vector

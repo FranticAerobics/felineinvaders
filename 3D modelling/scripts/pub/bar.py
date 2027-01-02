@@ -23,7 +23,7 @@ def framed(file, h, x, y, z, wall_, ratio, mat=None, wide=.045, tilt=0., glass=T
 def picture_light(x, y, z, wall_, w=.34):
     """A brass arm over a picture, with a warm strip in it."""
     M = T(x, y, z) @ rot(wall_); br = s.brass(.4); pipe("picture light", [(0, -.01, 0), (0, -.10, .05), (0, -.19, .03)], .006, br, M); lathe("picture light", [(0, -w / 2), (.014, -w / 2), (.016, -w / 2 + .004), (.016, w / 2 - .004), (.014, w / 2), (0, w / 2)], br, M @ T(0, -.19, .025) @ rot(90, "Y"), .002); box("strip", (w * .86, .010, .004), s.glow((255, 190, 120), 9., "picture strip"), M @ T(0, -.184, .009) @ rot(20, "X"), .001)
-    lamp("picture light", "AREA", M @ T(0, -.185, .003) @ rot(28, "X"), 2.6, (1, .76, .50), w * .8, .03, tag="evening house night")
+    lamp("picture light", "AREA", M @ T(0, -.185, .003) @ rot(28, "X"), 4.4, (1, .76, .50), w * .8, .03, tag="evening house night")
 
 
 def cushion(name, w, d, h, mat, M, puff=.35, buttons=0):
@@ -93,10 +93,11 @@ def fireplace():
     for i, (yy, xx, zz, h, w, lean, turn, horns) in enumerate(((.05, -.62, .18, .80, .135, .35, 4, ((-.72, .02, .60, .70, -.45), (.70, .10, .46, .55, .55))), (-.27, -.64, .16, .58, .112, -.45, -14, ((.70, .04, .56, .62, .40),)), (.36, -.63, .16, .54, .108, .45, 16, ((-.66, .02, .58, .60, -.30),)),
         (-.16, -.318, .20, .38, .080, -.25, -6, ((.66, 0, .62, .64, .50, .15),)), (.40, -.40, .20, .36, .078, .40, 20, ()), (-.42, -.318, .20, .27, .056, -.45, -14, ()), *((y_, x_, -.018, h_, *q) for y_, x_, h_, *q in small))): fire.flame(T(xx, m + yy, zz) @ rot(90 + turn), h, w, i, horns, lean)      # behind the logs, between them, and the small ones in front, which stand in the embers
     fire.embers([(x_ + .075 * math.cos(a) * r.uniform(.7, 1.1), m + y_ + (w_ + .018) * math.sin(a), .020 + r.uniform(0, .014), r.uniform(.016, .027)) for y_, x_, h_, w_, *_ in small for a in np.linspace(-1.9, 1.9, 5 if k.LIGHT else 9)], name="clay embers, round the small flames")
-    lamp("fire light", "AREA", T(.20, m, .92) @ rot(-90, "Y"), 46, (1, .44, .15), 1.0, .42, tag="evening house night"); lamp("fire light, behind", "POINT", T(-.69, m, .48), 9, (1, .40, .12), .06, tag="evening house night"); lamp("fire light, on the clay", "POINT", T(.20, m - .78, 1.12), 1.2, (1, .62, .34), .07, tag="evening house night")      # into the room; on the bricks behind the flames; and little on the flames themselves, or they go pale
+    lamp("fire light", "AREA", T(.20, m, .92) @ rot(-90, "Y"), 200, (1, .44, .15), 1.0, .42, tag="evening house night"); lamp("fire light, behind", "POINT", T(-.69, m, .48), 18, (1, .40, .12), .06, tag="evening house night"); lamp("fire light, on the clay", "POINT", T(.20, m - .78, 1.12), 1.2, (1, .62, .34), .07, tag="evening house night")      # into the room; on the bricks behind the flames; and little on the flames themselves, or they go pale
     pipe("crane", [(d + .05, y0 + .42, .3), (d + .05, y0 + .42, 1.35)], .016, ir, curve=False); [pipe("crane eye", [(d - .06, y0 + .42, z), (d + .05, y0 + .42, z)], .012, ir, curve=False) for z in (.36, 1.22)]; pipe("crane arm", [(d + .05, y0 + .42, 1.32), (x, m - .28, 1.32)], .013, ir, curve=False); pipe("chain", [(x, m - .28, 1.32), (x, m - .28, 1.03)], .006, ir, curve=False); K = T(x, m - .28, .80); lathe("kettle", [(0, 0), (.085, 0), (.115, .03), (.12, .07), (.09, .13), (.05, .15), (.052, .158), (.02, .17), (.012, .19), (0, .195)], s.copper(.4), K, .006); pipe("spout", [(.10, 0, .06), (.16, 0, .09), (.18, 0, .15)], .014, s.copper(.4), K, taper=.6); pipe("bail", [(0, -.09, .13), (0, -.08, .21), (0, 0, .24), (0, .08, .21), (0, .09, .13)], .006, ir, K)
     for i, (yy, h) in enumerate(((y0 + .10, .62), (y0 + .17, .66), (y0 + .24, .60))): pipe("fire iron", [(.284, yy, .036), (.17, yy, h)], .006, ir, curve=False); lathe("knob", [(0, 0), (.012, .004), (.015, .02), (.008, .034), (0, .036)], s.brass(.1), T(.17, yy, h))
-    if k.LIGHT: lathe("log basket", [(0, 0), (.17, 0), (.21, .05), (.23, .30), (.22, .30), (.20, .06), (0, .02)], s.wood((150, 112, 66), (90, 60, 32), .1, .3, "wicker", 4.), T(.47, y1 - .05, .035), .01)
+    if k.LIGHT and not k.SIMPLE: q = np.linspace(0, 1, 10 * 24); k.rope("log basket", [(x_ * math.cos(a), x_ * math.sin(a), z_) for u, a in zip(q, 2 * math.pi * 10 * q) for x_, z_ in ((.175 + .055 * math.sin(u * 1.45), .016 + u * 10 * .0295),)], .0172, T(.47, y1 - .05, .035), curve=False, mat=s.hemp((176, 138, 88)))      # thicker rope, fewer turns
+    elif k.LIGHT: lathe("log basket", [(0, 0), (.17, 0), (.21, .05), (.23, .30), (.22, .30), (.20, .06), (0, .02)], s.wood((150, 112, 66), (90, 60, 32), .1, .3, "wicker", 4.), T(.47, y1 - .05, .035), .01)
     else: q = np.linspace(0, 1, 15 * 48); k.rope("log basket", [(x_ * math.cos(a), x_ * math.sin(a), z_) for u, a in zip(q, 2 * math.pi * 15 * q) for x_, z_ in ((.175 + .055 * math.sin(u * 1.45), .012 + u * 15 * .0198),)], .0115, T(.47, y1 - .05, .035), curve=False, mat=s.hemp((176, 138, 88)), frayed=.03)
     [fire.log(T(.47 + .105 * math.cos(1.05 * i) * (i > 0), y1 - .05 + .105 * math.sin(1.05 * i) * (i > 0), .285 + r.uniform(-.02, .03)) @ rot(r.uniform(-7, 7), "X") @ rot(r.uniform(-7, 7), "Y"), .44, .047, 20 + i) for i in range(7)]
     z = 2.318; place("candle", T(.14, y0 - .10, z)); place("candle", T(.14, y1 + .12, z), 1.1)
@@ -141,7 +142,7 @@ def counter():
     k.panelling("bar front", (X, y0 + .06), (x0 + .06, y0 + .06), 0, H - .05, ok, wide=.64, stile=.10, skirting=.18, cap=False, sticks=True); k.panelling("bar end", (x0 + .06, y0 + .06), (x0 + .06, y1 - .02), 0, H - .05, ok, wide=.6, stile=.10, skirting=.18, cap=False, sticks=True); slab("bar, inside", (x0 + .08, y0 + .08, .02), (X, y1 - .30, H - .06), s.wood((92, 64, 44), (44, 27, 18), .1, .3, "carcass"), .004)
     slab("counter", (x0 - .03, y0 - .05, H - .055), (X, y1, H - .012), ok if k.LIGHT else s.wood((92, 62, 42), (32, 21, 14), .40, .9, "oak, dark, worn", 1.5, .25, .9, .8, carved=True, rubbed=("edge", y0 - .05, H)), .012, long=0); pw = s.pewter(); slab("pewter top", (x0 + .02, y0 + .01, H - .014), (X, y1 - .05, H), pw, .004); br = s.brass(.6, .7, .35); pipe("foot rail", [(X - .02, y0 - .16, .20), (x0 - .05, y0 - .16, .20), (x0 - .16, y0 - .05, .20), (x0 - .16, y1 - .1, .20)], .024, br, curve=False, sides=20)
     for x in np.arange(x0 + .25, X, 1.05): pipe("rail bracket", [(x, y0 + .05, .20), (x, y0 - .16, .20)], .013, br, curve=False); lathe("collar", [(.024, -.03), (.031, -.02), (.031, .02), (.024, .03)], br, T(x, y0 - .16, .20) @ rot(90, "Y"), .003); lathe("corbel", [(0, 0), (.02, 0), (.034, .06), (.03, .10), (.05, .17), (0, .17)], ok, T(x, y0 + .01, H - .23), .006)
-    xs = [x0 + .08, *np.arange(x0 + .25, X, 1.05), X - .02]; [pipe("strip under the edge", [(a + .05, y0 - .006, H - .064), (b - .05, y0 - .006, H - .064)], .004, s.glow((255, 138, 50), (1.6, 2.3, 1.9)[i % 3], "strip"), curve=False, sides=8) for i, (a, b) in enumerate(zip(xs, xs[1:])) if b - a > .2]; slab("lip over the strip", (x0 - .02, y0 - .046, H - .092), (X, y0 - .032, H - .050), ok, .004, long=0); lamp("light under the edge", "AREA", T((x0 + X) / 2, y0 - .03, H - .08), 6, (1, .58, .28), X - x0 - .3, .02, tag="evening house")
+    xs = [x0 + .08, *np.arange(x0 + .25, X, 1.05), X - .02]; [pipe("strip under the edge", [(a + .05, y0 - .006, H - .064), (b - .05, y0 - .006, H - .064)], .004, s.glow((255, 138, 50), (1.6, 2.3, 1.9)[i % 3], "strip"), curve=False, sides=8) for i, (a, b) in enumerate(zip(xs, xs[1:])) if b - a > .2]; slab("lip over the strip", (x0 - .02, y0 - .046, H - .092), (X, y0 - .032, H - .050), ok, .004, long=0); lamp("light under the edge", "AREA", T((x0 + X) / 2, y0 - .03, H - .08), 9.6, (1, .58, .28), X - x0 - .3, .02, tag="evening house")
     with prop("beer pump"):                                                 # a hand pump: a pull, not a button
         box("pump box", (.11, .13, .10), ok, T(0, 0, .05), .012, 2); lathe("pump body", [(0, .10), (.042, .10), (.046, .115), (.030, .14), (.034, .20), (.026, .22), (0, .22)], br, None, .004); lathe("pull", [(.013, .22), (.015, .26), (.024, .30), (.018, .33), (.028, .40), (.031, .47), (.022, .535), (.012, .55), (0, .555)], s.china((228, 220, 200)), None, .004); lathe("band", [(.0265, .385), (.0300, .39), (.0310, .41), (.0285, .415)], s.gilt(), None, .001); pipe("swan neck", [(0, -.045, .145), (0, -.10, .16), (0, -.135, .14), (0, -.135, .03)], .009, br); lathe("sparkler", [(0, -.01), (.011, -.01), (.013, .02), (.009, .03)], br, T(0, -.135, .02), .001)
     names = [("Best", RUST_), ("Porter", (36, 26, 22)), ("Mild", (52, 74, 60)), ("Stout", (24, 24, 26))]
@@ -175,7 +176,7 @@ def back_bar():
             x = a + .13
             while x < b - .11: place(r.choice(kinds) if z > 1 else r.choice(["empty glass", "wine glass", "tankard", "bottle, port"]), T(x, y1 - (.10 if z > 1 else .20) - r.uniform(0, .03), z) @ rot(r.uniform(-40, 40))); x += r.uniform(.155, .185)
         for z in sh: pipe("shelf light", [(a + .06, y1 - .188, z - .014), (b - .06, y1 - .188, z - .014)], .003, s.glow((255, 146, 62), 2.4, "strip"), curve=False, sides=6); box("lip under the shelf", (b - a - .06, .010, .030), ok, T((a + b) / 2, y1 - .204, z - .014), .002, long=0)
-        lamp("shelf light", "AREA", T((a + b) / 2, y1 - .22, sh[-1] - .05) @ rot(18, "X"), 4, (1, .62, .32), b - a - .2, .05, tag="evening house")
+        lamp("shelf light", "AREA", T((a + b) / 2, y1 - .22, sh[-1] - .05) @ rot(18, "X"), 6, (1, .62, .32), b - a - .2, .05, tag="evening house")
     # the hatch to the kitchen: anyone can watch
     p0, p1, z0, z1 = PASS; g = Bag(); cw = .09
     for x in (p0 - cw / 2, p1 + cw / 2): g.box((cw, .05, z1 - z0 + 2 * cw), T(x, y1 - .02, (z0 + z1) / 2), .008, 2, long=2)
@@ -209,11 +210,11 @@ def gravy():
     M = T(x, y, 0) @ rot(-8); g.done("basket", wk, M); w = s.wool((206, 186, 150)); cl = s.cloth((150, 46, 26), 420, .6, "tartan", (38, 58, 52), .13); m = 24 if k.LIGHT else 90
     def rest(px, py): t = min(1.15, math.hypot(px / (rx - .02), py / (ry - .02))); a = math.atan2(py / ry, px / rx); return .128 + .060 * t ** 6 * (low(a) - .45) / .55 + t * (.007 * math.sin(3 * a + 5 * t) + .004 * math.sin(7 * a - 4 * t))      # plump, but lower than the side he climbs over
     high = __import__("canon").cushion(rest); covered = lambda px, py: min(1, max(0, min(px + .27, .36 - py) / .03))      # where the blanket lies on it
-    def bed(u, v): a, t = u * 2 * math.pi, v; px, py = math.cos(a) * t * (rx - .02), math.sin(a) * t * (ry - .02); return (px, py, high(px, py) - .012 * covered(px, py))
+    def bed(u, v): a, t = u * 2 * math.pi, v; px, py = math.cos(a) * t * (rx - .02), math.sin(a) * t * (ry - .02); return (px, py, high(px, py) - (.060 if k.SIMPLE else .034 if k.LIGHT else .012) * covered(px, py))
     sheet("mattress", bed, 48 if k.LIGHT else 240, 20 if k.LIGHT else 90, w, M, (3, .6))
     def over(u, v):                                                         # the blanket lies in the basket, climbs over the side and hangs down
-        px, py = (u - .5) * 1.12 + .30 + .03 * math.sin(6 * v), (v - .5) * .92 - .10; q = math.hypot(px / (rx + .015), py / (ry + .015)); a = math.atan2(py / ry, px / rx); rim = .262 * low(a) + .034; inside = high(px, py) + .0025 * math.sin(9 * u + 4 * v) + .002 * math.sin(15 * v - 6 * u); t = min(1, max(0, (q - .80) / .16)); t = t * t * (3 - 2 * t); z = inside * (1 - t) + rim * t; hang = max(0, q - 1.09)
-        if hang: s_ = 1.09 + .035 * (1 - math.exp(-hang * 30)); px, py, z = px * s_ / q, py * s_ / q, max(.02, rim - hang * .62)
+        px, py = (u - .5) * 1.12 + .30 + .03 * math.sin(6 * v), (v - .5) * .92 - .10; q = math.hypot(px / (rx + .015), py / (ry + .015)); a = math.atan2(py / ry, px / rx); rim = .262 * low(a) + (.075 if k.SIMPLE else .034); inside = high(px, py) + .0025 * math.sin(9 * u + 4 * v) + .002 * math.sin(15 * v - 6 * u); t = min(1, max(0, (q - .80) / .16)); t = t * t * (3 - 2 * t); z = inside * (1 - t) + rim * t; hang = max(0, q - 1.09)
+        if hang: s_ = (1.17 if k.SIMPLE else 1.09) + .035 * (1 - math.exp(-hang * 30)); px, py, z = px * s_ / q, py * s_ / q, max(.02, rim - hang * .62)
         return (px, py, z)
     if k.LIGHT: sheet("blanket", over, m, m, cl, M, (1.12, .92), .008)
     else:
@@ -253,7 +254,7 @@ def name_board():
     k.letters("the name of the house", "RELIABURGER", .232, g, M @ T(0, -.024, -.004), "PlayfairDisplaySC-Black", .022, .004, space=1.16)
     for q in (1, -1):                                                       # a wave at each end, carved
         for r_, n in ((.052, 2.2), (.030, 1.6)): pipe("wave", [(q * (w / 2 - .17) + q * math.cos(t) * r_ * (1 - t / 16), -.026, math.sin(t) * r_ * (1 - t / 16) - .01) for t in np.linspace(0, 2 * math.pi * n * .75, 40)], .0075, g, M, curve=False, sides=8, taper=.5)
-    lamp("light on the name", "AREA", k.aim((X, Y - .42, Zb - .06), (X, Y, Zb)), 6, (1, .74, .46), w * .9, .03, tag="evening house night")
+    lamp("light on the name", "AREA", k.aim((X, Y - .42, Zb - .06), (X, Y, Zb)), 7.8, (1, .74, .46), w * .9, .03, tag="evening house night")
 
 
 def neon():
@@ -306,5 +307,6 @@ def outside():
 
 
 def build():
-    room("lights"); q = lamp("the room itself", "AREA", T(5.5, 3.8, 2.56), 27, (1, .78, .56), 9.5, 6.4, tag="evening house"); q.visible_camera = q.visible_glossy = q.visible_transmission = False      # what walls, tables and faces would send back
+    room("lights"); q = lamp("the room itself", "AREA", T(5.5, 3.8, 2.56), 6, (1, .78, .56), 9.5, 6.4, tag="evening house"); q.visible_camera = q.visible_glossy = q.visible_transmission = False      # what walls, tables and faces would send back. Little of it: the room lives from its pools of light
+    for p, to, e, w in (((2.2, -.12, 2.1), (3.2, 3.2, .1), 27, 3.0), ((8.8, -.12, 2.1), (7.8, 3.2, .1), 27, 3.0), ((W + .12, 1.85, 2.1), (8.2, 2.4, .1), 20, 1.8)): q = lamp("dusk at the window", "AREA", k.aim(p, to), e, (.30, .50, 1), w, 1.4, tag="evening"); q.visible_camera = q.visible_glossy = q.visible_transmission = False      # the last blue of the day on one side of everything, the lamps on the other
     things.build(); armchair(); piano(); walls_(); fireplace(); counter(); back_bar(); furniture(); (k.LIGHT or __import__("canon").guest()); gravy(); room("piano"); place("piano", T(PIANO[0] - .03, PIANO[1], 0) @ rot(LEFT)); place("piano stool", T(1.18, PIANO[1] + .05, 0)); back_room(); hall(); toilets(); outside()

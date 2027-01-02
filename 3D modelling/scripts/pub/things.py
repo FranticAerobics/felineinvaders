@@ -114,7 +114,7 @@ def burger(M, seed=5, bitten=False, tall=1.):
 
 
 def tableware():
-    gl, beer, head, stout, cr = s.blown(), s.resin((206, 104, 24), "bitter"), s.plain((240, 226, 192), .7, "froth"), s.plain((22, 12, 9), .08, "stout"), s.plain((232, 210, 164), .6, "cream")
+    gl, beer, head, stout, cr = s.blown(), s.resin((228, 150, 44), "bitter"), s.plain((240, 226, 192), .7, "froth"), s.plain((22, 12, 9), .08, "stout"), s.plain((232, 210, 164), .6, "cream")
     for name, liquid, froth, full in (("pint", beer, head, .86), ("stout", stout, cr, .92), ("half drunk pint", beer, head, .45), ("empty glass", None, None, 0)):
         with prop(name):
             lathe("glass", [(0, 0), (.0285, 0), (.0300, .0002), (.0306, .0012), (.031, .004), (.036, .09), (.041, .112), (.0405, .122), (.043, .150), (.0415, .150), (.0385, .121), (.0388, .111), (.0335, .09), (.0288, .010), (0, .010)], gl, None, .0012)
@@ -169,10 +169,10 @@ def lights():
         lathe("cap", [(0, .05), (.05, .05), (.052, .06), (.02, .075), (.012, .10), (0, .10)], br, None, .003)
         for i in range(N): a = (i + .5) * 2 * pi / N; p = (.47 * cos(a), .47 * sin(a)); lathe("cup", [(0, .02), (.012, .02), (.03, .032), (.036, .046), (0, .046)], br, T(*p, 0), .002); bulb(T(*p, .09), 60., .9)
         for i in range(4): a = (i + .25) * pi / 2; k.rope("rope", [(.46 * cos(a), .46 * sin(a), .02), (0, 0, .62)], .010, curve=False, seed=i)
-        lathe("ring", [(.022, .60), (.032, .60), (.032, .625), (.022, .625), (.022, .60)], ir, None, .002); [k.lamp("light of a bulb", "POINT", T(.47 * cos(a), .47 * sin(a), .165), 4.6, (1, .66, .36), .035, tag="evening house") for a in [(i + .5) * 2 * pi / N for i in range(N)]]; k.lamp("chandelier, down", "AREA", T(0, 0, -.06), 17, (1, .66, .36), .8, tag="evening house")
+        lathe("ring", [(.022, .60), (.032, .60), (.032, .625), (.022, .625), (.022, .60)], ir, None, .002); [k.lamp("light of a bulb", "POINT", T(.47 * cos(a), .47 * sin(a), .165), 6.9, (1, .66, .36), .035, tag="evening house") for a in [(i + .5) * 2 * pi / N for i in range(N)]]; k.lamp("chandelier, down", "AREA", T(0, 0, -.06), 15, (1, .66, .36), .8, tag="evening house")
     with prop("wall lantern"): place("ship lantern", T(0, -.15, -.30)); pipe("bracket", [(0, 0, -.06), (0, -.05, .02), (0, -.12, .035), (0, -.15, .005)], .009, ir); lathe("rose", [(0, 0), (.045, 0), (.048, .006), (.03, .014), (0, .016)], ir, T(0, 0, -.06) @ rot(90, "X"), .003)
     with prop("pendant"):                                                    # over the counter: old ship's glass, new light
-        lathe("shade", [(.012, .16), (.03, .155), (.06, .13), (.115, .04), (.118, .03), (.113, .03), (.108, .04), (.055, .124), (.026, .148), (.012, .15)], s.enamel((40, 74, 62), .9), None, .003); lathe("shade, inside", [(.105, .035), (.055, .118), (.02, .142)], s.plain((240, 232, 210), .3, "white enamel"), None, .003); lathe("neck", [(.012, .15), (.018, .15), (.018, .20), (.008, .215), (0, .215)], br, None, .002); bulb(T(0, 0, .145) @ rot(180, "X") @ T(0, 0, .045), 60., .8); k.lamp("pendant light", "SPOT", T(0, 0, .06), 26, (1, .70, .40), .05, spot=125, soft=.7, tag="evening house")
+        lathe("shade", [(.012, .16), (.03, .155), (.06, .13), (.115, .04), (.118, .03), (.113, .03), (.108, .04), (.055, .124), (.026, .148), (.012, .15)], s.enamel((40, 74, 62), .9), None, .003); lathe("shade, inside", [(.105, .035), (.055, .118), (.02, .142)], s.plain((240, 232, 210), .3, "white enamel"), None, .003); lathe("neck", [(.012, .15), (.018, .15), (.018, .20), (.008, .215), (0, .215)], br, None, .002); bulb(T(0, 0, .145) @ rot(180, "X") @ T(0, 0, .045), 60., .8); k.lamp("pendant light", "SPOT", T(0, 0, .06), 80, (1, .70, .40), .05, spot=125, soft=.45, tag="evening house")
     with prop("street lantern"):
         g = Bag(); q = Bag(); b0, b1, z0, z1 = .10, .15, 0, .40; c = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
         for i in range(4):

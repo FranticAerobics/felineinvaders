@@ -73,9 +73,38 @@ def heap():
     X = T(9.05, 3.55, A) @ rot(80); g = Bag(); [(k.pipe("", [(-.60, q * .20, .22), (.45, q * .20, .22), (.62, q * .20, .30), (.66, q * .20, .42), (.55, q * .20, .46)], .012, None, bag=g), k.pipe("", [(-.60, q * .20, .012), (.42, q * .20, .012), (.60, q * .20, .08), (.66, q * .20, .42)], .012, None, bag=g), [k.pipe("", [(x, q * .20, .012), (x, q * .20, .22)], .010, None, bag=g, curve=False) for x in (-.45, 0, .38)]) for q in (1, -1)]; [g.box((1.05, .085, .016), T(-.08, -.19 + i * .095, .24), .003, 1, long=0) for i in range(5)]; g.done("sledge", s.wood((150, 108, 70), (92, 60, 36), .2, .7, "trunk wood"), X)
     [bar.framed(f, h, x, y, A + h / 2 + .045, a, q, s.gilt(), .05, 9, glass=False) for f, h, x, y, a, q in (("chart.png", .60, .25, 4.05, 96, 2000 / 1400),)]; place("wheel", T(10.72, 3.6, A + .62) @ rot(-90) @ rot(-9, "X"), .95); place("half hull", T(4.10, 1.95, A) @ T(0, 0, .13), .8) if False else None
     # the only bulb in the house that does not listen
-    pipe("flex", [(5.0, 3.6, A + 2.75), (5.0, 3.6, A + 1.98)], .004, s.cloth((120, 40, 24), 600, .2, "flex"), curve=False, sides=8); lathe("socket", [(0, 0), (.018, 0), (.018, .05), (.008, .06), (0, .06)], s.brass(.8), T(5.0, 3.6, A + 1.93), .002); ball("bare bulb", .034, s.glow((255, 196, 120), 12., "bare bulb"), T(5.0, 3.6, A + 1.895), (1, 1, 1.25), seg=12); lamp("bare bulb", "POINT", T(5.0, 3.6, A + 1.89), 60, (1, .74, .44), .035); x0, y0, x1, y1 = HATCH; g = Bag(); [g.box((.05, .05, .92), T(x, y, A + .46), .005, 1) for x in (x0 - .08, x1 + .08) for y in (y0 - .06,)]; [g.box((x1 - x0 + .21, .035, .05), T((x0 + x1) / 2, y0 - .06, A + z), .005, 1, long=0) for z in (.48, .90)]; [g.box((.035, y1 - y0 + .1, .05), T(x1 + .08, (y0 + y1) / 2, A + z), .005, 1, long=1) for z in (.48, .90)]; g.done("rail round the hole", s.beam())
-    q = lamp("the attic itself", "AREA", T(5.5, 3.6, A + 2.2), 70, (1, .84, .66), 6, 2.5); q.visible_camera = q.visible_glossy = q.visible_transmission = False
-    for x in (2.6, 8.4): q = lamp("sky at the dormer", "AREA", k.aim((x, .46, A + 1.25), (x + .3, 3.4, A + .1)), 120, (.90, .95, 1), .95, .8, tag="day"); q.visible_camera = q.visible_glossy = q.visible_transmission = False
+    pipe("flex", [(5.0, 3.6, A + 2.75), (5.0, 3.6, A + 1.98)], .004, s.cloth((120, 40, 24), 600, .2, "flex"), curve=False, sides=8); lathe("socket", [(0, 0), (.018, 0), (.018, .05), (.008, .06), (0, .06)], s.brass(.8), T(5.0, 3.6, A + 1.93), .002); ball("bare bulb", .034, s.glow((255, 196, 120), 12., "bare bulb"), T(5.0, 3.6, A + 1.895), (1, 1, 1.25), seg=12); lamp("bare bulb", "POINT", T(5.0, 3.6, A + 1.89), 96, (1, .74, .44), .035); x0, y0, x1, y1 = HATCH; g = Bag(); [g.box((.05, .05, .92), T(x, y, A + .46), .005, 1) for x in (x0 - .08, x1 + .08) for y in (y0 - .06,)]; [g.box((x1 - x0 + .21, .035, .05), T((x0 + x1) / 2, y0 - .06, A + z), .005, 1, long=0) for z in (.48, .90)]; [g.box((.035, y1 - y0 + .1, .05), T(x1 + .08, (y0 + y1) / 2, A + z), .005, 1, long=1) for z in (.48, .90)]; g.done("rail round the hole", s.beam())
+    q = lamp("the attic itself", "AREA", T(5.5, 3.6, A + 2.2), 25, (1, .84, .66), 6, 2.5); q.visible_camera = q.visible_glossy = q.visible_transmission = False
+    for x in (2.6, 8.4): q = lamp("sky at the dormer", "AREA", k.aim((x, .46, A + 1.25), (x + .3, 3.4, A + .1)), 240, (.90, .95, 1), .95, .8, tag="day"); q.visible_camera = q.visible_glossy = q.visible_transmission = False
+
+
+def cobweb(O, a, b, seed=0, arms=7, rings=6):
+    """A web in a corner, of sewing thread: O is the corner, a and b are where it holds on to the two timbers. The arms run out from the corner, the rings hang between them and sag."""
+    if k.SIMPLE: return
+    r = random.Random(seed); O, a, b = (np.array(q, float) for q in (O, a, b)); g = Bag(); th = .0022 if k.LIGHT else .0013; arms = 5 if k.LIGHT else arms; rings = 4 if k.LIGHT else rings; ends = []
+    for i in range(arms): t = i / (arms - 1); q = a * (1 - t) + b * t; ends.append(q + (O - q) * (.30 * math.sin(pi * t) + (r.uniform(-.05, .05) if 0 < i < arms - 1 else 0)))
+    for e in ends: k.pipe("", [O, O + (e - O) * .5 + np.array((0, 0, -.006)), e], th, None, bag=g, sides=4 if k.LIGHT else 6, steps=4)
+    for j in range(rings):
+        f = .22 + .74 * j / (rings - 1)
+        for i, (p, q) in enumerate(zip(ends, ends[1:])):
+            if r.random() < .10: continue                                   # a web this old has holes
+            u, v = (O + (e - O) * min(1, f + r.uniform(-.025, .025)) for e in (p, q)); m = (u + v) / 2 + (O - (u + v) / 2) * .16 + np.array((0, 0, -.004)); k.pipe("", [u, m, v], th * .8, None, bag=g, sides=4 if k.LIGHT else 6, steps=4)
+    k.pipe("", [ends[arms // 2], ends[arms // 2] + np.array((.01, .01, -.10)), ends[arms // 2] + np.array((-.004, .02, -.21))], th, None, bag=g, sides=4, steps=4); g.done("cobweb", s.cloth((206, 200, 188), 420, .4, "thread"))
+
+
+def spider(x, y, top, z):
+    """She is a bead on two bits of wire, and comes down on her own thread."""
+    if k.SIMPLE: return
+    pipe("cobweb", [(x, y, top), (x, y, z + .02)], .0022 if k.LIGHT else .0013, s.cloth((206, 200, 188), 420, .4, "thread"), curve=False, sides=4); bk = s.plain((30, 24, 24), .22, "bead"); ball("spider", .024, bk, T(x, y, z), (1, 1, 1.15), seg=16); ball("spider", .014, bk, T(x, y, z - .034), seg=12); g = Bag()
+    for i in range(8): a = pi * (i + .5) / 4 + .2; c, d = cos(a), sin(a); k.pipe("", [(x + .012 * c, y + .012 * d, z - .016), (x + .045 * c, y + .045 * d, z + .016), (x + .068 * c, y + .068 * d, z - .030)], .0022, None, bag=g, sides=5, steps=3)
+    g.done("spider legs", s.steel(.9))
+
+
+def webs():
+    room("attic"); ym = HOUSE / 2
+    for n, x in enumerate((W / 2 + 1.85, 2.6 + 1.05)):                       # between post, brace and tie beam of both trusses
+        for sg, low, far in ((-1, .56, .60), (1, .42, .48)): y = ym + sg * 2.36; cobweb((x, y, A + 1.915), (x, y, A + 1.915 - low), (x, y - sg * far, A + 1.915), seed=n * 2 + (sg > 0))
+    spider(W / 2 + 1.85, 4.55, A + 1.93, A + 1.50)
 
 
 @s.once
@@ -86,4 +115,4 @@ def globe():
 def build():
     if "crate" not in k._props: things.build()
     if "piano stool" not in k._props: bar.piano()
-    small_pub(); heap()
+    small_pub(); heap(); webs()
