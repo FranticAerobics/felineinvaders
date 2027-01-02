@@ -12,7 +12,9 @@ def careful(samples):
 
 def finish(grain=.22, glow=.10):
     s = bpy.context.scene; s.view_layers[0].cycles.denoising_store_passes = True; g = bpy.data.node_groups.new("lens", "CompositorNodeTree"); g.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); N, L = g.nodes, g.links.new; r = N.new("CompositorNodeRLayers"); r.scene = s; at = r.outputs["Image"]; raw = r.outputs.get("Noisy Image")
-    if raw: m = N.new("ShaderNodeMix"); m.data_type = "RGBA"; m.inputs[0].default_value = grain; L(at, m.inputs[6]); L(raw, m.inputs[7]); at = m.outputs[2]
+    def near(a, b, kind, by, more):                                          # no further from the clean picture than film grain is: where little light falls the noise is coarse, and a speckled corner looks like a picture that was not finished
+        k, o = N.new("ShaderNodeVectorMath"), N.new("ShaderNodeVectorMath"); k.operation = "MULTIPLY_ADD"; k.inputs[1].default_value = (by,) * 3; k.inputs[2].default_value = (more,) * 3; o.operation = kind; L(b, k.inputs[0]); L(a, o.inputs[0]); L(k.outputs[0], o.inputs[1]); return o.outputs[0]
+    if raw: raw = near(near(raw, at, "MINIMUM", 1.16, .002), at, "MAXIMUM", .86, -.002); m = N.new("ShaderNodeMix"); m.data_type = "RGBA"; m.inputs[0].default_value = grain; L(at, m.inputs[6]); L(raw, m.inputs[7]); at = m.outputs[2]
     b = N.new("CompositorNodeGlare"); b.inputs["Type"].default_value = "Bloom"; b.inputs["Quality"].default_value = "High"; b.inputs["Threshold"].default_value = 1.2; b.inputs["Smoothness"].default_value = .6; b.inputs["Clamp"].default_value = True; b.inputs["Maximum"].default_value = 14.; b.inputs["Strength"].default_value = glow; b.inputs["Size"].default_value = .55; L(at, b.inputs["Image"]); L(b.outputs["Image"], N.new("NodeGroupOutput").inputs[0]); s.compositing_node_group = g; s.render.use_compositing = True
 
 

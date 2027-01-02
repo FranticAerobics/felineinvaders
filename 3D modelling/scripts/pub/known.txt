@@ -54,6 +54,7 @@ clay fire in clay embers
 clay fire in clay fire
 clay fire in clay log
 clay fire in furnace, inside
+clay log in clay embers
 clay log in clay fire
 clay log in clay log
 clay log in furnace, inside
@@ -303,6 +304,7 @@ tiles in bracket
 tiles in hatch frame
 tiles in hood band
 tiles in shelf
+tiles in wc
 tin in counter
 tomato in bell jar
 tread in cask
@@ -320,6 +322,7 @@ vice in vice jaw
 vice jaw in vice
 vice screw in vice
 vice screw in vice jaw
+waste in washstand
 whisk in cuff
 white bed in blanket
 white bed in mattress

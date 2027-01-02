@@ -48,7 +48,7 @@ void main(){at=uv;s=shine;lift=0.;
 #endif
  if(mod(shine,16.)>.5){float k=floor(time*9.);w.xyz+=.0045*sin(vec3(k*2.1,k*3.7,k*1.3)+w.zxy*vec3(21.,17.,26.));}
  p=w.xyz;vec4 v=viewMatrix*w;far=-v.z;gl_Position=projectionMatrix*v;}`;      // the clay flames are pushed about nine times a second, as an animator would
-const FRAG = `uniform sampler2D map,touch;uniform float time,flick,level,probing;varying vec2 at;varying vec3 n,p;flat varying float s;varying float far,lift;${LIGHT}${SEND}${ROOM}
+const FRAG = `uniform sampler2D map,touch;uniform float time,flick,level,probing,day,up;varying vec2 at;varying vec3 n,p;flat varying float s;varying float far,lift;${LIGHT}${SEND}${ROOM}
 #ifdef PUPPET
 uniform vec3 lamp[12],cord;varying vec3 o,on;flat varying mat3 turn;      // the light of the place where he is: from six sides, low and high
 vec3 side(int b,vec3 d){vec3 q=d*d;return q.x*(d.x>0.?lamp[b]:lamp[b+1])+q.y*(d.y>0.?lamp[b+2]:lamp[b+3])+q.z*(d.z>0.?lamp[b+4]:lamp[b+5]);}
@@ -65,7 +65,7 @@ void main(){
 #endif
  vec3 base=developed(around(normalize(gl_FrontFacing?n:-n))*paint);
 #else
- vec3 base=texture2D(map,at).rgb*(1.+.055*lift);
+ vec3 base=texture2D(map,at).rgb*(1.+.055*lift)*mix(vec3(1.),vec3(.34,.23,.13),up*(1.-day));      // the rooms upstairs were lit by the day; from an evening street they show one lamp
 #endif
  vec3 c=grow(base);float bits=mod(s,256.),rough=floor(s/256.)/255.,metal=floor(bits/64.)/3.,kind=floor(mod(bits,64.)/16.),fire=mod(bits,16.);
  if(level>.5&&probing<.5&&envOn>.5){vec3 N=normalize(n),V=normalize(cameraPosition-p);if(dot(N,V)<0.)N=-N;float near=smoothstep(3.6,.5,far),l=dot(base,vec3(.3,.6,.1));
@@ -94,15 +94,18 @@ const PLAIN_F = `uniform float day,flick,evening;varying vec4 c;varying vec3 p;v
 void main(){vec3 n=normalize(cross(dFdx(p),dFdy(p))),b=ground(c.rgb);if(dot(n,cameraPosition-p)<0.)n=-n;float l=.66+.20*n.z+.10*n.x-.13*n.y;vec3 k=mix(vec3(1.10,1.,.86),vec3(1.,1.01,1.03),evening>.5?day:1.);float d=dot(p-vec3(-.1,4.2,.5),p-vec3(-.1,4.2,.5));
  vec3 o=c.a>.5?b*(c.a>.998?1.5:1.15+.25*flick):b*l*k*1.25+b*vec3(1.,.42,.14)*.5*(1.+.5*flick)*exp(-d/2.6)*step(0.,p.z)*step(p.z,2.9);send(o,far);}`;
 const GLASS_V = 'attribute vec4 tint;attribute vec4 facing;varying vec4 c;varying vec3 n,p;varying float far;void main(){c=tint;\n#ifdef PUPPET\nn=normalize(mat3(modelMatrix)*facing.xyz);\n#else\nn=normalize(facing.xyz);\n#endif\nvec4 w=modelMatrix*vec4(position,1.);p=w.xyz;vec4 v=viewMatrix*w;far=-v.z;gl_Position=projectionMatrix*v;}';
-const GLASS_F = `uniform float raw,level,probing;varying vec4 c;varying vec3 n,p;varying float far;${LIGHT}${ROOM}
-void main(){vec3 N=normalize(n),V=normalize(cameraPosition-p);float nv=abs(dot(N,V)),f=pow(1.-nv,4.),a=c.a;float side=1.;if(dot(N,V)<0.){N=-N;side=.45;}float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),own=max(smoothstep(.12,.34,a),1.-lo/max(hi,.01));vec3 o=ground(c.rgb)*a*.5*own;if(level>.5&&probing<.5&&envOn>.5)o+=mirror(p,reflect(-V,N),.6)*(.045+.75*f)*side;else o+=vec3(1.,.86,.66)*f*.16*side;a=clamp(a+f*.14,0.,1.);gl_FragColor=raw>.5?vec4(o,a):vec4(screen(film(o)),a);}`;
+const GLASS_F = `uniform float raw,level,probing,day;varying vec4 c;varying vec3 n,p;varying float far;${LIGHT}${ROOM}
+void main(){vec3 N=normalize(n),V=normalize(cameraPosition-p);float nv=abs(dot(N,V)),f=pow(1.-nv,4.),a=c.a,lit=step(.97,a);if(abs(a-.59)<.02)a=.16;if(lit>.5)a=mix(.80,.16,day);float side=1.;if(dot(N,V)<0.){N=-N;side=.45;}float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),own=max(smoothstep(.12,.34,a),1.-lo/max(hi,.01));vec3 o=ground(c.rgb)*mix(a*.5*own,mix(1.7,.1,day)*(.55+.45*nv),lit);if(level>.5&&probing<.5&&envOn>.5)o+=mirror(p,reflect(-V,N),.6)*(.045+.75*f)*side;else o+=vec3(1.,.86,.66)*f*.16*side;a=clamp(a+f*.14,0.,1.);gl_FragColor=raw>.5?vec4(o,a):vec4(screen(film(o)),a);}`;
 
-const blank = new THREE.WebGLCubeRenderTarget(4).texture;
+const UP = ['miko', 'theirs', 'corridor', 'bath', 'attic'], blank = new THREE.WebGLCubeRenderTarget(4).texture;
 const probe = () => ({env: {value: blank}, envAt: {value: new THREE.Vector3()}, envLo: {value: new THREE.Vector3()}, envHi: {value: new THREE.Vector3(1, 1, 1)}, envOn: {value: 0}}), probes = {};
 export const probeOf = room => probes[room] ||= probe();
-export const walls = (room, map, breathes) => new THREE.ShaderMaterial({side: THREE.DoubleSide, defines: breathes ? {BREATH: 1} : {}, vertexShader: VERT, fragmentShader: FRAG, uniforms: {...shared, ...probeOf(room), map: {value: map}, spin: {value: new THREE.Vector2(1, 0)}}});
+export const walls = (room, map, breathes) => new THREE.ShaderMaterial({side: THREE.DoubleSide, defines: breathes ? {BREATH: 1} : {}, vertexShader: VERT, fragmentShader: FRAG, uniforms: {...shared, ...probeOf(room), map: {value: map}, up: {value: UP.includes(room) ? 1 : 0}, spin: {value: new THREE.Vector2(1, 0)}}});
 export const plain = room => new THREE.ShaderMaterial({side: THREE.DoubleSide, vertexShader: PLAIN_V, fragmentShader: PLAIN_F, uniforms: {...shared, evening: {value: room === 'street' ? 1 : 0}}});
 export const glass = room => new THREE.ShaderMaterial({side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: {...shared, ...probeOf(room)}});
+
+/** Coloured glass: it lets its own colour through and keeps the rest, so the panes over the windows burn when there is light behind them. The gleam on it is glass(). */
+export const stained = () => new THREE.ShaderMaterial({side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'attribute vec4 tint;varying vec4 c;void main(){c=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec4 c;${LIGHT}void main(){float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));if(c.a<.57||c.a>.61||1.-lo/max(hi,.01)<.22)discard;vec3 t=ground(c.rgb);t/=max(t.r,max(t.g,t.b));gl_FragColor=vec4(t*1.15+.02,1.);}`});
 
 // ---- what moves through the house: it brings its own colours and takes the light from where it is ----
 

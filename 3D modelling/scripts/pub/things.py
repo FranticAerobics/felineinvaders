@@ -35,8 +35,8 @@ def gouged(P, t, seed):
 
 
 def chairs():
-    dark, pale = s.wood((62, 42, 30), (26, 17, 12), .32, 1., "chairs, dark", 1.3, rubbed=("disc", .06, .20), whittled=1.), s.wood((184, 148, 104), (112, 78, 48), .16, 1., "chairs, pale", 1.3, rubbed=("disc", .06, .20), whittled=1.); wd = s.seat()      # bought one by one over the years
-    for name, arms, wd_, big in (("windsor", 0, wd, 1.), ("windsor, second", 0, wd, .985), ("windsor, third", 0, wd, 1.02), ("windsor, dark", 0, dark, 1.035), ("windsor, dark, second", 0, dark, .99), ("windsor, pale", 0, pale, .965), ("windsor, pale, second", 0, pale, 1.01), ("windsor with arms", 1, wd, 1.), ("windsor with arms, dark", 1, dark, 1.03)):
+    dark, pale = s.wood((62, 42, 30), (26, 17, 12), .32, 1., "chairs, dark", 1.3, rubbed=("disc", .06, .20), whittled=1.), s.wood((184, 148, 104), (112, 78, 48), .16, 1., "chairs, pale", 1.3, rubbed=("disc", .06, .20), whittled=1.); wd = s.seat(); blue = s.potclay((78, 106, 112), "chairs, painted", .58, .5, .4, 1., .9, (168, 118, 74))      # bought one by one over the years
+    for name, arms, wd_, big in (("windsor", 0, wd, 1.), ("windsor, second", 0, blue, .985), ("windsor, third", 0, wd, 1.02), ("windsor, dark", 0, dark, 1.035), ("windsor, dark, second", 0, dark, .99), ("windsor, pale", 0, pale, .965), ("windsor, pale, second", 0, pale, 1.01), ("windsor with arms", 1, wd, 1.), ("windsor with arms, dark", 1, dark, 1.03)):
         with prop(name):
             q_ = random.Random(name); o_ = lambda v: q_.uniform(-v, v); g = Bag(); W, D, H = (.44, .42, .45) if not arms else (.54, .45, .44); skew, tall = o_(.030), 1 + o_(.045)                                # every chair came out a little different
             n, rings = (20, 5) if k.LIGHT else (168, 54)                       # the seat: a saddle hollowed out by hand

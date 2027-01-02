@@ -59,10 +59,12 @@ def behind(i): s = SIDE[i]; return V((s * .100, .262, .985 if i == 3 else .875))
 def proud(i): s = SIDE[i]; return V((s * .470, -.200, 1.355)), unit(s * .6, .2, -1), unit(s * .38, -.18, .90), unit(-s * .25, -1, .10), "open"      # there you are!
 def ready(i): s = SIDE[i]; return V((s * .205, -.235, .950)), unit(s * .30, .35, -1), unit(-s * .18, -1, .06), unit(-s * .9, .1, .25), "hang"
 def grip(i, P, how="under", R=.2 * BIG):
-    """Holds a plate by its rim. under: the fingers below it, the thumb on top, as he carries it. press: between two flat hands, which is how one sets it down. scoop: one hand from the side, the fingers under the rim."""
+    """Holds a plate by its rim. under: the fingers below it, the thumb on top, as he carries it. press: between two flat hands, which is how one sets it down. scoop: one hand from the side, the fingers under the rim. tray: one hand below the middle. rim: a hand that stays on the edge of what stands on the table."""
     s = SIDE[i]; wide = min(1, max(0, (-P.y - .40) / .07)); to = unit(s * (.12 + .93 * wide), .32 + .13 * wide, -1 + 1.25 * wide)      # over a worktop his elbows stick out, in a doorway they do not
     if how == "press": return P + V((s * (R + .0165), .082, .053)), to, unit(-s * .05, -1, -.02), unit(-s, 0, .05), "flat"
     if how == "scoop": u = unit(s, .30, 0); f = (-u + V((0, 0, -.02))).normalized(); return P + u * (R * .97 + .140) + V((0, 0, .025)), unit(s * .6, .6, .5), f, V((0, 0, 1)), "flat"
+    if how == "tray": u = unit(s, .30, 0); return P + u * .100 + V((0, 0, -.026)), unit(s * .7, .55, -.75), (-u + V((0, 0, .02))).normalized(), V((0, 0, 1)), "flat"      # as a waiter carries it: the palm under it
+    if how == "rim": u = unit(s, .42, 0); return P + u * (R + .112) + V((0, 0, .088)), unit(s * .9, .9, .15), (-u * .86 + V((0, 0, -.50))).normalized(), unit(-u.x * .5, -u.y * .5, -.86), "hold"      # two fingers on the edge: this is for you
     u = unit(s, .55, 0); t = V((-u.y, u.x, 0)) * s; f = (-u + V((0, 0, .05))).normalized(); p = (t * .70 + V((0, 0, .66)) - u * .10).normalized(); return P + u * R * .973 + V((0, 0, .0144 * BIG)) - f * .096 - p * .014, to, f, p, "hold"
 def away(g, *d): return (g[0] + V(d), *g[1:4], "open")
 
@@ -129,8 +131,8 @@ class Round:
         """At a table: the third hand takes the empty plate away, the burger goes down in its place, and the plate goes from hand to hand."""
         P = s.here(spot); t = s.t; i = 2; s.look(spot.translation, t); s.bow.to(t, .4, 9.); hold = lambda q: grip(i, s.third.at(q), "scoop"); s.third.to(t, 0, P); s.carry.to(t, .7, V((.125, -.385, 1.01)))
         s.arm[i].to(t - .40, .50, hang(i)); s.arm[i].to(t + .12, .62, away(grip(i, P, "scoop"), -.08, .02, .02)); s.arm[i].to(t + .76, .24, hold); t += 1.1
-        s.plates.append((t, empty, "third")); s.third.to(t, .38, P + V((-.10, .01, .055))); s.third.to(t + .38, .55, V((-.43, -.285, 1.02))); s.t = t + .50; s.arm[3].to(s.t + .70, .40, hang(3)); s.put(spot, full); t = s.t; s.arm[3].to(t - .42, .45, proud(3)); s.arm[3].to(t + 1.00, .45, hang(3)); s.arm[3].to(t + 1.40, .50, behind(3))
-        s.look(None, t); s.feel("loves", t); s.bob.to(t, .18, .022, quick); s.bob.to(t + .18, .22, 0.); t += .55; s.carry.to(t, 0, OVER); s.third.to(t, .7, OVER); [s.arm[j].to(t + .30, .5, lambda q, j=j: grip(j, s.carry.at(q))) for j in (0, 1)]; t += .88; s.plates.append((t, empty, "carry")); s.arm[i].to(t, .22, away(grip(i, OVER, "scoop"), -.09, .02, .01)); s.arm[i].to(t + .22, .5, hang(i)); s.arm[i].to(t + .68, .5, behind(i)); s.feel("glad", t); s.t = t + .25; return s
+        s.plates.append((t, empty, "third")); s.third.to(t, .38, P + V((-.10, .01, .055))); s.third.to(t + .38, .55, V((-.50, -.290, 1.045))); s.arm[i].to(t + .34, .46, lambda q: grip(i, s.third.at(q), "tray")); s.t = t + .50; s.arm[3].to(s.t + .70, .40, hang(3)); s.put(spot, full); t = s.t; s.arm[3].to(t - .42, .45, proud(3)); s.arm[3].to(t + 1.60, .45, hang(3)); s.arm[3].to(t + 2.00, .50, behind(3)); s.arm[0].to(t - .46, .42, grip(0, P, "rim")); s.arm[1].to(t - .40, .55, behind(1))
+        s.look(None, t); s.feel("loves", t); s.bob.to(t, .18, .022, quick); s.bob.to(t + .18, .22, 0.); t += 1.20; s.carry.to(t, 0, OVER); s.third.to(t, .7, OVER); s.arm[i].to(t, .45, hold); [s.arm[j].to(t + .30, .5, lambda q, j=j: grip(j, s.carry.at(q))) for j in (0, 1)]; t += .88; s.plates.append((t, empty, "carry")); s.arm[i].to(t, .22, away(grip(i, OVER, "scoop"), -.09, .02, .01)); s.arm[i].to(t + .22, .5, hang(i)); s.arm[i].to(t + .68, .5, behind(i)); s.feel("glad", t); s.t = t + .25; return s
 
 
 CARRY, HIGH, OVER = V((0, -.400, .890)), V((0, -.385, .990)), V((0, -.350, 1.125))      # on the way, over a worktop, over the flag of a burger

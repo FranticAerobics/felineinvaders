@@ -65,8 +65,8 @@ if a[0] == "check":
 
 SHOTS = {                                                                   # from second, to second, the camera, what it looks at (None: him, and the camera turns with him), millimetres, stop
     "takes": (0., 3.1, (8.30, 7.98, 1.50), (9.26, 8.70, 1.12), 22, 7.), "door": (7.6, 9.9, (8.05, 6.60, 1.28), (6.15, 7.05, 1.08), 26, 7.), "crosses": (12.0, 15.6, (6.35, 2.35, .62), None, 28, 6.),
-    "serves": (16.9, 25.9, (8.12, 1.98, 1.42), (6.88, 3.04, 1.08), 23, 6.), "by the fire": (56.2, 64.8, (1.15, 4.35, 1.02), (3.41, 5.17, 1.10), 24, 6.),      # from beside the fire: his face, and the whole bar behind him
-    "asleep": (74.0, 79.0, (2.75, 6.75, 1.00), (.70, 5.90, .40), 27, 8.),      # Scrappy is back in the kitchen: Gravy alone, a breath and a bit
+    "serves": (16.9, 26.5, (8.12, 1.98, 1.42), (6.88, 3.04, 1.08), 23, 6.), "by the fire": (56.8, 66.5, (1.15, 4.35, 1.02), (3.41, 5.17, 1.10), 24, 6.),      # from beside the fire: his face, and the whole bar behind him
+    "asleep": (75.4, 80.4, (2.75, 6.75, 1.00), (.70, 5.90, .40), 27, 8.),      # Scrappy is back in the kitchen: Gravy alone, a breath and a bit
 }
 
 

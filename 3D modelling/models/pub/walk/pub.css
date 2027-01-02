@@ -12,7 +12,7 @@ button:disabled{opacity:.5;cursor:default}
 [hidden]{display:none!important}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #room{position:fixed;left:calc(20px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));margin:0;font:700 clamp(20px,2.6vw,28px)/1.2 "Playfair Display SC",Georgia,serif;text-shadow:0 1px 10px #000a;transition:opacity .5s;pointer-events:none}
-#hint{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:12px;background:#111513cc;text-align:center;width:max-content;max-width:calc(100vw - 32px);opacity:0;transition:opacity .6s;pointer-events:none}
+#hint{text-wrap:balance;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:12px;background:#111513cc;text-align:center;width:max-content;max-width:calc(100vw - 32px);opacity:0;transition:opacity .6s;pointer-events:none}
 #hint.on{opacity:1}
 #tools{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:10px}
 #tools button{min-height:44px;padding:0 20px;font-size:16px}
@@ -39,7 +39,7 @@ body.filming.tall #hint{left:12px;top:calc(var(--below) + 14px);bottom:auto;tran
 #enter{font:700 24px/1 "Playfair Display SC",Georgia,serif;min-height:60px;padding:0 40px;background:linear-gradient(90deg,#3d6b52 var(--done,0%),#16201bf0 var(--done,0%))}
 #looks{display:flex;gap:10px}
 #looks button{min-height:44px;min-width:104px}
-#how{margin:0;text-shadow:0 1px 8px #000;min-height:1.45em}
+#how{text-wrap:balance;margin:0;text-shadow:0 1px 8px #000;min-height:1.45em}
 #plans,#shots{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));border:0;background:#dcd6c7;color:var(--ink);overflow-y:auto}
 #shut,#put{position:sticky;top:0;float:right;z-index:2;min-height:44px;padding:0 20px;font-size:16px}
 #floors{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;max-width:1500px;margin:0 auto}

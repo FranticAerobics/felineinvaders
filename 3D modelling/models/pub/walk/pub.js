@@ -84,7 +84,7 @@ async function room(name, count) {
   return loaded[name] = (async () => {
     await Promise.all(rooms.filter(m => m.room === name).map(async m => {
       const pic = n => texture(`${n}-${FINE}.webp`, count), [b, t, t2] = await Promise.all([bytes(m.file, count), m.kind === 'room' ? pic(name === 'street' ? m.picture + '-evening' : m.picture) : 0, name === 'street' && m.kind === 'room' ? pic(m.picture + '-day') : 0]), at = m.leaf ? (m.leaf[2] > 1 ? 'corridor' : 'hall') : name === 'Gravy' ? 'bar' : name;
-      const mat = m.kind === 'room' ? LOOK.walls(at, t, name === 'Gravy') : LOOK.glass(at), o = hang(new THREE.Mesh(shape(m, await unpack(m, b)), mat), m, m.leaf); o.userData = m; o.renderOrder = m.kind === 'room' ? 0 : 2; if (m.leaf) o.userData.turns = mat.uniforms.spin; if (t2) streets.push({mat, evening: t, day: t2}); renderer.compile?.(o, camera, scene);
+      const mat = m.kind === 'room' ? LOOK.walls(at, t, name === 'Gravy') : LOOK.glass(at), o = hang(new THREE.Mesh(shape(m, await unpack(m, b)), mat), m, m.leaf); o.userData = m; o.renderOrder = m.kind === 'room' ? 0 : 2; if (m.leaf) o.userData.turns = mat.uniforms.spin; if (t2) streets.push({mat, evening: t, day: t2}); if (m.kind !== 'room') { const q = hang(new THREE.Mesh(o.geometry, LOOK.stained()), m, m.leaf); q.userData = m; q.renderOrder = 1; } renderer.compile?.(o, camera, scene);
     })); loaded[name].done = true; where = ''; BOX[name] && mirrors.push(name);
   })();
 }

@@ -420,14 +420,14 @@ def hemp(colour=(158, 124, 80)):
 
 
 @once
-def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0.):
-    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim."""
+def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0., under=None):
+    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim. under: what shows there, steel if nothing is said, or the colour of a wood."""
     x = Mix(f"{name} {colour}"); m, big = x.cloud(11., 4), x.noise(3.1, 3, own=False, where=x.pos); rub = x.noise(1, 3, (64, 5, 1), .5); fine = x.noise(1, 3, (190, 7, 1), .3); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .14), x.mul(rub, .14 * brushed_), x.mul(fine, .08 * brushed_), .11 * (1 - brushed_), x.mul(big, .06))); dark = lin(*(q * .34 for q in colour))
     c = x.mix(x.mul(x.ramp(x.add(big, x.mul(m, .35)), .74, .92), dirt * .30), c, dark); spot = x.ramp(x.noise(58, 2, where=x.pos, own=False), .70, .76)
     if FINE[0]: c = x.mix(x.mul(x.corner(.020), dirt), c, dark); c = x.mix(x.mul(x.edge(.004), .38), c, lin(*(min(255, q * 1.16 + 16) for q in colour)))
     c = x.mix(x.mul(spot, dirt * .5), c, dark); r, high, more = x.add(rough, x.ramp(rub, .3, .7, -.05, .08), x.mul(spot, .2)), x.add(x.mul(rub, .55 * brushed_), x.mul(m, .5), x.mul(spot, -.35)), {}
     if worn and FINE[0]:
-        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25)); chip, rim = x.ramp(at, .636, .646), x.ramp(at, .604, .636); c = x.mix(x.mul(rim, .62), c, lin(72, 34, 22)); c = x.mix(chip, c, x.shade(lin(178, 166, 148), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)}
+        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25)); chip, rim = x.ramp(at, .636, .646), x.ramp(at, .604, .636); c = x.mix(x.mul(rim, .62 if not under else .30), c, lin(72, 34, 22) if not under else dark); c = x.mix(chip, c, x.shade(lin(*(under or (178, 166, 148))), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)} if not under else {}
     m_ = x.done(c, r, high, .0017 * (.35 + .65 * hand), .7 * hand, prints=.55 if hand > .6 else .12, **more, **{"Subsurface Weight": .08, "Subsurface Scale": .005, "Coat Weight": .22, "Coat Roughness": .32}); m_["flat"] = colour; return m_
 
 
