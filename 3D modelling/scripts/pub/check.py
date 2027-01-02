@@ -72,7 +72,7 @@ def inside():
             if top[0] > DEEP and top[0] > found.get(k, (0, 0))[0]: found[k] = top
 
 
-loose(); inside(); known = set(open(KNOWN).read().splitlines()) if os.path.exists(KNOWN) else set()
+loose(); inside(); known = set(open(KNOWN).read().splitlines()) if os.path.exists(KNOWN) else set(); known |= {" in ".join(k.split(" in ")[::-1]) for k in known if " in " in k}      # which of the two is told to be in the other is chance
 if "--keep" in sys.argv: open(KNOWN, "w").write("\n".join(sorted(found)) + "\n"); print(f"CHECK kept {len(found)}")
 else:
     new = {k: v for k, v in found.items() if k not in known}; [print(f"CHECK {k}" + (f", {d * 1000:.0f} mm" if d else ""), "at", np.round(p, 2)) for k, (d, p) in sorted(new.items(), key=lambda x: -x[1][0])]; print(f"CHECK {len(new)} to look at, {len(found) - len(new)} known")

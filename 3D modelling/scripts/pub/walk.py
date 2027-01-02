@@ -324,7 +324,7 @@ if DO == "bake": bake()
 
 # ---- Gravy ----
 
-GRAVY = (ZONES["bar"][1], (.90, 1., 1.4))                                         # his exposure, and what is taken off red, green and blue: laid next to the still "gravys-bed"
+GRAVY = (ZONES["bar"][1], (.80, 1., 1.75))                                         # his exposure, and what is taken off red, green and blue: laid next to the still "gravys-bed"
 
 
 def gravy(faces=240000, size=4096):

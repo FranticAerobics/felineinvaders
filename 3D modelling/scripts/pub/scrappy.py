@@ -16,8 +16,9 @@ SHOULDER = {"upper": 1.170, "lower": .881}                                  # ho
 LOW, STEER = .012, -9.                                                       # his wheel hangs that much lower than his drum was measured from, and is never quite straight
 
 
-def orange(): return s.potclay((198, 98, 56), "robot orange clay", .48, .95, .65, worn=1.)
-def lighter(): return s.potclay((216, 110, 48), "robot orange clay, panel", .45, .8, .65, worn=.9)
+KNOCKS = (("z", 1.256, .020), ("z", .811, .016), ("z", .548, .030), ("x", -.0995, .011, .845, 1.225), ("x", .0943, .011, .845, 1.225), *(("p", sg * R, 0, z, .088) for sg in (1, -1) for z in (1.170, .881)), *(("p", sin(math.radians(a)) * R, -cos(math.radians(a)) * R, z, .024) for a in (-27, 24) for z in (1.207, 1.030, .858)), *(("p", sin(math.radians(a)) * R, -cos(math.radians(a)) * R, z, .026) for a in (40, -42) for z in (1.226, .834)))      # rims, the edge of the panel, rivets, shoulders: nobody knocks him in the middle
+def orange(): return s.potclay((198, 98, 56), "robot orange clay", .48, .95, .65, worn=1., spots=KNOCKS)
+def lighter(): return s.potclay((216, 110, 48), "robot orange clay, panel", .45, .8, .65, worn=.9, spots=KNOCKS)
 NICKS = ((.1135, -.1370, .0300, .0054), (.1120, -.1380, .0205, .0032), (.0985, -.1440, -.0745, .0070), (.0895, -.1450, -.0800, .0038), (-.1130, -.1380, -.0330, .0036), (-.0990, -.1440, .0745, .0050), (-.0660, -.1100, -.1230, .0078), (-.0530, -.1120, -.1240, .0042), (.1180, -.0640, -.1080, .0062), (.0620, -.1200, .1200, .0034), (-.1500, -.0500, -.0700, .0066))      # where his head has met a door frame or a shelf: seven knocks, some took two flakes
 def cream(): return s.potclay((226, 202, 158), "robot cream clay", .46, .58, .95, .62, nicks=tuple((*(float(q) for q in skull(np.array(p[:3]))), p[3]) for p in NICKS), neck=(0, .018, -.134, .098))
 def metal(): return s.oldmetal((206, 192, 168))
@@ -141,8 +142,8 @@ def frame_and_fork():
 def body():
     og, hi, me, dk = orange(), lighter(), metal(), grime()
     lathe("inside of the drum", [(R - .006, .556), (R - .006, 1.262)], dk, None, 0, 14 if k.SIMPLE else 48)
-    turned("drum, below", [(0, .541), (.140, .541), (.160, .543), (.166, .551), (R - .001, .553), (R, .562), (R + .0015, .70), (R + .0005, .806), (R - .007, .811)], og, None, .004, .0010, 1, 260, dents=((-22, .665, .040, .0065), (58, .625, .030, .0045), (-118, .70, .05, .006)))
-    turned("drum", [(R - .007, .8145), (R + .0008, .819), (R - .0005, .90), (R, 1.05), (R + .0008, 1.18), (R, 1.247), (R - .007, 1.2515)], og, None, .004, .0010, 2, 260, dents=((49, .985, .036, .0060), (-50, 1.085, .030, .0050), (64, 1.19, .024, .0035), (-62, .885, .034, .0050), (160, 1.0, .05, .007)))
+    turned("drum, below", [(0, .541), (.140, .541), (.160, .543), (.166, .551), (R - .001, .553), (R, .562), (R + .0015, .70), (R + .0005, .806), (R - .007, .811)], og, None, .004, .0017, 1, 260, dents=((-22, .665, .042, .0080), (58, .625, .032, .0060), (-118, .70, .05, .007)))
+    turned("drum", [(R - .007, .8145), (R + .0008, .819), (R - .0005, .90), (R, 1.05), (R + .0008, 1.18), (R, 1.247), (R - .007, 1.2515)], og, None, .004, .0017, 2, 260, dents=((49, .965, .040, .0080), (-52, 1.090, .034, .0068), (66, 1.17, .027, .0050), (-60, .885, .036, .0066), (160, 1.0, .05, .008)))
     turned("lid", [(R - .007, 1.255), (R + .002, 1.259), (R + .0025, 1.272), (R - .006, 1.289), (.154, 1.303), (.124, 1.312), (.085, 1.317), (.040, 1.319), (0, 1.319)], og, None, .007, .0011, 3, 200)
     if not k.LIGHT: turned("foot ring", [(R - .010, .5645), (R + .0022, .566), (R + .0022, .571), (R - .010, .5725)], dk, None, .001, .0006, 1, 120)
     patch("panel", -34, 32, .838, 1.230, .0050, hi, .020)
@@ -201,6 +202,7 @@ def head(M, mood="glad"):
     for t in np.linspace(0, 1, m) ** 1.0: v = np.sin((1 - t) * th)[:, None] * u + np.sin(t * th)[:, None] * q; v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12; rows.append(skull(v))
     P = np.array(rows)
     for at_, wide, deep in () if k.LIGHT else (((.112, .070, .088), .046, .0085), ((-.128, .030, -.072), .032, .0046)): q = np.linalg.norm(P - skull(np.array(at_)), axis=-1, keepdims=True) / wide; P = P - P / (np.linalg.norm(P, axis=-1, keepdims=True) + 1e-9) * deep * (np.exp(-q ** 2 * 1.7) - .20 * np.exp(-((q - 1.25) / .30) ** 2)) * np.clip((P[..., 1:2] + .10) / .05, 0, 1)      # two knocks, well behind his face
+    for at_, wide, deep in () if k.LIGHT else (((-.140, -.062, .060), .021, .0017), ((-.146, -.020, .012), .019, .0014), ((.020, -.118, .128), .020, .0015), ((-.075, -.095, .122), .018, .0013), ((.150, -.070, .030), .021, .0017), ((.148, -.030, -.035), .019, .0014), ((.030, -.130, -.122), .019, .0014), ((.060, .010, .140), .023, .0018)): q = np.linalg.norm(P - skull(np.array(at_)), axis=-1, keepdims=True) / wide; P = P - P / (np.linalg.norm(P, axis=-1, keepdims=True) + 1e-9) * deep * (np.exp(-q ** 4 * .9) - .30 * np.exp(-((q - 1.25) / .25) ** 2))      # thumbs, while he was still soft
     skin("head", P, cr, M, np.stack([P[..., 0] + P[..., 1] * .6, P[..., 2] + P[..., 1] * .5], -1))
     b = np.linspace(0, 2 * pi, 13 if k.SIMPLE else 49 if k.LIGHT else 161); rim = lambda less, out: [tuple(p) for p in face(*opening(b, less), out)]; pipe("screen rim", rim(0, .0010), .0054, me, M, curve=False, closed=True, sides=6 if k.LIGHT else 20)
     Y = float(max(p[1] for p in rim(.006, 0))) + .0035                                    # the panel is flat, so it lies as deep as the corners of the rim

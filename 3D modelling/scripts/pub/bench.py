@@ -154,7 +154,12 @@ def pencils(M, spots, H):
 def coil(M, r, thick=.0165):
     """A round rug: one long cotton rope wound round itself and sewn."""
     n = int((r - .02) / (2 * thick * .93)); q = np.linspace(.030, 1, n * (16 if k.LIGHT else 90)); a = 2 * pi * n * q; far = r * q * (1 + .006 * np.sin(3 * a + 1) + .004 * np.sin(7 * a)) ; wool = s.cloth((222, 216, 200), 260, .3, "cotton rope"); blue = s.cloth((92, 112, 124), 260, .3, "cotton rope, blue")
-    if k.LIGHT: lathe("rope rug", [(0, .020), *[(r * i / 7, .026 + .004 * (i % 2)) for i in range(1, 7)], (r, .014), (r - .01, 0)], wool, M, 0, 12 if k.SIMPLE else 36); return
+    if k.LIGHT:                                                             # rings in the place of the spiral, and the blue ones blue
+        rings = 2 if k.SIMPLE else 1; p_ = r / n
+        for m, i0, i1 in ((wool, 0, round(n * .80)), (blue, round(n * .80), round(n * .90)), (wool, round(n * .90), n)):
+            line = [(i0 * p_, .010 if i0 else .024)] + [q_ for i in range(i0, i1) for q_ in (((i + .5) * p_, .030), ((i + 1) * p_, .018))] if rings == 1 else [(i0 * p_, .026), (i1 * p_, .026)]
+            lathe("rope rug", line + ([(r, .012), (r - .01, 0)] if i1 == n else []), m, M, 0, 16 if k.SIMPLE else 44)
+        return
     for m, a0, a1 in ((wool, 0., .80), (blue, .80, .90), (wool, .90, 1.01)): i = (q >= a0 * .999) & (q <= a1 + .0005); k.rope("rope rug", np.stack([far * np.cos(a), far * np.sin(a), thick + .0012 * np.sin(5 * a)], -1)[i], thick, M, False, 6, m)
     k.ball("rope rug", .019, wool, M @ T(0, 0, .016), (1, 1, .9), seg=16)      # the knot it starts from
 

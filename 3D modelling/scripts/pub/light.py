@@ -10,10 +10,29 @@ SKY = dict(day=((.60, .74, .95), (.95, .95, .92), 2.2), evening=((.022, .045, .1
 EXPOSURE = dict(day=.0, evening=1.45, night=1.3, house=.0)
 
 
+def strokes():
+    """The backdrop as the painter left it: a few thousand strokes of a wide, rather dry brush, mostly across. Red: how far a stroke missed the colour that belongs there. Green: the furrows of the bristles. It hangs flat behind the house, so the strokes run straight."""
+    im = bpy.data.images.get("painted sky")
+    if im: return im
+    import numpy as np
+    W, H = 4096, 2048; rnd = np.random.default_rng(11); R = np.full((H, W), .5, np.float32); G = np.full((H, W), .5, np.float32)
+    for n in range(5200):
+        big = 1. if n < 1900 else .62; L_, w = rnd.uniform(300, 860) * big, rnd.uniform(44, 92) * big; cx, cy = rnd.uniform(-200, W + 200), rnd.uniform(-60, H + 60); a = rnd.normal(0, .13); bow = rnd.normal(0, .05) * L_; x0, x1 = int(max(0, cx - L_ * .55)), int(min(W, cx + L_ * .55)); span = int(w * .6 + abs(bow) + abs(math.sin(a)) * L_ * .55 + 4); y0, y1 = int(max(0, cy - span)), int(min(H, cy + span))
+        if x1 - x0 < 4 or y1 - y0 < 4: continue
+        X, Y = np.meshgrid(np.arange(x0, x1, dtype=np.float32) - cx, np.arange(y0, y1, dtype=np.float32) - cy); u = (X * math.cos(a) + Y * math.sin(a)) / L_; v = (Y * math.cos(a) - X * math.sin(a) - bow * (1 - (2 * u) ** 2)) / w; hair = rnd.normal(0, 1, 42); hair = np.convolve(hair, (.25, .5, .25), "same"); f = np.interp((v + .5) * 41, np.arange(42), hair); ends = np.abs(u) * 2 + .10 * f * np.sign(u) * .9; on = np.clip((.50 - np.abs(v)) * w / 2.5, 0, 1) * np.clip((.97 - ends) * L_ / 26, 0, 1); dry = np.clip((f + 1.35 - 1.5 * np.clip(u + .15, 0, 1)) * 2.2, 0, 1); on = on * (.35 + .65 * dry) * .90
+        R[y0:y1, x0:x1] += on * (np.float32(.5 + rnd.normal(0, .115)) - R[y0:y1, x0:x1]); G[y0:y1, x0:x1] += on * (np.clip(.5 + .17 * f + rnd.normal(0, .05), 0, 1).astype(np.float32) - G[y0:y1, x0:x1])
+    P = np.stack([R, G, np.zeros_like(R), np.ones_like(R)], -1); im = bpy.data.images.new("painted sky", W, H, is_data=True); im.pixels.foreach_set(np.clip(P, 0, 1).ravel()); im.update(); im.pack(); im.use_fake_user = True; return im
+
+
 def at(when):
     s = bpy.context.scene; w = bpy.data.worlds.get("sky") or bpy.data.worlds.new("sky"); s.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N, L = nt.nodes, nt.links.new; up, down, power = SKY[when]
-    c, x, r, b, o = N.new("ShaderNodeTexCoord"), N.new("ShaderNodeSeparateXYZ"), N.new("ShaderNodeValToRGB"), N.new("ShaderNodeBackground"), N.new("ShaderNodeOutputWorld"); L(c.outputs["Generated"], x.inputs[0]); v, t, q = N.new("ShaderNodeVectorMath"), N.new("ShaderNodeTexNoise"), N.new("ShaderNodeMath"); v.operation = "MULTIPLY"; v.inputs[1].default_value = (2.2, 2.2, 17.); L(c.outputs["Generated"], v.inputs[0]); L(v.outputs[0], t.inputs["Vector"]); t.inputs["Scale"].default_value = 2.1; t.inputs["Detail"].default_value = 7.; t.inputs["Roughness"].default_value = .68; t.inputs["Distortion"].default_value = .5; q.operation = "MULTIPLY_ADD"; q.inputs[1].default_value = .34; L(t.outputs[0], q.inputs[0]); q2 = N.new("ShaderNodeMath"); q2.operation = "ADD"; q2.inputs[1].default_value = -.17; L(x.outputs[2], q2.inputs[0]); L(q2.outputs[0], q.inputs[2]); L(q.outputs[0], r.inputs[0])      # the sky is a painted cloth: a wide brush, drawn across
-    e = r.color_ramp.elements; e[0].color = (*down, 1); e[1].color = (*up, 1); e[1].position = .6; L(r.outputs[0], b.inputs[0]); b.inputs[1].default_value = power; L(b.outputs[0], o.inputs[0]); s.view_settings.exposure = EXPOSURE[when]
+    c, x, r, b, o = N.new("ShaderNodeTexCoord"), N.new("ShaderNodeSeparateXYZ"), N.new("ShaderNodeValToRGB"), N.new("ShaderNodeBackground"), N.new("ShaderNodeOutputWorld"); L(c.outputs["Generated"], x.inputs[0])
+    def ma(op, *v):
+        n = N.new("ShaderNodeMath"); n.operation = op
+        for i, q in enumerate(v): (L(q, n.inputs[i]) if hasattr(q, "links") else setattr(n.inputs[i], "default_value", q))
+        return n.outputs[0]
+    i, uv, rg = N.new("ShaderNodeTexImage"), N.new("ShaderNodeCombineXYZ"), N.new("ShaderNodeSeparateColor"); i.image = strokes(); off_ = ma("ADD", ma("ABSOLUTE", x.outputs[1]), .35); L(ma("ADD", ma("DIVIDE", ma("DIVIDE", x.outputs[0], off_), 3.2), .5), uv.inputs[0]); L(ma("DIVIDE", ma("DIVIDE", x.outputs[2], off_), 1.6), uv.inputs[1]); L(uv.outputs[0], i.inputs[0]); L(i.outputs[0], rg.inputs[0]); L(ma("ADD", x.outputs[2], ma("MULTIPLY", ma("SUBTRACT", rg.outputs[0], .5), .62)), r.inputs[0])      # the sky is a painted cloth: a wide brush, drawn across
+    e = r.color_ramp.elements; e[0].color = (*down, 1); e[1].color = (*up, 1); e[1].position = .6; L(r.outputs[0], b.inputs[0]); L(ma("MULTIPLY", ma("ADD", ma("MULTIPLY", rg.outputs[1], .70), .65), power), b.inputs[1]); L(b.outputs[0], o.inputs[0]); s.view_settings.exposure = EXPOSURE[when]
     for ob in bpy.data.objects:
         if "when" in ob: ob.hide_render = when not in ob["when"].split()
     if "sun over the model" not in bpy.data.objects:

@@ -76,15 +76,18 @@ def cards():
     """The new city, cut out of painted card with a knife: every window a hole, tracing paper behind some of them, and a torch inside."""
     r = np.random.default_rng(5); inks = [(66, 84, 102), (88, 98, 108), (58, 74, 84), (92, 88, 92), (70, 92, 96)]; warm, gone = Bag(), Bag()
     for (x, y, w, d, h, tw), ink in zip(TOWERS, inks):
-        g = Bag(); tip = r.uniform(-.012, .012, 2); q = [np.array((x + a * w / 2 * t + tip[0] * z, y + b * d / 2 * t + tip[1] * z, z)) for z, t in ((0, 1), (h, tw)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; nz = round(h / 5.0)
+        g = Bag(); tip = r.uniform(-.030, .030, 2); q = [np.array((x + a * w / 2 * t + tip[0] * z, y + b * d / 2 * t + tip[1] * z, z)) for z, t in ((0, 1), (h, tw)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; nz = round(h / 5.0)
         for i in range(4):
             j = (i + 1) % 4; L = w if i % 2 == 0 else d; nx = round(L / 3.6); n = np.cross(q[j] - q[i], q[4 + i] - q[i]); n /= np.linalg.norm(n); at = lambda s_, t_, o=0.: (q[i] * (1 - s_) + q[j] * s_) * (1 - t_) + (q[4 + i] * (1 - s_) + q[4 + j] * s_) * t_ - n * o
             for a in range(nx):
                 for b in range(nz):
-                    c = [at((a + u) / nx, (b + v) / nz) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; e = r.normal(0, .022, 8); o_ = [((a + u + e[m_]) / nx, (b + v + e[m_ + 4]) / nz) for m_, (u, v) in enumerate(((.20, .24), (.80, .24), (.80, .80), (.20, .80)))]; f = [at(*p) for p in o_]; f_ = [at(*p, .55) for p in o_]
+                    c = [at((a + u) / nx, (b + v) / nz) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; e = np.clip(r.normal(0, .050, 8), -.11, .11); o_ = [((a + u + e[m_]) / nx, (b + v + e[m_ + 4]) / nz) for m_, (u, v) in enumerate(((.20, .24), (.80, .24), (.80, .80), (.20, .80)))]; f = [at(*p) for p in o_]; f_ = [at(*p, .55) for p in o_]
                     for m_ in range(4): m2 = (m_ + 1) % 4; g.quad([c[m_], c[m2], f[m2], f[m_]], None, .5, 0); g.quad([f[m_], f[m2], f_[m2], f_[m_]], None, .5, 1)
                     (warm if r.random() < .30 else gone).quad(f_, None, float(r.random()))
-        g.quad([q[4], q[5], q[6], q[7]]); g.done("tower of card", [s.plain(ink, .9, "paper"), s.plain((196, 186, 168), .9, "paper")])
+        for i in range(4):                                                  # where two sheets meet, the white inside of the card shows, and the glue has held better here than there
+            j = (i + 1) % 4; n = np.cross(q[j] - q[i], q[4 + i] - q[i]); n /= np.linalg.norm(n); zs = np.linspace(0, 1, 15); a_ = [q[i] * (1 - t) + q[4 + i] * t for t in zs]; u_ = (q[j] - q[i]) / np.linalg.norm(q[j] - q[i]); wide = r.uniform(.25, .62, 15)
+            for m_ in range(14): g.quad([a_[m_] + n * .05, a_[m_] + u_ * wide[m_] + n * .05, a_[m_ + 1] + u_ * wide[m_ + 1] + n * .05, a_[m_ + 1] + n * .05], None, .5, 1)
+        g.quad([q[4], q[5], q[6], q[7]]); g.done("tower of card", [s.card(ink), s.plain((206, 196, 176), .9, "paper")])
     warm.done("tracing paper, a torch behind it", s.glow((255, 196, 120), .16, "somebody is home, far")); gone.done("dark card", s.plain((18, 22, 30), .9, "paper"))
 
 

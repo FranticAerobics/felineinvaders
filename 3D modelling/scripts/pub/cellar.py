@@ -234,7 +234,7 @@ def shelves_():
 def prototypes():
     """Every burger that led to this one, under glass."""
     room("earlier burgers"); ok, br, gl = s.oak(), s.brass(.3), s.glass((240, 244, 242), .0, "bell jar"); y0, y1 = 4.18, 7.30; X = 0; r = random.Random(3)
-    for z in (1.10, 1.66): slab("shelf", (0, y0, C + z - .035), (.34, y1, C + z), ok, .006, long=1); [box("bracket", (.26, .04, .14), s.black(), T(.13, y, C + z - .105), .008) for y in (y0 + .2, (y0 + y1) / 2, y1 - .2)]; box("strip", (.006, y1 - y0 - .1, .004), s.glow(WARM, 6., "strip"), T(.31, (y0 + y1) / 2, C + z - .038), .0005)
+    for z in (1.10, 1.66): slab("shelf", (0, y0, C + z - .035), (.34, y1, C + z), ok, .006, long=1); [box("bracket", (.26, .04, .14), s.black(), T(.13, y, C + z - .105), .008) for y in (y0 + .2, (y0 + y1) / 2, y1 - .2)]; box("strip", (.006, y1 - y0 - .1, .010), s.glow(WARM, 6., "strip"), T(.300, (y0 + y1) / 2, C + z - .042), .0005)
     names = ["No. 1  burnt", "No. 2  raw", "No. 3  fell apart", "No. 4  too honest", "No. 5  hummed", "No. 6  nearly", "No. 7  square", "No. 8  exploded", "No. 9  sad", "No. 10  good"]; dark = s.plain((26, 20, 18), .9, "burnt")
     for at_, i in enumerate((0, 2, 5, 6, 7, 9)):                                # six of the ten; the others are in the log book
         n = names[i]; row, c = divmod(at_, 3); y = y0 + .52 + c * 1.04; P = T(.17, y, C + (1.66, 1.10)[row]); lathe("foot", [(0, 0), (.115, 0), (.12, .008), (.12, .028), (.105, .036), (0, .036)], s.walnut(), P, .004); lathe("bell jar", [(.100, .036), (.100, .17), (.085, .225), (.045, .255), (.012, .262), (.012, .275), (.018, .285), (.010, .297), (0, .298)], gl, P, .010).visible_shadow = False; Q = P @ T(0, 0, .036)

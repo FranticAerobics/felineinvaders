@@ -199,10 +199,12 @@ def emulsion(colour=(238, 236, 230), name="emulsion wall", hand=1.):
 def paint(colour=(28, 34, 32), gloss=.5, name="paint", chipped=.5):
     """Many coats of paint on wood, with brush marks, knocked off where people pass."""
     x = Mix(f"{name} {colour}"); brush, mid = x.noise(1, 3, (2, 70, 1), .3), x.noise(8, 4); big = x.noise(1.3, 3, own=False)
-    z_ = x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[2]; at = x.add(x.mul(x.edge(.014), .15 * chipped), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25), -.05 * (1 - chipped), *([x.mul(x.ramp(z_, .22, .02), .060), x.mul(x.ramp(z_, 1.13, 1.20), .035)] if name == "panelling" else [])) if FINE[0] and chipped else None; off, rim = (x.ramp(at, .636, .646), x.ramp(at, .606, .636)) if at else (0., 0.)      # where boots and hands go it comes off first, in chips, never as a line
+    z_ = x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[2]; at = x.add(x.mul(x.edge(.014), .15 * chipped), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25), -.05 * (1 - chipped), *([x.mul(x.ramp(z_, .22, .02), .060), x.mul(x.ramp(z_, 1.13, 1.20), .035)] if name == "panelling" else [x.mul(x.ramp(z_, .62, .05), .075), .012] if name == "pub front" else [])) if FINE[0] and chipped else None; off, rim = (x.ramp(at, .636, .646), x.ramp(at, .606, .636)) if at else (0., 0.)      # where boots and hands go it comes off first, in chips, never as a line
     c = x.shade(lin(*colour), x.add(.72, x.mul(mid, .36), x.mul(big, .24))); c = x.mix(x.mul(x.ramp(x.noise(1, 4, (.8, 9, 1), .5, False), .54, .72), .14), c, lin(*(int(q * .5 + 14) for q in colour)))
     if FINE[0]: c = x.mix(x.mul(x.corner(.045), .7), c, lin(*(int(q * .35) for q in colour))); c = x.mix(x.mul(rim, .42), c, lin(*(int(q * .45) for q in colour))); c = x.mix(off, c, x.shade(lin(158, 116, 78), x.add(.72, x.mul(mid, .5))))
     if RELIEF[0] or SHEET[0] and any(q in name for q in ("panelling", "door", "woodwork", "front", "sill", "skirting")): told, out_, own = x.cuts(1.7); c = x.shade(c, x.add(1., x.mul(own, .26))); c = x.mix(x.mul(out_, .30), c, lin(*(min(255, int(q * 1.45 + 22)) for q in colour))); c = x.mix(x.mul(told, .36), c, lin(*(int(q * .38) for q in colour)))
+    if name == "pub front":                                                  # it has stood in the street since 1887: what the rain splashed up, and what runs down from above
+        mud, run = x.mul(x.ramp(x.add(z_, x.mul(mid, -.35)), .46, -.12), .62), x.mul(x.ramp(x.noise(1, 3, (26, 26, .9), .5, False, x.pos), .56, .72), .30); c = x.mix(mud, c, lin(112, 98, 78)); c = x.mix(run, c, lin(92, 90, 80)); gloss = .5 * gloss
     return x.done(c, x.add(.66 - .36 * gloss, x.ramp(mid, .3, .7, -.06, .10), x.ramp(big, .35, .65, -.05, .10), x.mul(off, .2)), x.add(x.mul(brush, .35), x.mul(mid, .5), x.mul(off, -.9)), .0020, soft=.006, prints=.25, **{"Coat Weight": .3 * gloss, "Coat Roughness": .18})
 
 
@@ -397,9 +399,9 @@ def brushed(colour=(233, 230, 222)):
     """White paint on thin wood and card, two coats with a stiff brush: the strokes stand, the wood looks through where the brush ran dry, and along the edges where hands go."""
     x = Mix(f"white furniture {colour}"); stroke, wide, mid = x.noise(1, 3, (1.7, 95, 1), .25), x.noise(1, 3, (1.0, 15, 1), .5), x.noise(6, 4); own = x.maths("FRACT", x.mul(x.rnd, 8.3)); dry = x.mul(x.ramp(x.add(x.mul(stroke, .62), x.mul(wide, .45), x.mul(mid, .22)), .67, .78), .34)
     c = x.shade(lin(*colour), x.add(.80, x.mul(own, .07), x.mul(stroke, .17), x.mul(wide, .12))); c = x.mix(dry, c, lin(196, 164, 122))
-    if RELIEF[0] or SHEET[0]: told, out_, _ = x.cuts(2.2); c = x.mix(x.mul(told, .40), c, lin(150, 132, 106))
+    if RELIEF[0] or SHEET[0]: told, out_, _ = x.cuts(2.2); c = x.mix(x.mul(told, .58), c, lin(146, 124, 94))
     if FINE[0]: rub = x.mul(x.edge(.0055), x.ramp(mid, .40, .56, .10, 1.)); c = x.mix(x.mul(x.corner(.03), .45), c, lin(120, 108, 92)); c = x.mix(x.mul(rub, .85), c, lin(186, 146, 100))
-    return x.done(c, x.add(.50, x.mul(stroke, .18)), x.add(x.mul(stroke, .8), x.mul(wide, .7), x.mul(mid, .4)), .0024, .8, prints=.30, **{"Specular IOR Level": .36})
+    return x.done(c, x.add(.50, x.mul(stroke, .18)), x.add(x.mul(stroke, .8), x.mul(wide, .7), x.mul(mid, .5)), .0031, .9, prints=.34, **{"Specular IOR Level": .36})
 
 
 @once
@@ -432,14 +434,24 @@ def hemp(colour=(158, 124, 80)):
 
 
 @once
-def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0., under=None, nicks=(), neck=None):
-    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim. under: what shows there, steel if nothing is said, or the colour of a wood. nicks: single chips, each (x, y, z, how wide) on the thing itself. neck: the dirt round a place where something goes in, (x, y, z, how far)."""
-    x = Mix(f"{name} {colour}").carried(); x.skin_ = x.uv; m, big = x.cloud(11., 4), x.noise(3.1, 3, own=False, where=x.pos); rub = x.noise(1, 3, (64, 5, 1), .5); fine = x.noise(1, 3, (190, 7, 1), .3); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .14), x.mul(rub, .14 * brushed_), x.mul(fine, .08 * brushed_), .11 * (1 - brushed_), x.mul(big, .06))); dark = lin(*(q * .34 for q in colour))
+def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0., under=None, nicks=(), neck=None, spots=(), bare=.105):
+    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim. under: what shows there, steel if nothing is said, or the colour of a wood. nicks: single chips, each (x, y, z, how wide) on the thing itself. neck: the dirt round a place where something goes in, (x, y, z, how far). spots: where it chips, on the thing itself, and hardly anywhere else: ("z", height, reach), ("p", x, y, z, reach), ("x" or "y", where, reach, from, to) for an edge that stands between two heights. bare: how much of it is gone there."""
+    x = Mix(f"{name} {colour}").carried(); x.skin_ = x.uv; m, big = x.cloud(11., 4), x.noise(3.1, 3, own=False, where=x.pos); steel_ = worn and not under; rub = x.noise(1, 3, (64, 5, 1) if not steel_ else (3.2, 62, 1), .5); fine = x.noise(1, 3, (190, 7, 1) if not steel_ else (6, 210, 1), .3); coat = x.noise(1, 3, (1.8, 15, 1), .7) if steel_ else .5
+    c = x.shade(lin(*colour), x.add(.80, x.mul(m, .14), x.mul(rub, .14 * brushed_), x.mul(fine, .08 * brushed_), .11 * (1 - brushed_), x.mul(big, .06)) if not steel_ else x.add(.62, x.mul(m, .10), x.mul(rub, .26), x.mul(fine, .12), x.mul(coat, .28))); c = x.mix(x.ramp(coat, .52, .70, 0., .30), c, lin(*(min(255, q * f) for q, f in zip(colour, (1.06, 1.22, 1.20))))) if steel_ else c; dark = lin(*(q * .34 for q in colour))
     c = x.mix(x.mul(x.ramp(x.add(big, x.mul(m, .35)), .74, .92), dirt * .30), c, dark); spot = x.ramp(x.noise(58, 2, where=x.pos, own=False), .70, .76)
     if FINE[0]: c = x.mix(x.mul(x.corner(.020), dirt), c, dark); c = x.mix(x.mul(x.edge(.004), .38), c, lin(*(min(255, q * 1.16 + 16) for q in colour)))
     c = x.mix(x.mul(spot, dirt * .5), c, dark); r, high, more = x.add(rough, x.ramp(rub, .3, .7, -.05, .08), x.mul(spot, .2)), x.add(x.mul(rub, .55 * brushed_), x.mul(m, .5), x.mul(spot, -.35)), {}
     if worn and FINE[0]:
-        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .60), x.mul(x.noise(13, 2, own=False, where=x.pos), .26), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .19)); chip, rim = x.ramp(at, .632, .642), x.ramp(at, .604, .632); c = x.mix(x.mul(rim, .62 if not under else .30), c, lin(72, 34, 22) if not under else dark); c = x.mix(chip, c, x.shade(lin(*(under or (178, 166, 148))), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)} if not under else {}
+        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .60), x.mul(x.noise(13, 2, own=False, where=x.pos), .26), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .19))
+        if spots:
+            X, Y, Z = x.node("ShaderNodeSeparateXYZ", {0: x.at}).outputs; hot = 0.; off_ = lambda v, a: x.maths("ABSOLUTE", x.add(v, -a))
+            for q in spots:
+                if q[0] == "z": n_ = x.ramp(off_(Z, q[1]), q[2], q[2] * .25)
+                elif q[0] == "p": n_ = x.ramp(x.node("ShaderNodeVectorMath", {0: x.at, 1: q[1:4]}, operation="DISTANCE").outputs["Value"], q[4], q[4] * .35)
+                else: n_ = x.mul(x.ramp(off_(X if q[0] == "x" else Y, q[1]), q[2], q[2] * .25), x.ramp(Z, q[3] - .004, q[3]), x.ramp(Z, q[4] + .004, q[4]))
+                hot = n_ if hot == 0. else x.maths("MAXIMUM", hot, n_)
+            at = x.add(at, x.mul(hot, bare), -.060)
+        chip, rim = x.ramp(at, .632, .642), x.ramp(at, .604, .632); c = x.mix(x.mul(rim, .34 if not under else .30), c, lin(96, 44, 26) if not under else dark); c = x.mix(chip, c, x.shade(lin(*(under or (178, 166, 148))), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(x.ramp(at, .616, .632), .55), x.mul(chip, -1.45)); more = {"Metallic": x.mul(chip, .8)} if not under else {}      # the coat curls up a little where it broke
     far = lambda p, by: x.node("ShaderNodeVectorMath", {0: by, 1: p}, operation="DISTANCE").outputs["Value"]
     if neck and FINE[0]: c = x.mix(x.mul(x.ramp(x.add(far(neck[:3], x.at), x.mul(x.add(x.noise(34, 4, own=False, where=x.at), -.5), .050)), neck[3], neck[3] * .45), .72), c, lin(*(q * .42 for q in colour)))
     if nicks and FINE[0]:
@@ -501,6 +513,12 @@ def wool(colour=(196, 178, 148), name="wool"):
 
 @once
 def leaf(colour=(62, 98, 44)): x = Mix(f"leaf {colour}"); m = x.noise(30, 3); return x.done(x.shade(lin(*colour), x.add(.6, x.mul(x.maths("FRACT", x.mul(x.rnd, 5.1)), .7), x.mul(m, .3))), .5, m, .001, **{"Subsurface Weight": .15, "Subsurface Scale": .003})
+
+@once
+def card(colour):
+    """A sheet of card the size of a house far away, painted with a wide brush: the strokes go across and up, one coat, and it shows."""
+    x = Mix(f"painted card {colour}"); a, b, c_ = (x.noise(1, 3, v, .5, False, x.pos) for v in ((.06, .06, .95), (.55, .55, .035), (.05, .05, .05))); c = x.shade(lin(*colour), x.add(.34, x.mul(a, .62), x.mul(b, .38), x.mul(c_, .34))); c = x.mix(x.ramp(a, .60, .74, 0, .35), c, lin(*(min(255, q * 1.5 + 24) for q in colour))); return x.done(c, .9, None, 0., 0., prints=0., **{"Specular IOR Level": .15})
+
 
 @once
 def plain(colour, rough=.6, name="plain", metal_=0.):

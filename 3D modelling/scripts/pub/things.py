@@ -14,11 +14,11 @@ LEG = [(0, 0), (.011, 0), (.014, .05), (.018, .12), (.012, .15), (.020, .17), (.
 def between(a, b): a, b = Vector(a), Vector(b); return Matrix.Translation(a) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4(), (b - a).length
 
 
-def stick(bag, a, b, line, sides=12):
+def stick(bag, a, b, line, sides=12, bend=0.):
     """A turned stick from a to b; line says how it swells on the way (radius, share of the way)."""
     M, L = between(a, b); q = random.Random(round(sum(7.3 * v * (i + 1) for i, v in enumerate((*a, *b))), 4)); fat = q.uniform(.88, 1.16)
     if not k.LIGHT and not k.SIMPLE:                                         # in the film version with a real knife
-        n = max(16, int(L / .0055)); z = np.linspace(0, L, n); w = np.linspace(0, 2 * pi, 31); t, r = np.array(sorted((min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))), r * fat * q.uniform(.94, 1.07)) for r, t in line)).T; r0 = np.interp(z / L, t, r); r0 = np.convolve(np.pad(r0, 2, "edge"), (.1, .2, .4, .2, .1), "valid"); r0 = np.r_[1e-5, r0, 1e-5]; z = np.r_[0, z, L]; rr = r0[:, None] * k.knife(w, z, q.randrange(1 << 30)); m = np.array(M); X = np.stack([rr * np.cos(w), rr * np.sin(w), np.repeat(z[:, None], len(w), 1)], -1); bag.grid(X @ m[:3, :3].T + m[:3, 3], np.stack(np.broadcast_arrays(z[:, None], w[None] * .02), -1), None, close=True); return
+        n = max(16, int(L / .0055)); z = np.linspace(0, L, n); w = np.linspace(0, 2 * pi, 31); t, r = np.array(sorted((min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))), r * fat * q.uniform(.94, 1.07)) for r, t in line)).T; r0 = np.interp(z / L, t, r); r0 = np.convolve(np.pad(r0, 2, "edge"), (.1, .2, .4, .2, .1), "valid"); r0 = np.r_[1e-5, r0, 1e-5]; z = np.r_[0, z, L]; rr = r0[:, None] * k.knife(w, z, q.randrange(1 << 30), bite=(.05, .17)); m = np.array(M); X = np.stack([rr * np.cos(w) + bend * np.sin(pi * z / L)[:, None], rr * np.sin(w), np.repeat(z[:, None], len(w), 1)], -1); bag.grid(X @ m[:3, :3].T + m[:3, 3], np.stack(np.broadcast_arrays(z[:, None], w[None] * .02), -1), None, close=True); return
     lathe("", [(r * fat * q.uniform(.94, 1.07), min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))) * L) for r, t in line], None, M, .002, sides, bag)      # whittled, so no two are alike
 
 
@@ -35,7 +35,7 @@ def gouged(P, t, seed):
 
 
 def chairs():
-    dark, pale = s.wood((62, 42, 30), (26, 17, 12), .32, 1., "chairs, dark", 1.3, rubbed=("disc", .06, .20), whittled=1.), s.wood((184, 148, 104), (112, 78, 48), .16, 1., "chairs, pale", 1.3, rubbed=("disc", .06, .20), whittled=1.); wd = s.seat(); blue = s.potclay((78, 106, 112), "chairs, painted", .58, .5, .4, 1., .9, (168, 118, 74))      # bought one by one over the years
+    dark, pale = s.wood((62, 42, 30), (26, 17, 12), .32, 1., "chairs, dark", 1.3, rubbed=("disc", .06, .20), whittled=1.), s.wood((184, 148, 104), (112, 78, 48), .16, 1., "chairs, pale", 1.3, rubbed=("disc", .06, .20), whittled=1.); wd = s.seat(); blue = s.potclay((78, 106, 112), "chairs, painted", .58, .5, .4, 1., .9, (168, 118, 74), spots=(("z", .185, .026), ("z", .965, .045), ("z", .012, .030), ("y", -.205, .030, .425, .470), ("p", 0, .02, .445, .16)), bare=.135)      # bought one by one over the years
     for name, arms, wd_, big in (("windsor", 0, wd, 1.), ("windsor, second", 0, blue, .985), ("windsor, third", 0, wd, 1.02), ("windsor, dark", 0, dark, 1.035), ("windsor, dark, second", 0, dark, .99), ("windsor, pale", 0, pale, .965), ("windsor, pale, second", 0, pale, 1.01), ("windsor with arms", 1, wd, 1.), ("windsor with arms, dark", 1, dark, 1.03)):
         with prop(name):
             q_ = random.Random(name); o_ = lambda v: q_.uniform(-v, v); g = Bag(); W, D, H = (.44, .42, .45) if not arms else (.54, .45, .44); skew, tall = o_(.030), 1 + o_(.045)                                # every chair came out a little different
@@ -47,7 +47,8 @@ def chairs():
             for x0, y0, x1, y1 in leg: stick(g, (x1, y1, 0), (x0, y0, H - .02), TURNED); j.append([Vector((x1, y1, 0)).lerp(Vector((x0, y0, H - .02)), q) for q in (.38, .45)])
             stick(g, j[0][0], j[2][0], [(.008, 0), (.014, .5), (.008, 1)]); stick(g, j[1][0], j[3][0], [(.008, 0), (.014, .5), (.008, 1)]); stick(g, (j[0][0] + j[2][0]) / 2, (j[1][0] + j[3][0]) / 2, [(.008, 0), (.014, .3), (.011, .5), (.014, .7), (.008, 1)])
             hoop = [(-W * cos(pi * q) * (.325 + .165 * sin(pi * q)), D * .335 + .15 * sin(pi * q), H - .012 + ((.50 if not arms else .56) * tall + .012) * sin(pi * q) ** .62) for q in np.linspace(0, 1, 19)]; hoop = [(x + skew * (z - H) * 2 + .006 * sin(9 * z + skew * 99), y, z) for x, y, z in hoop]; pipe("", hoop, .0125, None, bag=g, curve=False, flat=.85, sides=10, cut=q_.randrange(9999))
-            for i in range(1, 8): q = i / 8; x = -W * .36 + W * .72 * q; h = min(hoop, key=lambda p: abs(p[0] - x * 1.12) if p[2] > H + .15 else 9); stick(g, (x + o_(.007), D * .40 - .02 * abs(q - .5) + o_(.005), H - .01), h, SPINDLE, 8)
+            bent = q_.sample(range(2, 7), 2); bow = q_.choice((-1, 1)) * .009
+            for i in range(1, 8): q = i / 8; fat_ = q_.uniform(.82, 1.24); x = -W * .36 + W * .72 * q; h = min(hoop, key=lambda p: abs(p[0] - x * 1.12) if p[2] > H + .15 else 9); stick(g, (x + o_(.007), D * .40 - .02 * abs(q - .5) + o_(.005), H - .01), h, [(r_ * fat_, t_) for r_, t_ in SPINDLE], 8, bend=bow if i in bent else 0.)
             if arms:
                 arm = [(-.27, -.12, H + .23), (-.285, .02, H + .235), (-.25, .17, H + .24), (-.12, .25, H + .245), (.12, .25, H + .245), (.25, .17, H + .24), (.285, .02, H + .235), (.27, -.12, H + .23)]; pipe("", arm, .021, None, bag=g, flat=.55, cut=q_.randrange(9999))
                 for sg in (1, -1): stick(g, (sg * .22, -.10, H - .01), (sg * .272, -.09, H + .225), [(.010, 0), (.018, .4), (.010, .55), (.015, .75), (.009, 1)]); [stick(g, (sg * (.21 - .02 * i), .02 + i * .07, H - .01), (sg * (.283 - .025 * i), .03 + i * .08, H + .23), SPINDLE, 8) for i in range(2)]
