@@ -152,7 +152,7 @@ class Round:
         """At a table: the third hand takes the empty plate away, the burger goes down in its place, and the plate goes from hand to hand."""
         P = s.here(spot); t = s.t; i = 2; s.look(spot.translation, t); s.bow.to(t, .4, 9.); hold = lambda q: grip(i, s.third.at(q), "scoop"); s.third.to(t, 0, P); s.carry.to(t, .7, V((.125, -.385, 1.01)))
         s.arm[i].to(t - .40, .50, hang(i)); s.arm[i].to(t + .12, .62, away(grip(i, P, "scoop"), -.08, .02, .02)); s.arm[i].to(t + .76, .24, hold); t += 1.1
-        s.plates.append((t, empty, "third")); s.third.to(t, .38, P + V((-.10, .01, .055))); s.third.to(t + .38, .55, V((-.54, -.215, 1.155))); s.arm[i].to(t + .34, .46, lambda q: grip(i, s.third.at(q), "tray")); s.t = t + .50; s.arm[3].to(s.t + .70, .40, hang(3)); s.put(spot, full); t = s.t; s.arm[3].to(t - .42, .45, proud(3)); s.arm[3].to(t + 1.15, .45, hang(3)); s.arm[3].to(t + 1.55, .50, behind(3)); s.arm[0].to(t - .46, .42, grip(0, P, "rim")); s.arm[1].to(t - .40, .55, ready(1)); s.arm[1].to(t + 1.15, .5, away(ready(1), .085, -.055, -.02, shape="hang"))
+        s.plates.append((t, empty, "third")); s.third.to(t, .38, P + V((-.10, .01, .055))); s.third.to(t + .34, .36, V((-.40, -.46, .94))); s.third.to(t + .58, .42, V((-.54, -.215, 1.155))); s.arm[i].to(t + .34, .46, lambda q: grip(i, s.third.at(q), "tray")); s.t = t + .50; s.arm[3].to(s.t + .70, .40, hang(3)); s.put(spot, full); t = s.t; s.arm[3].to(t - .42, .45, proud(3)); s.arm[3].to(t + 1.15, .45, hang(3)); s.arm[3].to(t + 1.55, .50, behind(3)); s.arm[0].to(t - .46, .42, grip(0, P, "rim")); s.arm[1].to(t - .40, .55, ready(1)); s.arm[1].to(t + 1.15, .5, away(ready(1), .085, -.055, -.02, shape="hang"))
         s.look(None, t); s.feel("loves", t); s.bob.to(t, .18, .022, quick); s.bob.to(t + .18, .22, 0.); t += 1.20; s.carry.to(t, 0, OVER); s.third.to(t, .7, OVER); s.arm[i].to(t, .45, lambda q: grip(i, s.third.at(q))); [(s.arm[j].to(t + .25, .40, lambda q, j=j: grip(j, s.carry.at(q), "low")), s.arm[j].to(t + .65, .23, lambda q, j=j: grip(j, s.carry.at(q)))) for t, j in ((t, 0), (t + 2.00, 1))]; t += .88; s.plates.append((t, empty, "carry")); s.arm[i].to(t, .22, lambda q: grip(i, s.carry.at(q), "low")); s.arm[i].to(t + .22, .55, hang(i)); s.arm[i].to(t + .77, .50, behind(i)); s.feel("glad", t); s.t = t - .45; return s.roll(-.20, 1.30)
 
 
@@ -272,7 +272,7 @@ def guard():
                 g = gap(H); q = (much - g); k_ = q.argmax(1); d = np.maximum(q[rows, k_], 0)
                 if d.max() <= 0: return
                 p = H[rows, k_][:, None]; G = np.stack([gap(p + np.eye(3)[v] * .002)[:, 0] - gap(p - np.eye(3)[v] * .002)[:, 0] for v in range(3)], 1); G = G / np.maximum(np.linalg.norm(G, axis=1), 1e-9)[:, None]; step = step + G * d[:, None]; left = max(left, d.max())
-            if other: off(lambda h: np.minimum(segment_gap(h, other[0][None, None], other[1][:, None]), segment_gap(h, other[1][:, None], other[2][:, None])), fat + .044); off(lambda h: np.linalg.norm(h - other[3][:, None], axis=-1), fat + .030)
+            if other: off(lambda h: np.minimum(segment_gap(h, other[0][None, None], other[1][:, None]), segment_gap(h, other[1][:, None], other[2][:, None])), fat + .044); off(lambda h: np.linalg.norm(h - other[3][:, None], axis=-1), fat + .035)
             off(lambda h: np.min([plate_gap(h, *q) for q in dishes], axis=0), slim)
             if left < .0008: break
             push += (1.25 if it < 120 else .9) * calm(step, 3 if it < 120 else 1)

@@ -62,19 +62,6 @@ def eyes(up=0, side=0):
     for k in (".L", ".R"): turn("eye" + k, y=-up, z=side)
 
 
-def spark():
-    """Puts the smudge of light on each eye where the lens sees it, low between the lids."""
-    a = bones(); h = a.pose.bones["head"]; M = a.matrix_world @ h.matrix @ h.bone.matrix_local.inverted(); cam = bpy.context.scene.camera
-    if not cam: return
-    bpy.context.view_layer.update(); at = cam.matrix_world.translation; keys = bpy.data.objects["Gravy"].data.shape_keys.key_blocks; how = lambda k: keys[k].value if k in keys else 0.      # a sleepy eye shows only a slit of itself, and the shine has to stand in that
-    for l in bpy.data.objects:
-        if not l.name.startswith("Gravy glint") or "out" not in l: continue
-        R = M.to_3x3(); e = M @ Vector(l["eye"]); out, up = (R @ Vector(l["out"])).normalized(), (R @ Vector(l["up"])).normalized(); see = (at - e).normalized(); side = out.cross(up); u = max(-.60, min(.60, see.dot(side))); name = l.name.split()[2]; wide, shut = how("wide " + name), how("blink " + name); low = -.33 - .10 * wide + .16 * shut; front = max(0., min(1., (.66 - see.dot(out)) / .42)); nose = 1 if Vector(l["out"]).cross(Vector(l["up"])).x > 0 else -1
-        u += .13 * side.dot(cam.matrix_world.to_3x3() @ Vector((-1, 0, 0))); n = (out + (low - .06 * u * nose) * up + side * u).normalized(); l.matrix_world = Matrix.LocRotScale(e + n * (l["ball"] + .024 * max(.30 * front, shut ** 3)), n.to_track_quat("Z", "Y"), Vector((1, 1, 1)))      # low, against the lower lid, which cuts it off. The more one sees him from the front, and the more the eye is shut, the further it is lifted off the ball: so it fades and never gets small; but a little of it stays, or the eye is a hole from the front
-    for m in bpy.data.materials: m.name.startswith("Gravy eye") and m.node_tree.update_tag()
-    bpy.context.view_layer.update()
-
-
 def stand():
     """Square on his four posts, as on his sheets. He was modelled like this, one front foot a little ahead: all that is left is the head, held a hair to one side."""
     if not mine("stand", "standing"): return

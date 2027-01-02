@@ -35,4 +35,4 @@ if __name__ == "__main__":
     for i in ([int(q) for q in a[3:]] or range(int(RATE * LONG))):
         path = f"{a[0]}/{i:04d}.png"
         if not a[3:] and os.path.exists(path): continue      # carries on where it was stopped
-        t0 = time.time(); moment(i / RATE); poses.spark(); s.render.filepath = path; bpy.ops.render.render(write_still=True); print(f"moment {i} {time.time() - t0:.0f} s", flush=True)
+        t0 = time.time(); moment(i / RATE); s.render.filepath = path; bpy.ops.render.render(write_still=True); print(f"moment {i} {time.time() - t0:.0f} s", flush=True)

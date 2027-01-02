@@ -16,13 +16,13 @@ from skimage import measure
 import feet, ridges, strands
 from bodies import WALKS, stands as room
 from form import CREASES, OUT, SIT, eared, height, cut, hall, lived_in, mouth_line, measures, paws, smooth, tooled_eye, union
-from helpers import flow, noise, places, ramp, unit, spread, still
+from helpers import fine as small, flow, noise, places, ramp, unit, spread, still
 if SIT: import bodies; figure = bodies.own()
 import yawning                                                         # only for the one that yawns: where a spot was while his mouth was shut
 
 FINE = float(sys.argv[1]) if len(sys.argv) > 1 else .00125
 ONLY = "--head" in sys.argv; FEET = "--feet" in sys.argv
-WILD = dict(tuft=1., tilt=1., stray=1., bald=1., loose=1., lap=1., hand=1.)                # how irregular his coat is: the tufts, how far a stroke strays from its neighbours, the ones that run onto the nose, the bald smears, the loose ends and crumbs, the tongues of rust over the dark clay, the marks of a hand in the smooth clay. 0 would be a comb, 1 is what his pictures measure
+WILD = dict(tuft=1., tilt=1., stray=.25, bald=1., loose=.5, lap=.2, hand=1.)                # how irregular his coat is: the tufts, how far a stroke strays from its neighbours, the ones that run onto the nose, the bald smears, the loose ends and crumbs, the tongues of rust over the dark clay, the marks of a hand in the smooth clay. 0 would be a comb, 1 is what his pictures measure
 CUTS = .80                                                            # so many strokes have a cut beside them
 rng = np.random.default_rng(5); FIELD, WAS, MESH = {}, [], {}; UP = np.array([float(height(*k) - height(0., 0., 0.)) for k in np.eye(3)])      # which way is up from the floor
 
@@ -47,9 +47,10 @@ def where(p, d, proud):
 
 def combed(p, d, muzzle, eye, leg, head, ear, lips, cheek, crown, bald, long, wide):
     """He is not covered with strokes, he is combed: long cuts side by side, and the clay between them stands in round cords. How long they are at every spot, how far apart, how deep, how many. Towards the nose, the lids and the feet they get finer and shallower first, over a hand's breadth, then fewer, and the last ones are only grazes. In the last finger's breadth before the nose they are no cords any more but short dashes, straight and crisp, one here and one there in flat clay. The border is no line: the smooth clay reaches back into the coat in tongues."""
-    x, y, z = still(p, d).T; at = muzzle + .024 * noise(p, .045, 90) + .020 * noise(p * (.45, 1, 1), .017, 151) + .045 * ramp(.28, .60, noise(p * (.55, 1, 1), .026, 152)) + np.interp(z, [.70, .775, .855, .915, .96], [-.004, -.016, -.004, -.004, .004]); lid = eye + .20 * noise(p, .030, 95)
+    x, y, z = still(p, d).T; at = muzzle + .010 * noise(p, .045, 90) + .008 * noise(p * (.45, 1, 1), .017, 151) + .006 * ramp(.28, .60, noise(p * (.55, 1, 1), .026, 152)) + np.interp(z, [.70, .775, .855, .915, .96], [-.004, -.016, -.004, -.004, .004]); lid = eye + .20 * noise(p, .030, 95)
     near = np.maximum.reduce([ramp(-.060 + .036 * ramp(.90, .84, z), .046 - .012 * ramp(.90, .86, z), at), ramp(-.50, .02, lid), ramp(-.12, -.008, leg), ear, lips]); graze = np.maximum.reduce([ramp(.000, .066 - .034 * ramp(.905, .865, z), at), ramp(.655, .688, x + .006 * noise(p, .030, 188)) * ramp(.885, .860, z), ramp(-.20, .10, lid), ramp(-.055, .000, leg), ear, lips, ramp(.072, .050, np.linalg.norm(p - d["spots"][1] * np.c_[np.ones(len(p)), np.sign(p[:, 1]), np.ones(len(p))], axis=1))]); face = ramp(.30, .70, head); flat = ramp(-.066, -.020, at) * face * (1 - np.maximum.reduce([ear, lips, ramp(-.40, .0, lid), ramp(-.10, .0, leg)])); on = 1 - ear      # the cords run round an ear and up to its edge, on the bowl itself there are none
-    return dict(comb=on, c_flat=flat, c_deep=np.maximum(.72 * (1 - near) + .28 * (1 - graze), .50 * flat * (graze < .90)) * (1 - .80 * bald) * (1 + .22 * noise(p, .09, 144)), c_many=on * (graze < .95) * (1 - .55 * bald) * (1 - .80 * ramp(.000, .032, at) * flat) * (1 - .45 * ramp(-.12, -.03, leg)), c_long=(face * (.050 + .022 * cheek) + (1 - face) * .98 * long * (1 - .45 * ramp(-.13, -.03, leg))) * (1 - .30 * near) * (1 - .42 * ramp(-.010, .045, at)) * (1 + .15 * noise(p, .10, 145)), c_wide=(.0060 * face + .0072 * (1 - face)) * (1 + .24 * noise(p, .06, 146)) * (1 - .34 * near) * (1 + .9 * graze ** 1.5) * (1 + .6 * bald) * (1 + .30 * flat), out=at, c_cord=.66 + .34 * np.maximum(ramp(.91, .83, z), 1 - face) + .22 * noise(p, .08, 147))
+    brow = ramp(.925, .960, z) * ramp(.27, .32, x) * face * (1 - np.maximum(ear, lips)); q_ = dict(comb=on, c_flat=flat, c_deep=np.maximum(.72 * (1 - near) + .28 * (1 - graze), .50 * flat * (graze < .90)) * (1 - .80 * bald) * (1 + .22 * noise(p, .09, 144)), c_many=on * (graze < .95) * (1 - .55 * bald) * (1 - .80 * ramp(.000, .032, at) * flat) * (1 - .45 * ramp(-.12, -.03, leg)), c_long=(face * (.050 + .022 * cheek) + (1 - face) * .98 * long * (1 - .45 * ramp(-.13, -.03, leg))) * (1 - .30 * near) * (1 - .42 * ramp(-.010, .045, at)) * (1 + .15 * noise(p, .10, 145)), c_wide=(.0060 * face + .0072 * (1 - face)) * (1 + .24 * noise(p, .06, 146)) * (1 - .34 * near) * (1 + .9 * graze ** 1.5) * (1 + .6 * bald) * (1 + .30 * flat), out=at, c_cord=.66 + .34 * np.maximum(ramp(.91, .83, z), 1 - face) + .22 * noise(p, .08, 147))
+    short = np.maximum(brow, ramp(-.085, -.045, at) * face * .7); q_["c_long"] = q_["c_long"] * (1 - short) + .0190 * short; q_["c_wide"] = q_["c_wide"] * (1 - .8 * short) + .0056 * .8 * short; q_["c_deep"] = q_["c_deep"] * (1 + .55 * brow * (1 - graze)); return q_      # on his forehead and in the last finger's breadth before the nose: many short dark dashes, as long as a grain of rice, all one way
 
 
 # How many degrees his strokes on the side of the head stand steeper than flow() has them, seen through the cameras of six of his pictures: a row for every height from .70 up in steps of .05, a column for every .06 from the ear (x .30) to the nose. It is low on the cheek that it counts
@@ -155,6 +156,8 @@ def hand(p, n, w, d, proud):
     gap = w["c_wide"] / (1 + .6 * slip) * (1.90 + .42 * on) * (1 - .22 * low) * (1 - .08 * thigh) * (1 - .40 * front) * (1 + .20 * noise(p, .09, 201)); long = w["c_long"] * (.92 - .02 * on) * (1 - .12 * low) * (1 - .15 * thigh) * (1 - .20 * under) * (1 - .15 * rest) * (1 + 1.1 * front) * (1 + .20 * noise(p, .12, 202)); deep = w["c_deep"] / (1 - .8 * slip) * .0125 * (1 + .30 * ramp(.1, .7, up)) * (1 - .15 * low) * (1 - .30 * under) * (1 - .30 * rest) * (1 - .30 * front) * (1 + .30 * noise(p, .07, 207))
     fade = (1 - w["calm"]) ** .8 * (1 - w["sole"]) * ramp(.034, -.034, at[2]) * (1 - .30 * under); near = (w["c_deep"] / .90).clip(0, 1.15) * (1 - w["calm"]) ** .5      # towards the nose, the lids and the feet the strands get lower, until the last ones hardly stand off the clay
     cords = (.0068 * on * fade + .0044 * (1 - on) * near) * (1 - .45 * slip) * (1 + .30 * noise(p, .09, 213) + .34 * noise(p, .030, 218)).clip(.3, 1.9) * (1 - .62 * ramp(.42, .74, noise(p, .050, 216))); wave = (.0138 * on + .0100 * (1 - on)) * (1 - .14 * low) * (1 - .10 * thigh) * (1 + .16 * noise(p, .08, 214) + .24 * noise(p, .030, 218)).clip(.62, 1.6); roll = (.084 * on + .86 * w["c_long"] * (1 - on)) * (1 - .25 * low) * (1 + .35 * front) * (1 + .20 * noise(p, .12, 215))      # his strands: how high, how far from one to the next, how long; here and there a hand leaned on him and pressed them flat
+    q = small(p, d, at[0], at[3]) * (1 - on); cords, wave, roll = cords * (1 - .16 * (1 - on)) * (1 - .38 * q), wave * (1 - .20 * (1 - on)) * (1 - .40 * q), roll * (1 - .14 * (1 - on)) * (1 - .66 * q)
+    dash = np.maximum.reduce([ramp(-.066, -.040, at[0]), ramp(-.62, -.34, at[3]), ramp(.930, .965, p[:, 2]) * ramp(.36, .41, p[:, 0])]) * (1 - on); cords = cords * (1 - dash)      # there no strand lies on him: the last finger's breadth before the nose, round the eyes and all over the forehead the tool only made short dark dashes in flat clay, as on his very first pictures. Rolls of clay there look like wet worms
     return dict(cords=cords, wave=wave, roll=roll, gap=gap, long=long, deep=deep, many=w["c_many"] / (1 - .55 * slip) * (1 - .35 * under) * (1 - .60 * rest) * on, rest=rest, on=on, skull=skull, front=front, breast=breast, hang=hang, lean=lean)
 
 
@@ -221,7 +224,7 @@ def furred(v, t, n, f, w, tree, K, rows):
     L = roll[own] * np.exp(r.normal(0, .46, k)).clip(.34, 2.2); tilt = np.where(r.random(k) < .07, r.normal(0, .42, k), r.normal(0, .09, k)); line, up = lay(tree, v, n, f, root - f[own] * (.45 * L)[:, None], L, r.normal(0, .30, k), m, tilt, stiff=.6); near = rows.valley(line, .42, True); line = down(line + (near - line) * r.uniform(.55, 1., k)[:, None, None], v, n, tree); here = tree.query(line, workers=-1)[1]
     on = parts(line.reshape(-1, 3)); high = high[here]
     if on is not None: on = on.reshape(k, m, -1); high = high * (np.abs(on - on[:, m // 2, None]).max(2) < .45)
-    half = .60 * wave[here] * np.exp(r.normal(0, .28, k)).clip(.5, 1.7)[:, None]; print("strands", k, flush=True); return strands.Strands(line, n[here], np.minimum(half, .22 * L[:, None]), high, L, r)
+    half = .60 * wave[here] * np.exp(r.normal(0, .28, k)).clip(.5, 1.7)[:, None]; print("strands", k, flush=True); flat = 1 - K["on"][own]; return strands.Strands(line, n[here], np.minimum(half * (1 + .16 * flat[:, None]), .22 * L[:, None]), high, L, r, flat)
 
 
 def stroke(v, n, tree, K, line, up, L, fine, r):
@@ -355,7 +358,7 @@ def tips(v, n, f, w, tree, home):
     for s in (1, -1):
         at = near[(home[near, 1] * s > 0) & (flat[near, 0] > .1) & (np.abs(off[near] - .013) < .004)]; b = .16
         while b > -1.05: h = r.uniform(.0037, .0056); i.append(at[np.argmin(np.hypot(flat[at, 1] - b, 20 * (off[at] - .013)))]); half.append(h); b -= (2 * h + r.uniform(.0006, .0030)) / measures()["ear"][3]
-    i, half = np.array(i), np.array(half); k = len(i); high = r.uniform(.0030, .0042, k); over = np.where(r.random(k) < .70, r.uniform(.009, .021, k), r.uniform(-.001, .006, k)); back = r.uniform(.014, .030, k); L = off[i] + over + back
+    i, half = np.array(i), np.array(half); k = len(i); high = r.uniform(.0016, .0025, k); over = np.where(r.random(k) < .70, r.uniform(.001, .007, k), r.uniform(-.001, .006, k)); back = r.uniform(.014, .030, k); L = off[i] + over + back
     line, top = lay(tree, v, n, g, v[i] - g[i] * back[:, None], L, r.normal(0, .10, k), 8, r.normal(0, .07, k)); free = (T[None] * L[:, None] - (back + off[i])[:, None] + .0085).clip(0, None)      # past the edge a stroke goes straight on: it does not fall into the hollow
     for j in range(k):
         q = np.flatnonzero(free[j] > 0)

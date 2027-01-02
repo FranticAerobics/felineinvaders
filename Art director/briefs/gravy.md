@@ -16,7 +16,7 @@ Gravy, the pub's capybara, as a clay figure that can carry a finished shot: made
 
 ## Must be right
 
-- He is that capybara. The face decides: a tall, narrow muzzle like the toe of a boot, clear of full cheeks; two heavy lobes of the upper lip with one groove between them; small round nostrils on the corners; a big round smooth lid with a short slit low in it, the eye behind it inky black with one soft, blurred shine; a small mouth tucked in under the lip; small thumb-pressed ears far back.
+- He is that capybara. The face decides: a tall, narrow muzzle like the toe of a boot, clear of full cheeks; two heavy lobes of the upper lip with one groove between them; round nostrils far out on the corners; a big smooth lid with a fine crease in an arch over it, and under it a calm, round, almond eye, so that he is a cuddly big animal and never a beast of prey; the eye a wet, nearly black brown ball that mirrors the windows and lamps of the place he is in, with nothing painted on it; a small mouth tucked in under the lip; small thumb-pressed ears far back.
 - The head is carried high on a long neck, the nose tipped a little down.
 - Calm and content, half asleep, a little smug. Never surprised, never cute on purpose.
 - One clay, handled in different ways. The coat is raised strands of rust clay laid on a solid body, dull and raw, strand by strand in the direction the hair would grow; it never looks cut in or full of holes. The muzzle and the lower legs are the same clay in slate to dark brown, rubbed with a thumb until it closed and took a soft shine, with the marks of the thumb still in it; only the two lobes of the lip are warmer.

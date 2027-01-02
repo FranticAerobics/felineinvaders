@@ -37,7 +37,7 @@ def rolls(x, z, back=False):
 
 
 a = np.radians(MEETS[0]); D = np.array(((np.cos(a), 0, np.sin(a)), (0, 1, 0), (-np.sin(a), 0, np.cos(a)))); q, o = (np.array(k) for k in TILT["standing"]); TILT["walking"] = (tuple(map(tuple, D @ q)), tuple(D @ (o + (MEETS[1], 0, MEETS[2])) - (MEETS[1], 0, 0)))
-GRAVY = Path(__file__).resolve().parents[2] / "models" / "gravy"; RAW = GRAVY / "raw" / (NAME if NAME != "standing" else "")
+GRAVY = Path(__file__).resolve().parents[2] / "models" / "gravy"; RAW = Path(os.environ["GRAVY_RAW"]) if os.environ.get("GRAVY_RAW") else GRAVY / "raw" / (NAME if NAME != "standing" else "")      # GRAVY_RAW: another folder, for a try that leaves the real one alone
 ASLEEP = NAME == "lying"                                               # this one was modelled to sleep: his eyes are shut, and only to peek does he open one
 SUNK = .013                                                            # how far the ball of an eye goes in while the lids shut: they cannot lie flat in his face over a ball that stands out of it
 

@@ -221,7 +221,7 @@ def rig(out):
     body.shape_key_add(name="Basis"); body.data.attributes["rest_position"].data.foreach_set("vector", f["grain"].ravel()); rest = np.empty(len(body.data.vertices) * 3, np.float32); body.data.vertices.foreach_get("co", rest)
     for k, m in zip(f["names"], f["move"]): s = body.shape_key_add(name=str(k)); s.data.foreach_set("co", rest + m.ravel()); s.slider_min, s.slider_max, s.value = -.5, 1.2, 0.
     body.parent = arm; m = body.modifiers.new("Bones", "ARMATURE"); m.object = arm; m.use_deform_preserve_volume = True
-    hold = [(x, "eye" + k) for x, k in zip(out["eyes"], (".L", ".R"))] + mouth(d); out["mouth"] = [x for x, _ in hold[2:]]; hold += [(x, "head") for x in out["glints"]]
+    hold = [(x, "eye" + k) for x, k in zip(out["eyes"], (".L", ".R"))] + mouth(d); out["mouth"] = [x for x, _ in hold[2:]]
     for x, bone in hold: w = x.matrix_world.copy() if x.matrix_world != Matrix() else x.matrix_basis.copy(); x.parent = arm; x.parent_type = "BONE"; x.parent_bone = bone; b = a.bones[bone]; x.matrix_parent_inverse = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted(); x.matrix_basis = w
     driven(body, arm, f"pow({{a}} / {WIDE}, 1.3)"); driven(body, arm, f"min({{a}} / {BITE}, 1) * clamp((50 - {{a}}) / 30)", "bite"); driven(body, arm, "clamp({a} / 2.5) * clamp((50 - {a}) / 30)", "press")
     for x in out["mouth"]: driven(x, arm, "clamp(({a} - 2.8) / .8) * min(.78 + .03 * max({a} - 7, 0), 1)" if " up " in x.name else "clamp(({a} - 8) / 20)" if " low " in x.name else f"pow({{a}} / {WIDE}, 1.3)")      # the two big ones are not seen until there is room for them, then at once as big as they are, down to the lower lip; the lower ones later

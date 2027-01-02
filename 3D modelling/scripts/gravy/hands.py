@@ -61,8 +61,8 @@ def marks(p, n, nose, leg, d, lobe, hem):
     home = "home" in d; r = np.random.default_rng(77 if home else 7)
     spots = own[(nose[own] > .9)]; skin_ = cKDTree(p[spots])
     for k, (at, size, long, turn, deep, ink) in enumerate(NOSE):          # the one that yawns has a nose of another shape: there the flats lie anywhere on it
-        at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; push(at, size, long, turn, 3.0 * deep, ink, 300 + 3 * k, nose, .13)
-    for k, (at, way_, long, wide, deep) in enumerate(SLIPS): at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; scratch(at, way_, long, wide, 1.0 * deep, 400 + k, nose)
+        at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; push(at, size, long, turn, .8 * deep, .6 * ink, 300 + 3 * k, nose, .13)
+    for k, (at, way_, long, wide, deep) in enumerate(SLIPS): at = p[r.choice(spots)] if home else p[spots[skin_.query(at)[1]]]; scratch(at, way_, long, wide, .45 * deep, 400 + k, nose)
     # the legs: flats all round, none where the last one is, long scratches, and folds low down in front
     legs = own[leg[own] > .9]
     if len(legs):

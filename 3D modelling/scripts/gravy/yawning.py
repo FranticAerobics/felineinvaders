@@ -332,7 +332,7 @@ def save():
     """Bones in the one that yawns, where they are when his head is back. Head, neck and back still move a little, the mouth stays open: teeth and tongue were set into it."""
     import bpy, actor, rig
     from mathutils import Matrix, Vector
-    bpy.ops.wm.read_factory_settings(use_empty=True); actor.RAW = rig.RAW = OUT; out = actor.build(); body, d = out["body"], out["form"]; [bpy.data.objects.remove(x) for x in out["glints"]]; E = np.array([d["eye"] * (1, s, 1) for s in (1, -1)]); bones = rig.layout({**d, "eyes": E}); home_ = np.load(OUT / "skin.npz")["even"].astype(np.float64); own = rig.seated(home_, bones)
+    bpy.ops.wm.read_factory_settings(use_empty=True); actor.RAW = rig.RAW = OUT; out = actor.build(); body, d = out["body"], out["form"]; E = np.array([d["eye"] * (1, s, 1) for s in (1, -1)]); bones = rig.layout({**d, "eyes": E}); home_ = np.load(OUT / "skin.npz")["even"].astype(np.float64); own = rig.seated(home_, bones)
     if hasattr(rig, "own_bones"): own = rig.own_bones("weights", rig.seated)(home_, bones)
     much = lambda p: float(soft(.43, .75, .592 * p[0] + .806 * p[2])); moved = lambda k, p: jaw(p) if k in ("jaw", "tongue") else skull(p) if k == "head" or k.split(".")[0] in ("ear", "eye") else np.array(p, float) + much(skull(p)) * (skull(p) - p)
     v = np.load(OUT / "skin.npz")["v"].astype(np.float64); here = {k: (moved(k, p), moved(k, q), *rest) for k, (p, q, *rest) in bones.items()}; n = np.array((.78, 0, .63)); n[0], n[2] = spun(n[0], n[2], .5 * TIP, (0, 0)); trunk = rig.up_the_back(v, here, (("head", .30 + .06 * soft(0, 1, (.34 - home_[:, 0]) / .20), tuple(moved("neck", (.285, 0, .69))), tuple(n)), ("neck", .34), ("chest", .38), ("belly", .28))); legs = sum(w for k, w in own.items() if k not in trunk); own.update({k: w * (1 - legs) for k, w in trunk.items()})      # from his hips to his skull the bones hand over where the clay is now, not where it was: there his neck was pressed together
@@ -350,7 +350,7 @@ def save():
     P = arm.pose.bones
     for k in (".L", ".R"): c = P["forearm" + k].constraints.new("IK"); c.target = arm; c.subtarget = "hand goal" + k; c.chain_count = 2; P["arm" + k].ik_stretch = P["forearm" + k].ik_stretch = .05
     for b in P: b.rotation_mode = "XYZ" if b.name.split(".")[0] not in ("thigh", "arm", "shin", "forearm") else "QUATERNION"
-    arm.show_in_front = True; out.update(glints=[], arm=arm, mouth=[x for x, _ in hold[2:]]); actor.ground(out); c = bpy.data.collections.new("Gravy"); s.collection.children.link(c)
+    arm.show_in_front = True; out.update(arm=arm, mouth=[x for x, _ in hold[2:]]); actor.ground(out); c = bpy.data.collections.new("Gravy"); s.collection.children.link(c)
     for o in list(s.collection.objects): c.objects.link(o); s.collection.objects.unlink(o)
     s.unit_settings.system = "METRIC"; bpy.ops.wm.save_as_mainfile(filepath=str(RAW.parent / "gravy-yawning.blend")); print("saved", len(c.objects), "parts", flush=True)
 

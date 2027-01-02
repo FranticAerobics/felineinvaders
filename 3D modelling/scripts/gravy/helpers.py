@@ -74,7 +74,7 @@ def flow(p, n):
         chest = (ramp(.20, .32, q[:, 0]) * ramp(.675, .555, q[:, 2]))[:, None]; f = sets(q, f * (1 - chest) + chest * np.array([-.1, 0, -1]))
     lean, swing = sway(p); f[:, 1] += np.sign(p[:, 1]) * lean
     own, sure = seen(p); f = unit(f - (f * n).sum(1, keepdims=True) * n); own = own - (own * n).sum(1, keepdims=True) * n; f = unit(f * (1 - sure)[:, None] + unit(own) * sure[:, None])
-    turn = (1 - .75 * sure) * swing + (1 - .62 * sure) * .34 * noise(p, .11, 3) + (1 - .45 * sure) * (.30 + .16 * ramp(.23, .37, p[:, 0])) * noise(p, .045, 4); f = unit(f - (f * n).sum(1, keepdims=True) * n); return f * np.cos(turn)[:, None] + np.cross(n, f) * np.sin(turn)[:, None]
+    calm = figure.head(p) if SIT else ramp(px(900, 0)[0], px(1060, 0)[0], p[:, 0] + .35 * (p[:, 2] - .8)); turn = (1 - .75 * sure) * swing + (1 - .62 * sure) * (.34 - .14 * calm) * noise(p, .11, 3) + (1 - .45 * sure) * (.30 + .16 * ramp(.23, .37, p[:, 0])) * (1 - .66 * calm) * noise(p, .045, 4); f = unit(f - (f * n).sum(1, keepdims=True) * n); return f * np.cos(turn)[:, None] + np.cross(n, f) * np.sin(turn)[:, None]
 
 
 FACE = np.array([[.7178, .7125], [.7225, .8700], [.4630, .9420]])      # where mouth, nostril and eye were (x, z) when the border of the nose was measured
@@ -95,11 +95,16 @@ def stood(p):
     return figure.stroked(p) if SIT and hasattr(figure, "stroked") else p if SIT else room(p)
 
 
+def fine(p, d, muzzle, eye):
+    """Where his coat is fine, 0 to 1: short thin strands close together, as on his first pictures. Beside the nose and round the eyes they are as small as a grain of rice, over the forehead not much longer, and from there they grow back over the cheeks until they are the long ones of his neck. Thick ropes that begin right at the nose make a wild beast of him."""
+    x, y, z = p.T; nose = ramp(-.150, -.012, muzzle) * (1 - apart(p)); brow = ramp(.915, .975, z) * ramp(.30, .40, x) * .78; lid = ramp(-1.30, -.10, eye); return np.maximum.reduce([nose, brow, .92 * lid])
+
+
 def places(p, d, proud):
     """What is where, each as a distance that is above zero inside: smooth muzzle, ears, lower legs, the lids round the eye; and how much of a head it is (finer strokes)."""
     x, y, z = still(p, d).T; q = noise(p, .05, 11) * .010 + noise(p, .012, 12, 2) * .006
-    top = ramp(.84, .93, z); edge = np.interp(z, [.62, .698, .722, .80, .85, .92], [.610, .606, .634, .642, .641, .640]) * (1 - top) + top * (.552 + .060 * np.minimum(np.abs(y) / .07, 1.5) ** 2)      # it runs up the bridge of the nose to between the eyes, and is narrow on the sides
-    muzzle = x - edge + q * 1.2
+    top = ramp(.84, .93, z); edge = np.interp(z, [.62, .698, .722, .80, .85, .92], [.640, .648, .655, .658, .657, .648]) * (1 - top) + top * (.574 + .058 * np.minimum(np.abs(y) / .07, 1.5) ** 2)      # it runs up the bridge of the nose to between the eyes, and is narrow on the sides
+    muzzle = x - edge + q * .55
     if "home" in d: import yawning; muzzle = yawning.snout(p, d, muzzle)
     muzzle = np.where(apart(p) > .5, -.3, muzzle)                        # what is under his chin is a front leg, not a nose
     x, y, z = p.T
@@ -107,7 +112,7 @@ def places(p, d, proud):
     leg = (figure.leg(p) if SIT else np.interp(room(p)[:, 0], [-.66, -.60, -.54, -.36], [.250, .238, .207, .228]) - room(p)[:, 2]); s = stood(p); torn = q * 1.8 + .030 * noise(s * (1, 1, .24), .0060, 91, 1) * (.80 + .9 * noise(s * (1, 1, .40), .022, 93, 1)).clip(.15, 1.25) + .012 * noise(s * (1, 1, .40), .040, 92, 1); leg = leg + .010 * np.tanh(torn / .010)      # a thumb rubbed the rust and the dark clay into each other in short soft tongues, and no tongue is longer than a finger is wide (.010 up or down is not quite a centimetre): here once for the strokes and for the colour, so both end on the same line
     e = eyes(dict(eye=d.get("lids", d["spots"][0]))); m = p * np.array([1, 1, 1.]); m[:, 1] = np.abs(y); u = (m - e["at"]) @ e["turn"][1].T
     ahead, up = u[:, 0] * np.sign(e["turn"][1][0][0]), u[:, 1]; eye = np.full(len(p), -9.); i = np.flatnonzero((np.hypot(ahead, up) < .16) & (u[:, 2] > -.02))
-    for s in (1, -1): j = i[(y[i] >= 0) == (s > 0)]; out, t, _ = around(ahead[j], up[j], s); far = 0. if "lids" not in d else np.interp(t, [0, .1, .2, .36, .45, .5], [0, .003, .005, .005, .003, 0]); eye[j] = far / .050 + (np.interp(t, [0, .05, .12, .34, .43, .50, .58, .70, .86, .95, 1], [.008, .003, .002, .000, .008, .013, .010, .007, .007, .010, .008] if "lids" in d else [.014, .008, .004, .006, .012, .018, .019, .018, .017, .016, .014]) - out) / .050; high = ramp(.03, .12, t) * ramp(.46, .38, t) * (1 if "lids" in d else .4); eye[j] = np.where(eye[j] < 0, eye[j] * (1 + 1.3 * high), eye[j]) + q[j] * 4      # the strokes come down to the fold of the lid and end there; under the bag, behind the eye and in front of it the thumb went further
+    for s in (1, -1): j = i[(y[i] >= 0) == (s > 0)]; out, t, _ = around(ahead[j], up[j], s); far = 0. if "lids" not in d else np.interp(t, [0, .1, .2, .36, .45, .5], [0, .003, .005, .005, .003, 0]); eye[j] = far / .050 + (np.interp(t, [0, .05, .12, .34, .43, .50, .58, .70, .86, .95, 1], [.008, .003, .002, .000, .008, .013, .010, .007, .007, .010, .008] if "lids" in d else [.004, .003, .003, .005, .012, .012, .002, -.008, -.008, -.002, .004]) - out) / .050; high = ramp(.03, .12, t) * ramp(.46, .38, t) * (1 if "lids" in d else .4); eye[j] = np.where(eye[j] < 0, eye[j] * (1 + 1.3 * high), eye[j]) + q[j] * 4      # the strokes come down to the fold of the lid and end there; under the bag, behind the eye and in front of it the thumb went further
     if ASLEEP:                                                          # and when he sleeps they run up to a finger's breadth of the line between his lids, from above and from below
         for s in (1, -1): j = i[(y[i] >= 0) == (s > 0)]; eye[j] = (.018 - beside(ahead[j], up[j], s)) / .050 + q[j] * 4
     return muzzle, outer, leg, eye, figure.head(p) if SIT else ramp(px(900, 0)[0], px(1060, 0)[0], x + .35 * (z - .8))

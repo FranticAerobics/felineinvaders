@@ -16,11 +16,11 @@ STEPS = 12
 
 class Strands:
     """line, up: the strands on the skin and the way out (strands, steps, 3). wide, high: half the width and the height at their fullest, at every step, in metres of his. n: a random generator."""
-    def __init__(self, line, up, wide, high, long, r):
+    def __init__(self, line, up, wide, high, long, r, flat=0.):
         k = len(line); s = np.linspace(0, 1, STEPS)[None]; some = lambda a, b: r.uniform(a, b, k)[:, None]; full = some(.28, .52)
         rise = np.clip(s / full, 0, 1) ** some(.6, 1.1); end = np.clip((1 - s) / (1 - full), 0, 1); fall = end ** some(.40, .85); slim = np.interp(s[0], [0, .35, 1], [.50, .97, 1.])[None] * (.10 + .90 * end ** some(.45, .90))      # it runs out into a tip, some long and fine and some torn off short
         swell = 1 + .09 * np.stack([np.interp(s[0] * 4, range(5), g) for g in r.normal(0, 1, (k, 5))])      # no roll of clay is of one thickness
-        self.line, self.up, self.long = line, up, long; self.wide = wide * slim * swell.clip(.6, 1.4); self.high = high * rise * fall * np.exp(r.normal(0, .26, k)).clip(.5, 1.6)[:, None]; self.lean = r.uniform(-.38, .38, k); self.round = r.uniform(.55, .95, k)
+        self.line, self.up, self.long = line, up, long; self.wide = wide * slim * swell.clip(.6, 1.4); self.high = high * rise * fall * np.exp(r.normal(0, .26, k)).clip(.5, 1.6)[:, None]; self.lean = r.uniform(-.38, .38, k); self.round = r.uniform(.55, .95, k); self.flat = flat + np.zeros(k)      # flat, 0 to 1: on his head they are pressed flat on top and lie close, so that only a narrow dark line stays between two of them; on his body they are round
 
 
 def _slice(job):
@@ -29,7 +29,7 @@ def _slice(job):
         P, U = S.line[j], S.up[j]; half = S.wide[j].max(); near = tree.query_ball_point(P, half * 1.1 + .55 * S.long[j] / (STEPS - 1)); near = np.unique(np.concatenate(near)).astype(int)
         if not len(near): continue
         A, D = P[:-1], np.diff(P, axis=0); ll = (D * D).sum(1) + 1e-12; o = q[near][:, None] - A[None]; t = np.clip(np.einsum("ijk,jk->ij", o, D) / ll, 0, 1); o = o - t[..., None] * D[None]; i = (o * o).sum(2).argmin(1); r = np.arange(len(near)); t, o = t[r, i], o[r, i]
-        N = unit(U[i] * (1 - t[:, None]) + U[i + 1] * t[:, None]); F = unit(D[i]); e, over = (o * np.cross(N, F)).sum(1), (o * F).sum(1); g = lambda a: a[i] * (1 - t) + a[i + 1] * t; w, H = g(S.wide[j]), g(S.high[j]); x = np.hypot(e, over) / w * np.sign(e); m = .5 * S.lean[j]; x = np.where(x > m, (x - m) / (1 - m), (x - m) / (1 + m)); new = H * np.clip(1 - np.abs(x) ** 2.2, 0, 1) ** S.round[j] * ((n[near] * N).sum(1) > .2) * (np.abs((o * N).sum(1)) < .012)
+        N = unit(U[i] * (1 - t[:, None]) + U[i + 1] * t[:, None]); F = unit(D[i]); e, over = (o * np.cross(N, F)).sum(1), (o * F).sum(1); g = lambda a: a[i] * (1 - t) + a[i + 1] * t; w, H = g(S.wide[j]), g(S.high[j]); x = np.hypot(e, over) / w * np.sign(e); m = .5 * S.lean[j]; x = np.where(x > m, (x - m) / (1 - m), (x - m) / (1 + m)); new = H * np.clip(1 - np.abs(x) ** (2.2 + 2.2 * S.flat[j]), 0, 1) ** S.round[j] * ((n[near] * N).sum(1) > .2) * (np.abs((o * N).sum(1)) < .012)
         old = h[near]; h[near] = np.where(new > 1e-6, np.maximum(old, new) + .25 * melt * np.clip(1 - np.abs(old - new) / melt, 0, 1) ** 2 * np.clip(new / melt, 0, 1), old)      # the thumb went over it once: where two meet they are melted a little
     return h
 

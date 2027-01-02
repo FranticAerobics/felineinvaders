@@ -59,18 +59,12 @@ def clay_look():
     link(mix(h, .08, .03), b.inputs["Subsurface Weight"]); b.inputs["Subsurface Radius"].default_value = (.0045, .0018, .0010); b.inputs["Subsurface Scale"].default_value = 1.; return m
 
 
-SHINE = .040                                                           # how bright the light in his eyes is, at the most: not a third of the way from black to white, as one sees it
-
-
-def eye_look(spot):
-    """Inky black, rubbed with a finger, and no mirror at all: a ball that mirrors goes white at its edge under any lamp. The shine is one soft grey smudge that lies round "spot" (poses.spark() moves it to where the lens sees it), never brighter than SHINE, whatever stands round him."""
+def eye_look(out):
+    """A wet dark brown ball, clear as glass on top, and nothing painted on it: whatever light is in his eye is a real lamp, a window or the room he is in, mirrored, and it moves when he moves or the lens does. out: which way the eye looks. In the middle it is nearly black, towards the lids a deep warm brown, as in any big gentle animal."""
     m = bpy.data.materials.new("Gravy eye"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; link = nt.links.new
-    for k, x in {"Base Color": (.005, .0047, .005, 1), "Roughness": 1., "Specular IOR Level": 0., "Coat Weight": 0., "Emission Strength": 1.}.items(): b.inputs[k].default_value = x
-    at = node(nt, "ShaderNodeTexCoord"); at.object = spot; at = at.outputs["Object"]; q = node(nt, "ShaderNodeVectorMath", operation="DIVIDE"); link(at, q.inputs[0]); q.inputs[1].default_value = (.0230, .0062, .0098); far = node(nt, "ShaderNodeVectorMath", operation="LENGTH"); link(q.outputs[0], far.inputs[0])
-    rubbed = node(nt, "ShaderNodeTexNoise", i_Scale=62., i_Detail=1.); link(at, rubbed.inputs["Vector"]); off = node(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); link(rubbed.outputs["Fac"], off.inputs[0]); off.inputs[1].default_value = 1.9; link(far.outputs["Value"], off.inputs[2])      # not round and not whole: much longer than high, half of it behind the lower lid, and rubbed away in places
-    glow = node(nt, "ShaderNodeMapRange", interpolation_type="SMOOTHERSTEP"); link(off.outputs[0], glow.inputs["Value"])
-    for k, x in {"From Min": .55, "From Max": 2.60, "To Min": SHINE, "To Max": 0.}.items(): glow.inputs[k].default_value = x
-    tint = node(nt, "ShaderNodeVectorMath", operation="SCALE"); tint.inputs[0].default_value = (1., .97, .96); link(glow.outputs["Result"], tint.inputs["Scale"]); link(tint.outputs[0], b.inputs["Emission Color"]); return m
+    for k, x in {"Roughness": .45, "Specular IOR Level": 0., "Coat Weight": 1., "Coat Roughness": .05, "Coat IOR": 1.40}.items(): b.inputs[k].default_value = x
+    at = node(nt, "ShaderNodeTexCoord"); far = node(nt, "ShaderNodeVectorMath", operation="NORMALIZE"); link(at.outputs["Object"], far.inputs[0]); q = node(nt, "ShaderNodeVectorMath", operation="DOT_PRODUCT"); link(far.outputs[0], q.inputs[0]); q.inputs[1].default_value = tuple(out)
+    k = node(nt, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); link(q.outputs["Value"], k.inputs["Value"]); k.inputs["From Min"].default_value = .80; k.inputs["From Max"].default_value = .965; c = node(nt, "ShaderNodeMix", data_type="RGBA"); link(k.outputs["Result"], c.inputs["Factor"]); c.inputs["A"].default_value = (.040, .0165, .0070, 1); c.inputs["B"].default_value = (.0065, .0036, .0026, 1); link(c.outputs["Result"], b.inputs["Base Color"]); return m
 
 
 def build():
@@ -78,10 +72,9 @@ def build():
     me = bpy.data.meshes.new("Gravy"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel()); me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3)); me.update(); me.shade_smooth()
     me.color_attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[pt["col"], np.ones(len(v))].astype(np.float32).ravel()); [me.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", pt[k]) for k in ("wet", "smooth", "hide", "polish", "relief", "paw")]; me.attributes.new("print", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", pt["print"].ravel())
     body = bpy.data.objects.new("Gravy", me); sc.collection.objects.link(body); me.materials.append(clay_look()); me.attributes.new("rest_position", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", v.ravel())
-    out = dict(body=body, form=d, eyes=[], glints=[])
+    out = dict(body=body, form=d, eyes=[])
     for e, T, name in zip(d["eyes"], d["turn"], ("left", "right")):
-        way = Vector(T.T @ np.array([.22 if T[0][0] > 0 else -.22, -.16, 1.])).normalized(); g = bpy.data.objects.new(f"Gravy glint {name}", None); sc.collection.objects.link(g); g.matrix_world = Matrix.LocRotScale(Vector(e) + way * float(d["ball"]), way.to_track_quat("Z", "Y"), None); g["eye"], g["out"], g["up"], g["ball"] = list(map(float, e)), list(map(float, T[2])), list(map(float, T[1])), float(d["ball"]); out["glints"].append(g)      # where the smudge of light lies on the ball: an empty, no lamp
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=192, radius=float(d["ball"]), location=tuple(e)); x = bpy.context.object; x.name = f"Gravy eye {name}"; x.data.shade_smooth(); x.data.materials.append(eye_look(g)); out["eyes"].append(x)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=192, radius=float(d["ball"]), location=tuple(e)); x = bpy.context.object; x.name = f"Gravy eye {name}"; x.data.shade_smooth(); x.data.materials.append(eye_look(T[2])); out["eyes"].append(x)
     return out
 
 
@@ -91,10 +84,9 @@ def ground(out):
     if NAME in TILT: rows, off = TILT[NAME]; M = Matrix.Translation(-Vector(off)) @ Matrix(rows).to_quaternion().to_matrix().to_4x4()      # and the one that sleeps was built in a room that is tilted round his head: here it is put straight
     low = np.array(M)[2]; up = -float((out["form"]["v"] @ low[:3] + low[3]).min()); M = Matrix.Translation((0, 0, up)) @ M; R = M.to_3x3(); arm = out.get("arm"); out["body"].data.transform(M, shape_keys=True)
     if arm: arm.data.transform(M); arm["up"] = up; arm["set"] = [x for row in M for x in row]; bpy.context.view_layer.update()
-    for x in (*out["eyes"], *out.get("mouth", ()), *out["glints"]):
+    for x in (*out["eyes"], *out.get("mouth", ())):
         x.matrix_basis = M @ x.matrix_basis
         if x.parent_type == "BONE" and x.parent: b = arm.data.bones[x.parent_bone]; x.matrix_parent_inverse = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
-    for l in out["glints"]: l["eye"], l["out"], l["up"] = list(M @ Vector(l["eye"])), list(R @ Vector(l["out"])), list(R @ Vector(l["up"]))
     return out
 
 
@@ -111,7 +103,13 @@ def light(at, to, power, size, colour):
     l = bpy.data.objects.new("light", bpy.data.lights.new("light", "AREA")); l.data.energy = power; l.data.size = size; l.data.color = colour; l.location = at; l.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(l); return l
 
 
-VIEWS = {"face": ((2.65, -2.6, 1.27), (.48, 0, .875), .74, (1200, 1000)), "eye": ((1.2, -2.6, 1.1), (.4, -.12, .92), .26, (1200, 840)), "nose": ((3, -.9, 1.09), (.66, 0, .87), .38, (1200, 1080)), "near": ((3.4, 0, .915), (.45, 0, .860), .68, (1000, 1100)), "profile": ((.48, -3.6, .98), (.47, 0, .875), .84, (1200, 1000)),
+def window(at, to, power):
+    """A window somewhere in the room, two panes of daylight, a wide one and a narrow one. It hardly lights him; it is there to be mirrored in his eyes."""
+    turn = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y")
+    for u, wide in ((-.16, .62), (.36, .30)): l = light(Vector(at) + turn @ Vector((u, 0, 0)), to, power * wide / .92, 1., (1, .985, .96)); l.data.shape = "RECTANGLE"; l.data.size, l.data.size_y = wide, .95; l.rotation_euler = turn.to_euler()
+
+
+VIEWS = {"face": ((2.65, -2.6, 1.27), (.48, 0, .875), .74, (1200, 1000)), "eye": ((1.3, -2.6, 1.24), (.513, -.13, 1.050), .26, (1200, 840)), "nose": ((3, -.9, 1.09), (.66, 0, .87), .38, (1200, 1080)), "near": ((3.4, 0, .915), (.45, 0, .860), .68, (1000, 1100)), "profile": ((.48, -3.6, .98), (.47, 0, .875), .84, (1200, 1000)),
          "whole": ((2.8, -2.2, 1.0), (.03, 0, .57), 1.76, (1500, 1200)), "side": ((.02, -4, .85), (.02, 0, .56), 1.84, (1500, 1150)), "rear": ((-2.9, 1.9, 1.1), (0, 0, .57), 1.72, (1400, 1200)), "feet": ((1.6, -2.2, .7), (.10, -.05, .15), .62, (1300, 900)), "hind": ((1.0, -2.4, .7), (-.46, -.05, .20), .62, (1300, 900)), "back": ((-.6, -2.2, 1.8), (-.15, -.1, .80), .55, (1300, 1000)), "crown": ((1.7, -1.9, 2.1), (.30, -.04, 1.0), .34, (1200, 900)), "ear": ((1.6, -2.2, 1.6), (.22, -.12, 1.0), .26, (1200, 900)),
          "mouth": ((2.56, -3.04, 0.84), (.575, 0, .670), .40, (1100, 1100)), "into": ((2.6, -.25, -.10), (.58, 0, .64), .34, (1100, 1100))}      # the last two hang on his head and go where it goes (poses.py)
 
@@ -121,7 +119,8 @@ def studio(cut=False):
     s = bpy.context.scene; bpy.ops.mesh.primitive_plane_add(size=30); f = bpy.context.object; g = bpy.data.materials.new("floor"); g.use_nodes = True; g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.38, .36, .33, 1); g.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .9; f.data.materials.append(g)
     if cut: f.is_shadow_catcher = True; s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"
     w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (1, .98, .95, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .07
-    light((1.25, -2.10, 6.30), (.05, 0, .55), 318, 1.80, (1, .985, .96)); light((.10, .3, 6.2), (.05, 0, .5), 44, 3.6, (1, 1, 1)); light((3.6, -.2, 1.9), (.3, 0, .7), 7, 1.4, (1, 1, 1)); light((-2.6, 1.4, 2.6), (.1, 0, .6), 14, 1.4, (1, 1, 1))
+    light((1.25, -2.10, 6.30), (.05, 0, .55), 318, 1.80, (1, .985, .96)); light((.10, .3, 6.2), (.05, 0, .5), 44, 3.6, (1, 1, 1)); light((-2.6, 1.4, 2.6), (.1, 0, .6), 14, 1.4, (1, 1, 1))
+    for s_ in (-1, 1): window((1.9, 2.7 * s_, 2.05), (.46, .10 * s_, 1.05), 30)      # two small windows, low enough that his eyes mirror them: that is the light one sees in them
     only = bpy.data.collections.new("floor"); only.objects.link(f)      # light that wanders about in the room and falls on the paper alone: his shadow is never black. Half of it comes from above and knows nothing of him, half from low down all round him, and that half does not get under his toes and his belly: so the paper is darkest where he touches it
     for k in range(9): wide = light((0, 0, 5), (0, 0, 0), 74, 4.5, (1, .99, .96)) if k == 8 else light((3.4 * np.cos(k * .785), 3.4 * np.sin(k * .785), 1.5), (0, 0, 0), 26, 1.6, (1, .99, .96)); wide.data.use_shadow = k < 8; wide.light_linking.receiver_collection = only
     s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"
@@ -133,7 +132,7 @@ EXPOSED = dict()      # for a view that needs another exposure than the rest; si
 def shoot(folder, views, scale=1., before=""):
     s = bpy.context.scene; cam = bpy.data.objects.get("c") or bpy.data.objects.new("c", bpy.data.cameras.new("c")); s.camera or s.collection.objects.link(cam); s.camera = cam
     for k in views:
-        at, to, wide, size = VIEWS[k]; cam.location = at; cam.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.data.sensor_width = 36; cam.data.sensor_fit = "HORIZONTAL"; cam.data.lens = 36 * (Vector(to) - Vector(at)).length / wide; s.render.resolution_x, s.render.resolution_y = (int(q * scale) for q in size); s.view_settings.exposure = EXPOSED.get(k, 0.); s.render.filepath = f"{folder}/{before}{k}.png"; before and __import__("poses").spark(); bpy.ops.render.render(write_still=True); print("shot", k, flush=True)
+        at, to, wide, size = VIEWS[k]; cam.location = at; cam.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.data.sensor_width = 36; cam.data.sensor_fit = "HORIZONTAL"; cam.data.lens = 36 * (Vector(to) - Vector(at)).length / wide; s.render.resolution_x, s.render.resolution_y = (int(q * scale) for q in size); s.view_settings.exposure = EXPOSED.get(k, 0.); s.render.filepath = f"{folder}/{before}{k}.png"; bpy.ops.render.render(write_still=True); print("shot", k, flush=True)
 
 
 if __name__ == "__main__":

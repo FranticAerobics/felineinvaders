@@ -233,7 +233,7 @@ def sky(colour, power): w = bpy.data.worlds.new("sky"); bpy.context.scene.world 
 def lens(at, to, mm, stop, sharp=None, nearer=0., size=(1920, 1080), roll_=0.):
     """sharp: what the lens is set to; nearer: how much closer than that, so that his nose is in focus as well as his eye. A nose out of focus loses the marks of the thumb and looks sprayed."""
     s = bpy.context.scene; c = bpy.data.objects.new("lens", bpy.data.cameras.new("lens")); s.collection.objects.link(c); s.camera = c; at, to = Vector(at), Vector(to); c.location = at; c.rotation_euler = ((to - at).to_track_quat("-Z", "Y") @ Matrix.Rotation(math.radians(roll_), 3, "Z").to_quaternion()).to_euler(); c.data.lens = mm; c.data.sensor_width = 36; c.data.sensor_fit = "AUTO"; c.data.dof.use_dof = True; c.data.dof.aperture_fstop = stop; c.data.dof.aperture_blades = 9
-    c.data.dof.focus_distance = ((sharp or to) - at).dot((to - at).normalized()) - nearer; s.render.resolution_x, s.render.resolution_y = size; poses.spark(); return c
+    c.data.dof.focus_distance = ((sharp or to) - at).dot((to - at).normalized()) - nearer; s.render.resolution_x, s.render.resolution_y = size; return c
 
 
 def behind(at, to, far, side=0., z=0.):

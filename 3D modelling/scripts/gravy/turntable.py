@@ -23,4 +23,4 @@ if __name__ == "__main__":
         path = f"{a[0]}/{i:02d}.png"
         if not a[3:] and os.path.exists(path): continue
         for o, m in start.items(): o.matrix_world = mid @ Matrix.Rotation(-2 * math.pi * i / many, 4, "Z") @ m
-        poses.spark(); s.render.filepath = path; bpy.ops.render.render(write_still=True); print("side", i, flush=True)
+        s.render.filepath = path; bpy.ops.render.render(write_still=True); print("side", i, flush=True)
