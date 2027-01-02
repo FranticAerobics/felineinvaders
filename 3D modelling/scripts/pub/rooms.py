@@ -129,8 +129,8 @@ def curtains(M, w, h, mat, open_=.62, seed=0, rail=None, tied=True):
     br = rail or s.brass(.3); pipe("curtain rail", [(-w / 2 - .26, -.155, h), (w / 2 + .26, -.155, h)], .013, br, M, curve=False); [ball("rail end", .026, br, M @ T(q * (w / 2 + .28), -.155, h), seg=10) for q in (1, -1)]; [pipe("rail bracket", [(q * (w / 2 + .18), .024, h), (q * (w / 2 + .18), -.155, h)], .008, br, M, curve=False) for q in (1, -1)]
     for q in (1, -1):
         cw = (w / 2 + .20) * (1 - open_) + .10; n = 9; ph = seed + q
-        def f(u, v): t = v; tie = 1 - .30 * tied * math.exp(-((t - .60) / .16) ** 2); x = q * (w / 2 + .22 - u * cw * tie); fold = .032 * (sin(2 * pi * n * u + ph) + .35 * sin(4 * pi * n * u + 2 * ph)) * (.65 + .5 * t) ; return (x + .010 * sin(7 * t + ph), -.155 + fold, h - .015 - t * (h - .035))
-        k.sheet("curtain", f, 150, 34, mat, M, (cw * 2.2, h), .003); [lathe("curtain ring", [(.017, -.002), (.021, -.002), (.021, .002), (.017, .002), (.017, -.002)], br, M @ T(q * (w / 2 + .22 - (i + .5) / n * cw), -.155, h) @ rot(90, "Y"), 0) for i in range(n)]
+        def f(u, v): t = v; tie = 1 - .30 * tied * math.exp(-((t - .60) / .16) ** 2); x = q * (w / 2 + .22 - u * cw * tie); w_ = 2 * pi * n * (u + (0 if k.SIMPLE else .034 * sin(2 * pi * u * 1.7 + 2 * ph + .9 * t) + .018 * sin(2 * pi * u * 4.3 + ph - 1.6 * t))); fold = .032 * (1 + .42 * sin(2 * pi * u * 2.3 + 3 * ph)) * (sin(w_ + ph) + .35 * sin(2 * w_ + 2 * ph + .8 * t)) * (.60 + .62 * t) + .010 * sin(5 * u + 6 * t + ph) * t; return (x + .010 * sin(7 * t + ph) + .006 * sin(23 * t + 9 * u), -.155 + fold, h - .015 - t * (h - .035))
+        k.sheet("curtain", f, 150 if k.LIGHT else 300, 34 if k.LIGHT else 90, mat, M, (cw * 2.2, h), .003); [lathe("curtain ring", [(.017, -.002), (.021, -.002), (.021, .002), (.017, .002), (.017, -.002)], br, M @ T(q * (w / 2 + .22 - (i + .5) / n * cw), -.155, h) @ rot(90, "Y"), 0) for i in range(n)]
         if tied: pipe("tie back", [(q * (w / 2 + .23), -.02, h * .42), (q * (w / 2 + .10), -.21, h * .40), (q * (w / 2 - .02 - cw * .45), -.195, h * .405)], .012, s.cloth((214, 190, 130), 300, .3, "tie"), M)
 
 
@@ -170,7 +170,7 @@ def shirt(M, mat, seed=0, sleeves=1., long=.74):
 # ---- the rooms ----
 
 WHITE, GREY = lambda: s.paint((234, 232, 226), .42, "white paint", .12), lambda: s.paint((140, 138, 133), .34, "grey paint", .12)
-old_oak = lambda: s.wood((122, 80, 48), (44, 27, 16), .40, 1., "oak, old", 1.4, .15, .9)                     # four hundred years of wax
+old_oak = lambda: s.wood((88, 58, 38), (30, 19, 12), .44, 1., "oak, old", 1.4, .15, 1., vary=.66)                     # four hundred years of wax
 
 
 def windows():

@@ -53,7 +53,7 @@ VIEWS = {
 }
 EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": 1.0, "bar-from-the-door": .15, "bar-to-the-fire": .15, "bar-counter": .15, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .1, "back-room": .1, "front-evening": .80, "beer-cellar": .3, "kitchen-furnace": .35, "kitchen": .15, "workshop-bench": 1.2, "corridor": 1.05, "trapdoor": 1.05, "attic": 1.5, "attic-small-pub": 1.6, "bathroom": .2, "miko": .30, "miko-bed": .30, "mark-and-aleksandra": .30, "mark-and-aleksandra-windows": .30}      # where the eye would get used to the dark
 
-SHARP = {"gravys-bed": (None, 11), "piano": (None, 11), "television": (.72, 11), "bar-counter": (5.0, 6), "bar-to-the-fire": (.94, 5), "workshop": (.80, 6), "attic": (.55, 5), "bathroom": (.80, 7), "miko": (.80, 7), "mark-and-aleksandra": (.72, 7), "kitchen-furnace": (.88, 6), "hall": (.50, 7), "trapdoor": (.72, 7)}      # metres to what is sharp (or a share of the way to what the camera looks at, or all the way), and the iris
+SHARP = {"gravys-bed": (None, 11), "piano": (None, 11), "television": (.72, 11), "bar-counter": (5.0, 6), "bar-to-the-fire": (.94, 5), "workshop": (.80, 6), "attic": (.55, 5), "bathroom": (.80, 7), "miko": (.80, 4.5), "mark-and-aleksandra": (.66, 4.5), "kitchen-furnace": (.88, 6), "hall": (.50, 7), "trapdoor": (.72, 7)}      # metres to what is sharp (or a share of the way to what the camera looks at, or all the way), and the iris
 
 
 def sharp(n):

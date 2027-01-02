@@ -18,7 +18,8 @@ LOW, STEER = .012, -9.                                                       # h
 
 def orange(): return s.potclay((198, 98, 56), "robot orange clay", .48, .95, .65, worn=1.)
 def lighter(): return s.potclay((216, 110, 48), "robot orange clay, panel", .45, .8, .65, worn=.9)
-def cream(): return s.potclay((226, 202, 158), "robot cream clay", .44, .50, .85, .35)
+NICKS = ((.1135, -.1370, .0300, .0054), (.1120, -.1380, .0205, .0032), (.0985, -.1440, -.0745, .0070), (.0895, -.1450, -.0800, .0038), (-.1130, -.1380, -.0330, .0036), (-.0990, -.1440, .0745, .0050), (-.0660, -.1100, -.1230, .0078), (-.0530, -.1120, -.1240, .0042), (.1180, -.0640, -.1080, .0062), (.0620, -.1200, .1200, .0034), (-.1500, -.0500, -.0700, .0066))      # where his head has met a door frame or a shelf: seven knocks, some took two flakes
+def cream(): return s.potclay((226, 202, 158), "robot cream clay", .46, .58, .95, .62, nicks=tuple((*(float(q) for q in skull(np.array(p[:3]))), p[3]) for p in NICKS), neck=(0, .018, -.134, .098))
 def metal(): return s.oldmetal((206, 192, 168))
 def redder(): return s.oldmetal((178, 146, 114))
 def brown(): return s.cloth((140, 104, 82), 500, .3, "braided cable")
@@ -198,7 +199,9 @@ def head(M, mood="glad"):
     cr, me = cream(), metal(); n, m = (10, 5) if k.SIMPLE else (48, 16) if k.LIGHT else (260, 190); a = np.linspace(0, 2 * pi, n + 1); X, Z = opening(a, .0015); E = face(X, Z); u = E / np.linalg.norm(E, axis=1, keepdims=True); q = np.array((0, 1., 0)); th = np.arccos(np.clip(u @ q, -1, 1)); rows = []
     for i, b in enumerate((.011, .007, .0035, .0012)): e = E.copy(); e[:, 1] += b; e[:, [0, 2]] = (e[:, [0, 2]] - (0, Z0)) * (1 - .006 * (3 - i)) + (0, Z0); rows += [e] if not k.LIGHT else []
     for t in np.linspace(0, 1, m) ** 1.0: v = np.sin((1 - t) * th)[:, None] * u + np.sin(t * th)[:, None] * q; v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12; rows.append(skull(v))
-    P = np.array(rows); skin("head", P, cr, M, np.stack([P[..., 0] + P[..., 1] * .6, P[..., 2] + P[..., 1] * .5], -1))
+    P = np.array(rows)
+    for at_, wide, deep in () if k.LIGHT else (((.112, .070, .088), .046, .0085), ((-.128, .030, -.072), .032, .0046)): q = np.linalg.norm(P - skull(np.array(at_)), axis=-1, keepdims=True) / wide; P = P - P / (np.linalg.norm(P, axis=-1, keepdims=True) + 1e-9) * deep * (np.exp(-q ** 2 * 1.7) - .20 * np.exp(-((q - 1.25) / .30) ** 2)) * np.clip((P[..., 1:2] + .10) / .05, 0, 1)      # two knocks, well behind his face
+    skin("head", P, cr, M, np.stack([P[..., 0] + P[..., 1] * .6, P[..., 2] + P[..., 1] * .5], -1))
     b = np.linspace(0, 2 * pi, 13 if k.SIMPLE else 49 if k.LIGHT else 161); rim = lambda less, out: [tuple(p) for p in face(*opening(b, less), out)]; pipe("screen rim", rim(0, .0010), .0054, me, M, curve=False, closed=True, sides=6 if k.LIGHT else 20)
     Y = float(max(p[1] for p in rim(.006, 0))) + .0035                                    # the panel is flat, so it lies as deep as the corners of the rim
     if k.SIMPLE: rr = np.linspace(0, 1, 2)[:, None]; x, z = opening(b); P = face(x * rr, Z0 + (z - Z0) * rr, .002); g = Bag(); g.grid(P, P[..., [0, 2]], .5, close=True); g.done("dark screen", s.darkscreen(), M); return smile(M)
@@ -325,30 +328,49 @@ def crumb(a, z, n):
     return o / 3.6
 
 
-TILT = T(.0015, -.0020, 0) @ rot(1.8, "X") @ rot(1.2, "Y")                   # nobody puts the lid on straight
-THUMBS = ((-62, 50, .30, .0082), (38, 40, .26, .0074), (152, 56, .32, .0088), (-150, 30, .24, .0056), (95, 64, .22, .0066), (-8, 62, .20, .0058))      # where it was held: degrees round, degrees from the top, how wide, how deep
+TILT = T(.0030, -.0035, .0012) @ rot(3.0, "X") @ rot(2.2, "Y")                   # nobody puts the lid on straight
+THUMBS = ((-64, 52, .25, .0115), (-22, 60, .19, .0085), (52, 54, .24, .0105), (150, 56, .26, .0115), (-150, 50, .22, .0095), (102, 62, .18, .0080))      # where it was held: degrees round, degrees from the top, how wide, how deep
 
 
 def thumbed(P):
     """The dents of two hands in the lid of the bun."""
     if k.SIMPLE: return P
     c = np.array((0, 0, .085)); d = P - c; far = np.linalg.norm(d, axis=-1, keepdims=True) + 1e-9; u = d / far; deep = 0
-    for w, top, wide, much in THUMBS: w, top = math.radians(w), math.radians(top); q = np.arccos(np.clip(u @ np.array((sin(top) * cos(w), sin(top) * sin(w), cos(top))), -1, 1)) / wide; deep = deep + much * (np.exp(-q ** 2 * 1.5) - .25 * np.exp(-((q - 1.3) / .32) ** 2))
-    return P - u * np.asarray(deep)[..., None] * np.clip((P[..., 2:] - .100) / .012, 0, 1)
+    for w, top, wide, much in THUMBS: w, top = math.radians(w), math.radians(top); q = np.arccos(np.clip(u @ np.array((sin(top) * cos(w), sin(top) * sin(w), cos(top))), -1, 1)) / wide; deep = deep + much * (np.exp(-q ** 3 * 1.2) - .30 * np.exp(-((q - 1.32) / .24) ** 2))
+    P = P - u * np.asarray(deep)[..., None] * np.clip((P[..., 2:] - .100) / .012, 0, 1); w = np.arctan2(P[..., 1], P[..., 0]); r = np.hypot(P[..., 0], P[..., 1]); up = np.clip((P[..., 2] - .100) / .05, 0, 1); return P + np.stack([0 * r, 0 * r, up * (.0050 * np.sin(w + .8) * r / .1 + .0022 * np.sin(2 * w + 2.1) * (r / .1) ** 2)], -1)      # higher on one side: it was rolled in two hands
+
+
+def pressed(P, M_=None):
+    """The lid again, with a little bed for every seed and the marks of a modelling tool round its lower edge."""
+    P = thumbed(P)
+    if k.LIGHT: return P
+    for p, _ in SEEDS_: q = np.linalg.norm(P - p, axis=-1, keepdims=True) / .0060; P = P - np.array((0, 0, 1.)) * (.0021 * np.exp(-q ** 4 * 1.1) - .0008 * np.exp(-((q - 1.3) / .30) ** 2))
+    w, r, q = np.arctan2(P[..., 1], P[..., 0]), np.hypot(P[..., 0], P[..., 1]), random.Random(4); a = 0.
+    while a < 2 * pi - .10:
+        d = ((w - a + pi) % (2 * pi) - pi) * .11; z = .1035 + q.uniform(-.0012, .0024); f = q.uniform(.0018, .0040) * np.exp(-(d / q.uniform(.0030, .0046)) ** 4) * np.exp(-((P[..., 2] - z) / .0052) ** 2) * (r > .09); P = P - np.stack([np.cos(w) * f, np.sin(w) * f, 0 * f], -1); a += q.uniform(.11, .27)
+    return P
 
 
 def seeds(M, bites=()):
     """Sesame: thirty-odd grains of pale clay, pressed in one by one."""
-    r, g, done = random.Random(8), Bag(), []; up = lambda p: np.interp(np.linalg.norm(p), (0, .030, .060, .088, .106), (.1613, .1603, .1558, .1448, .1278)); n, m = (4, 5) if k.LIGHT else (12, 18)
-    while len(done) < 36:
-        w, q = r.uniform(0, 2 * pi), .096 * math.sqrt(r.random()); p = np.array((q * cos(w), q * sin(w)))
-        if any(np.linalg.norm(p - o) < .0135 for o in done): continue
-        done.append(p)
-        if bitten(p, bites): continue
-        C, X, Y = (thumbed(np.array((*(p + o), up(p + o)))) for o in ((0, 0), (.003, 0), (0, .003))); N = np.cross(X - C, Y - C); A = frame(C + N / np.linalg.norm(N) * .0004, N, (cos(r.uniform(0, 6)), sin(r.uniform(0, 6)), .01)); b, c = np.meshgrid(np.linspace(0, 2 * pi, m + 1), np.linspace(0, pi, n)); long = r.uniform(.0040, .0050); thin = 1 - .30 * np.cos(c); P = np.stack([long * .56 * thin * np.sin(c) * np.cos(b), long * np.cos(c), long * .40 * np.sin(c) * np.sin(b)], -1); A = np.array(A); P = P @ A[:3, :3].T + A[:3, 3]; g.grid(P, np.stack([b, c], -1) * .004, r.random(), close=True, flip=True)
+    r, g = random.Random(8), Bag(); n, m = (4, 5) if k.LIGHT else (12, 18)
+    for C, N in SEEDS_:
+        if bitten(C[:2], bites): continue
+        A = frame(C - N * (0 if k.LIGHT else .0007), N, (cos(r.uniform(0, 6)), sin(r.uniform(0, 6)), .01)); b, c = np.meshgrid(np.linspace(0, 2 * pi, m + 1), np.linspace(0, pi, n)); long = r.uniform(.0042, .0060); thin = 1 - .30 * np.cos(c); P = np.stack([long * .56 * thin * np.sin(c) * np.cos(b), long * np.cos(c), long * .40 * np.sin(c) * np.sin(b)], -1); A = np.array(A); P = P @ A[:3, :3].T + A[:3, 3]; g.grid(P, np.stack([b, c], -1) * .004, r.random(), close=True, flip=True)
     g.done("sesame", s.plain((240, 220, 172), .55, "sesame"), M)
 
 
+def sown():
+    """Where the seeds lie on the lid, and which way is up there."""
+    r, done, out = random.Random(8), [], []; up = lambda p: np.interp(np.linalg.norm(p), (0, .030, .060, .088, .106), (.1613, .1603, .1558, .1448, .1278))
+    while len(done) < 32:
+        w, q = r.uniform(0, 2 * pi), .096 * math.sqrt(r.random()); p = np.array((q * cos(w), q * sin(w)))
+        if any(np.linalg.norm(p - o) < .0140 for o in done) or q < .012: continue
+        done.append(p); C, X, Y = (thumbed(np.array((*(p + o), up(p + o)))) for o in ((0, 0), (.003, 0), (0, .003))); N = np.cross(X - C, Y - C); out.append((C, N / np.linalg.norm(N)))
+    return out
+
+
+SEEDS_ = sown()
 def rings_of(bites): return [(x + d * cos(q), y + d * sin(q), r) for x, y in bites for d, q, r in ((0, 0, .046), *((.030, i * 1.05 + 9 * x, .0225) for i in range(6)))]
 def bitten(p, bites):
     """Is this spot gone, or so near the edge of a bite that a seed would hang in the air?"""
@@ -361,14 +383,14 @@ def bitten(p, bites):
 
 def double(M, bites=()):
     """The double, as on the slide: two of everything, tall, and a toasted bun that somebody brushed with egg."""
-    was = set(k._here[0].objects); bun, meat, cheese = s.brioche(), s.plain((116, 70, 48), .62, "patty"), s.plain((240, 164, 38), .46, "cheese"); a = np.linspace(0, 2 * pi, (24 if k.LIGHT else 260) + 1)
+    was = set(k._here[0].objects); bun, meat, cheese = s.brioche(), s.plain((116, 70, 48), .62, "patty"), s.plain((240, 164, 38), .46, "cheese"); a = np.linspace(0, 2 * pi, (24 if k.LIGHT else 420) + 1)
     def round_(name, line, mat, r, n, rough=0., wob=.0016, v=None, press=None, at=Matrix()):
-        L, q = (np.array(line, float), None) if k.LIGHT else rounded(line, r, .0012); L[:, 0] = np.maximum(L[:, 0], 0); g = (wavy(a[None], L[:, 1:] * 9, n) * wob + (rough * crumb(a, L[:, 1:] + L[:, :1] * .6, n) if not k.LIGHT else 0)) * np.clip(L[:, :1] / .05, 0, 1); rr = L[:, :1] + g; hgt = np.repeat(L[:, 1:], len(a), 1) + (.5 * rough * np.sin(31 * a + 400 * L[:, :1]) if not k.LIGHT else 0); lo, hi = v or (L[:, 1].min(), L[:, 1].max()); P = np.stack([rr * np.cos(a), rr * np.sin(a), hgt], -1); skin(name, press(P) if press else P, mat, M @ at, np.stack(np.broadcast_arrays(a[None] * .1, L[:, 1:] - lo), -1))
-    round_("bun, below", [(0, 0), (.096, 0), (.108, .006), (.111, .016), (.107, .026), (0, .027)], bun, .005, 1, .0005, .0030, v=(0, .060)); round_("bun, above", [(0, .097), (.100, .097), (.1115, .102), (.1125, .112), (.106, .128), (.088, .145), (.060, .156), (.030, .1605), (0, .1615)], bun, .008, 2, .0005, .0034, v=(.092, .1615), press=thumbed, at=TILT); None if k.SIMPLE else seeds(M @ TILT, bites)
+        L, q = (np.array(line, float), None) if k.LIGHT else rounded(line, r, .0012); L[:, 0] = np.maximum(L[:, 0], 0); g = (wavy(a[None], L[:, 1:] * 9, n) * wob + (rough * crumb(a, L[:, 1:] + L[:, :1] * .6, n) if not k.LIGHT else 0)) * np.clip(L[:, :1] / .05, 0, 1); rr = L[:, :1] + g; hgt = np.repeat(L[:, 1:], len(a), 1) + (.5 * rough * np.sin(31 * a + 400 * L[:, :1]) * np.clip(L[:, :1] / .07, 0, 1) ** 2 if not k.LIGHT else 0); lo, hi = v or (L[:, 1].min(), L[:, 1].max()); P = np.stack([rr * np.cos(a), rr * np.sin(a), hgt], -1); skin(name, press(P) if press else P, mat, M @ at, np.stack(np.broadcast_arrays(a[None] * .1, L[:, 1:] - lo), -1))
+    round_("bun, below", [(0, 0), (.096, 0), (.108, .006), (.111, .016), (.107, .026), (0, .027)], bun, .005, 1, .0002, .0042, v=(0, .060)); round_("bun, above", [(0, .097), (.100, .097), (.1115, .102), (.1125, .112), (.106, .128), (.088, .145), (.060, .156), (.030, .1605), (0, .1615)], bun, .008, 2, .0002, .0034, v=(.092, .1615), press=pressed, at=TILT); None if k.SIMPLE else seeds(M @ TILT, bites)
     for z, n in ((.0255, 3), (.0560, 5)): round_("patty", [(0, z), (.097, z), (.1065, z + .006), (.1085, z + .014), (.1050, z + .024), (.096, z + .027), (0, z + .027)], meat, .006, n, .0024, .0034)
     for z, turn, n in ((.0530, 24, 1), (.0835, 68, 2)):                       # a square slice on a round patty: what sticks out has gone soft and hangs
-        m = 9 if k.LIGHT else 150; t = np.linspace(-1, 1, m); X, Y = np.meshgrid(t, t); S_ = np.clip((np.maximum(np.abs(X), np.abs(Y)) - .93) / .07, 0, 1); h = .0945; c = .05; X, Y = X * (1 + .030 * np.sin(5.2 * Y + 3 * n) + .016 * np.sin(13 * Y + n)), Y * (1 + .030 * np.sin(4.7 * X + n) + .016 * np.sin(11 * X + 2 * n)); X, Y = X * np.sqrt(1 - c * Y * Y / 2) * h, Y * np.sqrt(1 - c * X * X / 2) * h; r = np.hypot(X, Y) + 1e-9; q = np.maximum(r - .1000, 0); bend = np.clip(q / .010, 0, 1); rr = np.where(q > 0, .1000 + .0108 * np.sin(bend * pi / 2) + .06 * np.maximum(q - .010, 0), r); dz = np.where(q > 0, -.0085 * (1 - np.cos(bend * pi / 2)) - .96 * np.maximum(q - .010, 0), 0); w = np.arctan2(Y, X)
-        P = np.stack([rr * np.cos(w), rr * np.sin(w), z + .0026 + dz + .0008 * np.sin(5 * w + n)], -1); out = np.stack([np.cos(w) * np.sin(bend * pi / 2), np.sin(w) * np.sin(bend * pi / 2), np.cos(bend * pi / 2)], -1); Q = P - np.stack([np.cos(w) * .0026 * bend, np.sin(w) * .0026 * bend, .0026 * (1 - bend)], -1); f_ = np.sqrt(1 - S_ ** 2)[..., None]; thick = (.0026 + .0034 * bend)[..., None]; P, Q = Q + out * thick * (.5 + .5 * f_), Q + out * thick * (.5 - .5 * f_); g = Bag(); g.grid(P, np.stack([X, Y], -1), .5)
+        m = 9 if k.LIGHT else 150; t = np.linspace(-1, 1, m); X, Y = np.meshgrid(t, t); S_ = np.clip((np.maximum(np.abs(X), np.abs(Y)) - .90) / .10, 0, 1); h = .0945; c = .05; X, Y = X * (1 + .034 * np.sin(5.2 * Y + 3 * n) + .026 * np.sin(11 * Y + n)), Y * (1 + .034 * np.sin(4.7 * X + n) + .026 * np.sin(9 * X + 2 * n)); X, Y = X * np.sqrt(1 - c * Y * Y / 2) * h, Y * np.sqrt(1 - c * X * X / 2) * h; r = np.hypot(X, Y) + 1e-9; q = np.maximum(r - .1000, 0); bend = np.clip(q / .010, 0, 1); rr = np.where(q > 0, .1000 + .0108 * np.sin(bend * pi / 2) + .06 * np.maximum(q - .010, 0), r); dz = np.where(q > 0, -.0085 * (1 - np.cos(bend * pi / 2)) - .96 * np.maximum(q - .010, 0), 0); w = np.arctan2(Y, X)
+        P = np.stack([rr * np.cos(w), rr * np.sin(w), z + .0026 + dz + .0008 * np.sin(5 * w + n)], -1); out = np.stack([np.cos(w) * np.sin(bend * pi / 2), np.sin(w) * np.sin(bend * pi / 2), np.cos(bend * pi / 2)], -1); Q = P - np.stack([np.cos(w) * .0026 * bend, np.sin(w) * .0026 * bend, .0026 * (1 - bend)], -1); f_ = np.sqrt(1 - S_ ** 2)[..., None]; thick = ((.0026 + .0034 * bend) if k.LIGHT else (.0034 + .0042 * bend + .0011 * np.sin(23 * X / h + 9 * Y / h + n) * bend))[..., None]; P, Q = Q + out * thick * (.5 + .5 * f_), Q + out * thick * (.5 - .5 * f_); g = Bag(); g.grid(P, np.stack([X, Y], -1), .5)
         if not k.LIGHT:
             g.grid(Q, np.stack([X, Y], -1), .5, flip=True)
             for p_, q_, f in ((P[0], Q[0], True), (P[-1], Q[-1], False), (P[:, 0], Q[:, 0], False), (P[:, -1], Q[:, -1], True)): g.grid(np.array([p_, q_]), np.zeros((2, m, 2)), .5, flip=f)

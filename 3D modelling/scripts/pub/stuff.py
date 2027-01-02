@@ -23,6 +23,10 @@ class Mix(old.Mix):
     def __init__(self, name):
         super().__init__(name); self.uv = self.node("ShaderNodeUVMap", uv_map="m").outputs[0]; self.rnd = self.add(self.node("ShaderNodeAttribute", attribute_name="rnd").outputs["Fac"], self.mul(self.each, .73)); self.pos = self.node("ShaderNodeNewGeometry").outputs["Position"]
 
+    def carried(self):
+        """For what is picked up, rolls about or was made on a bench: its stains, chips and prints stay on it wherever it goes. Everything else takes them from its place in the house."""
+        self.pos = self.node("ShaderNodeVectorMath", {0: self.at, 1: self.node("ShaderNodeCombineXYZ", {0: self.mul(self.each, 7.3), 1: self.mul(self.each, 3.1), 2: self.mul(self.each, 5.7)}).outputs[0]}, operation="ADD").outputs[0]; return self
+
     def noise(self, scale, detail=3., stretch=(1, 1, 1), turn=0., own=True, where=None, rough=.5):
         v = self.node("ShaderNodeMapping", {"Vector": where or self.uv, "Scale": stretch}).outputs[0]; return self.node("ShaderNodeTexNoise", {"Vector": v, "W": self.mul(self.rnd, 53.) if own else 0., "Scale": scale, "Detail": detail, "Distortion": turn, "Roughness": rough}, noise_dimensions="4D").outputs[0]
 
@@ -35,9 +39,10 @@ class Mix(old.Mix):
         return far
 
     def prints(self, much=.5):
-        """Fingerprints: here and there a patch of fine curved ridges, as wide as a thumb on a small model. A height from -1 to 1."""
-        sway = self.node("ShaderNodeVectorMath", {0: self.pos, 1: self.node("ShaderNodeVectorMath", {0: self.node("ShaderNodeTexNoise", {"Vector": self.pos, "Scale": 17., "Detail": 1.}).outputs[1], 1: (.085, .085, .085)}, operation="MULTIPLY").outputs[0]}, operation="ADD").outputs[0]; v = self.node("ShaderNodeTexVoronoi", {"Vector": sway, "Scale": 8.5}); far, own = v.outputs["Distance"], self.node("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs[0]
-        return self.mul(self.maths("SINE", self.mul(far, 2 * 3.14159 / 8.5 / .0036 * .55)), self.ramp(own, 1 - much, 1.06 - much), self.ramp(far, .50, .34), self.ramp(far, .10, .20), self.ramp(self.noise(13, 2, own=False, where=self.pos), .44, .58))
+        """Fingerprints: here and there a patch of fine curved ridges, as wide as a thumb on a small model. A height from -1 to 1. skin_: measured along the surface and not in the air, or a dent cuts them into rings."""
+        on = getattr(self, "skin_", None) or self.pos
+        sway = self.node("ShaderNodeVectorMath", {0: on, 1: self.node("ShaderNodeVectorMath", {0: self.node("ShaderNodeTexNoise", {"Vector": on, "Scale": 17., "Detail": 1.}).outputs[1], 1: (.085, .085, .085)}, operation="MULTIPLY").outputs[0]}, operation="ADD").outputs[0]; v = self.node("ShaderNodeTexVoronoi", {"Vector": sway, "Scale": 8.5}); far, own = v.outputs["Distance"], self.node("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs[0]
+        return self.mul(self.maths("SINE", self.mul(far, 2 * 3.14159 / 8.5 / .0036 * .55)), self.ramp(own, 1 - much, 1.06 - much), self.ramp(far, .50, .34), self.ramp(far, .10, .20), self.ramp(self.noise(13, 2, own=False, where=on), .44, .58))
 
     def glasses(self, much=.5):
         """Where a wet glass stood: rings as wide as the foot of a pint, here and there, never quite closed."""
@@ -427,23 +432,38 @@ def hemp(colour=(158, 124, 80)):
 
 
 @once
-def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0., under=None):
-    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim. under: what shows there, steel if nothing is said, or the colour of a wood."""
-    x = Mix(f"{name} {colour}"); m, big = x.cloud(11., 4), x.noise(3.1, 3, own=False, where=x.pos); rub = x.noise(1, 3, (64, 5, 1), .5); fine = x.noise(1, 3, (190, 7, 1), .3); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .14), x.mul(rub, .14 * brushed_), x.mul(fine, .08 * brushed_), .11 * (1 - brushed_), x.mul(big, .06))); dark = lin(*(q * .34 for q in colour))
+def potclay(colour, name="painted clay", rough=.48, dirt=.6, hand=1., brushed_=1., worn=0., under=None, nicks=(), neck=None):
+    """Clay that was painted, rubbed with a thumb and handled for years: streaks from top to bottom, dirt where nobody wipes, a soft shine where everybody does. The robot is made of it. hand: how much of the hand is left in it. brushed_: how much one sees of the brush. worn: paint on metal, and how much of it has chipped off: along the edges first, here and there in the middle, each chip with a dark rim. under: what shows there, steel if nothing is said, or the colour of a wood. nicks: single chips, each (x, y, z, how wide) on the thing itself. neck: the dirt round a place where something goes in, (x, y, z, how far)."""
+    x = Mix(f"{name} {colour}").carried(); x.skin_ = x.uv; m, big = x.cloud(11., 4), x.noise(3.1, 3, own=False, where=x.pos); rub = x.noise(1, 3, (64, 5, 1), .5); fine = x.noise(1, 3, (190, 7, 1), .3); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .14), x.mul(rub, .14 * brushed_), x.mul(fine, .08 * brushed_), .11 * (1 - brushed_), x.mul(big, .06))); dark = lin(*(q * .34 for q in colour))
     c = x.mix(x.mul(x.ramp(x.add(big, x.mul(m, .35)), .74, .92), dirt * .30), c, dark); spot = x.ramp(x.noise(58, 2, where=x.pos, own=False), .70, .76)
     if FINE[0]: c = x.mix(x.mul(x.corner(.020), dirt), c, dark); c = x.mix(x.mul(x.edge(.004), .38), c, lin(*(min(255, q * 1.16 + 16) for q in colour)))
     c = x.mix(x.mul(spot, dirt * .5), c, dark); r, high, more = x.add(rough, x.ramp(rub, .3, .7, -.05, .08), x.mul(spot, .2)), x.add(x.mul(rub, .55 * brushed_), x.mul(m, .5), x.mul(spot, -.35)), {}
     if worn and FINE[0]:
-        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25)); chip, rim = x.ramp(at, .636, .646), x.ramp(at, .604, .636); c = x.mix(x.mul(rim, .62 if not under else .30), c, lin(72, 34, 22) if not under else dark); c = x.mix(chip, c, x.shade(lin(*(under or (178, 166, 148))), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)} if not under else {}
-    m_ = x.done(c, r, high, .0017 * (.35 + .65 * hand), .7 * hand, prints=.55 if hand > .6 else .12, **more, **{"Subsurface Weight": .08, "Subsurface Scale": .005, "Coat Weight": .22, "Coat Roughness": .32}); m_["flat"] = colour; return m_
+        at = x.add(x.mul(x.edge(.016), .36 * worn), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .60), x.mul(x.noise(13, 2, own=False, where=x.pos), .26), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .19)); chip, rim = x.ramp(at, .632, .642), x.ramp(at, .604, .632); c = x.mix(x.mul(rim, .62 if not under else .30), c, lin(72, 34, 22) if not under else dark); c = x.mix(chip, c, x.shade(lin(*(under or (178, 166, 148))), x.add(.72, x.mul(m, .5)))); r = x.add(r, x.mul(chip, -.08)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)} if not under else {}
+    far = lambda p, by: x.node("ShaderNodeVectorMath", {0: by, 1: p}, operation="DISTANCE").outputs["Value"]
+    if neck and FINE[0]: c = x.mix(x.mul(x.ramp(x.add(far(neck[:3], x.at), x.mul(x.add(x.noise(34, 4, own=False, where=x.at), -.5), .050)), neck[3], neck[3] * .45), .72), c, lin(*(q * .42 for q in colour)))
+    if nicks and FINE[0]:
+        ragged = x.node("ShaderNodeVectorMath", {0: x.at, 1: x.node("ShaderNodeVectorMath", {0: x.node("ShaderNodeVectorMath", {0: x.node("ShaderNodeTexNoise", {"Vector": x.at, "Scale": 130., "Detail": 3., "Roughness": .7}).outputs[1], 1: (.5, .5, .5)}, operation="SUBTRACT").outputs[0], 1: (.019, .019, .024)}, operation="MULTIPLY").outputs[0]}, operation="ADD").outputs[0]; q = None
+        for p in nicks: n_ = x.maths("DIVIDE", far(p[:3], ragged), p[3]); q = n_ if q is None else x.maths("MINIMUM", q, n_)
+        chip, rim = x.ramp(q, 1., .90), x.ramp(q, 1.45, 1.); c = x.mix(x.mul(rim, .55), c, lin(*(q_ * .52 for q_ in colour))); c = x.mix(chip, c, x.shade(lin(150, 140, 126), x.add(.66, x.mul(m, .6)))); r = x.add(r, x.mul(chip, -.06)); high = x.add(high, x.mul(chip, -.9)); more = {"Metallic": x.mul(chip, .7)}
+    m_ = x.done(c, r, high, .0017 * (.35 + .65 * hand), .7 * hand, prints=0. if worn >= .9 and not under else .55 if hand > .6 else .12, **more, **{"Subsurface Weight": .08, "Subsurface Scale": .005, "Coat Weight": .22, "Coat Roughness": .32}); m_["flat"] = colour; return m_
 
 
 @once
 def oldmetal(colour=(150, 134, 116)):
     """Cast a long time ago and never polished since: grey where hands go, brown where they do not, black in the corners, and bright along every edge that ever hit a table. Redder ones are the joints."""
-    x = Mix(f"old pewter {colour}"); m, n, w = x.cloud(16., 5), x.cloud(70., 3), x.noise(5.5, 3, own=False, where=x.pos); red = (colour[0] - colour[2]) / 60.; c = x.mix(x.ramp(m, .36, .66), lin(*(q * k_ for q, k_ in zip(colour, (.80, .71, .64)))), lin(*(min(255, q * k_) for q, k_ in zip(colour, (1.16, 1.20, 1.24))))); c = x.mix(x.mul(x.ramp(w, .58, .74), .28), c, lin(150, 102, 80)); c = x.shade(c, x.add(.78, x.mul(n, .36)))
+    x = Mix(f"old pewter {colour}").carried(); m, n, w = x.cloud(16., 5), x.cloud(70., 3), x.noise(5.5, 3, own=False, where=x.pos); red = (colour[0] - colour[2]) / 60.; c = x.mix(x.ramp(m, .36, .66), lin(*(q * k_ for q, k_ in zip(colour, (.80, .71, .64)))), lin(*(min(255, q * k_) for q, k_ in zip(colour, (1.16, 1.20, 1.24))))); c = x.mix(x.mul(x.ramp(w, .58, .74), .28), c, lin(150, 102, 80)); c = x.shade(c, x.add(.78, x.mul(n, .36)))
     if FINE[0]: c = x.mix(x.mul(x.corner(.014), .95), c, lin(30, 22, 18)); c = x.mix(x.mul(x.edge(.0032), .95), c, lin(236, 226, 210))
     m_ = x.done(c, x.add(.33, x.ramp(m, .3, .7, .12, -.04), x.mul(n, .12)), x.add(x.mul(m, .5), x.mul(n, .7)), .0011, .35, prints=.10, Metallic=.78); m_["flat"] = colour; return m_
+
+
+@once
+def tapbrass(rubbed=.5):
+    """Brass in a wet room: bright where a hand turns it or a cloth goes over it, brown where neither does, black and a little green in the joints. rubbed: how much hands are on it."""
+    x = Mix(f"brass, handled {rubbed}"); m, n, w = x.cloud(34., 4), x.cloud(150., 2), x.cloud(9., 3); up = x.ramp(x.node("ShaderNodeSeparateXYZ", {0: x.node("ShaderNodeNewGeometry").outputs["Normal"]}).outputs[2], .25, .90)
+    c = x.mix(x.ramp(x.add(x.mul(w, .7), x.mul(m, .3)), .40, .60), lin(112, 78, 42), lin(190, 142, 78)); shine = x.maths("MINIMUM", 1., x.mul(x.add(x.mul(up, .8), rubbed * .6), x.ramp(m, .30, .58, .30, 1.))); c = x.mix(shine, c, lin(250, 222, 158)); old_ = 0.
+    if FINE[0]: old_ = x.maths("MAXIMUM", x.mul(x.corner(.014), 1.), x.mul(x.corner(.040), x.ramp(m, .42, .62), .8)); c = x.mix(x.mul(x.corner(.040), x.ramp(w, .46, .60), .65), c, lin(86, 104, 78)); c = x.mix(x.mul(old_, .94), c, lin(30, 24, 17)); c = x.mix(x.mul(x.edge(.003), .85), c, lin(255, 234, 180))
+    m_ = x.done(c, x.add(.36, x.mul(shine, -.16), x.mul(old_, .30), x.mul(n, .08)), x.add(x.mul(m, .7), x.mul(n, .22)), .0016, .6, Metallic=.94); m_["flat"] = (190, 142, 78); return m_
 
 
 @once
@@ -470,8 +490,8 @@ def lcd(mood="glad", power=7.):
 
 @once
 def brioche():
-    """A bun: pale where it sat in the tin, toasted on top, brushed with egg."""
-    x = Mix("bun, toasted (206, 128, 62)"); v = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs[1]; m, n = x.noise(16., 4, own=False, where=x.pos), x.noise(75., 3, own=False, where=x.pos); h = x.add(v, x.mul(x.add(m, -.5), .012)); c = x.mix(x.ramp(h, .004, .020), lin(240, 206, 150), lin(226, 154, 80)); c = x.mix(x.ramp(h, .022, .058), c, lin(198, 104, 44)); c = x.shade(c, x.add(.88, x.mul(n, .22))); return x.done(c, x.ramp(h, .006, .026, .82, .70), x.add(m, x.mul(n, .5)), .0038, 1., prints=.78, **{"Subsurface Weight": .12, "Subsurface Scale": .005, "Specular IOR Level": .34})
+    """A bun of clay: pale below, and the toast dabbed on with a sponge, so that it ends in spots and not in a mist."""
+    x = Mix("bun, toasted (206, 128, 62)").carried(); v = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs[1]; m, n = x.noise(16., 4, own=False, where=x.pos), x.noise(75., 3, own=False, where=x.pos); dab = x.noise(120., 2, own=False, where=x.pos); h = x.add(v, x.mul(x.add(m, -.5), .030), x.mul(x.add(dab, -.5), .046)); c = x.mix(x.ramp(h, .006, .016), lin(240, 206, 150), lin(228, 160, 88)); c = x.mix(x.mul(x.ramp(h, .030, .042), .86), c, lin(200, 110, 50)); c = x.shade(c, x.add(.90, x.mul(n, .18))); return x.done(c, x.ramp(h, .006, .026, .80, .68), x.add(m, x.mul(n, .35), x.mul(dab, .18)), .0036, 1., prints=.78, **{"Subsurface Weight": .12, "Subsurface Scale": .005, "Specular IOR Level": .34})
 
 
 @once
@@ -485,7 +505,7 @@ def leaf(colour=(62, 98, 44)): x = Mix(f"leaf {colour}"); m = x.noise(30, 3); re
 @once
 def plain(colour, rough=.6, name="plain", metal_=0.):
     """Modelling clay, one colour kneaded through, never quite evenly."""
-    x = Mix(f"{name} {colour} {rough}"); m = x.cloud(14., 4); knead = x.noise(1, 3, (7, 7, 30), 1.1, False, x.pos); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .26), x.mul(knead, .16))); hard = metal_ or name in ("paper", "slate", "eye", "mortar") or rough < .2
+    x = Mix(f"{name} {colour} {rough}").carried(); m = x.cloud(14., 4); knead = x.noise(1, 3, (7, 7, 30), 1.1, False, x.pos); c = x.shade(lin(*colour), x.add(.80, x.mul(m, .26), x.mul(knead, .16))); hard = metal_ or name in ("paper", "slate", "eye", "mortar") or rough < .2
     return x.done(c, x.add(rough, x.ramp(m, .3, .7, -.04, .06)), m, .0008 if hard else .0016, .6 if hard else 1., prints=0. if hard or name in ("foam", "plastic") else .74, Metallic=metal_, **({"Specular IOR Level": .32} if name == "china" else {} if hard else {"Subsurface Weight": .10, "Subsurface Scale": .006, "Sheen Weight": .12, "Sheen Roughness": .5}))
 
 rubber = once(lambda: old.rubber(.3)); china = lambda c=(236, 230, 216): plain(c, .16, "china"); plastic = lambda c=(30, 30, 32): plain(c, .42, "plastic"); paper = lambda c=(228, 214, 180): plain(c, .9, "paper"); slate = lambda: plain((38, 42, 42), .72, "slate")
