@@ -193,10 +193,12 @@ def emulsion(colour=(238, 236, 230), name="emulsion wall", hand=1.):
 @once
 def paint(colour=(28, 34, 32), gloss=.5, name="paint", chipped=.5):
     """Many coats of paint on wood, with brush marks, knocked off where people pass."""
-    x = Mix(f"{name} {colour}"); brush, mid = x.noise(1, 3, (2, 70, 1), .3), x.noise(8, 4); big = x.noise(1.3, 3, own=False); off = x.mul(x.ramp(x.add(x.mul(x.edge(.005), .9), x.mul(mid, .5), x.mul(x.noise(42, 2), .18), x.mul(big, .12), *([x.mul(x.ramp(x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[2], .24, .02), .13), x.mul(x.ramp(x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[2], 1.12, 1.20), .10)] if name == "panelling" else [])), .74, .79), chipped) if FINE[0] and chipped else 0.; c = x.shade(lin(*colour), x.add(.72, x.mul(mid, .36), x.mul(big, .24))); c = x.mix(x.mul(x.ramp(x.noise(1, 4, (.8, 9, 1), .5, False), .54, .72), .14), c, lin(*(int(q * .5 + 14) for q in colour)))
-    if FINE[0]: c = x.mix(x.mul(x.corner(.045), .7), c, lin(*(int(q * .35) for q in colour))); c = x.mix(off, c, lin(150, 112, 76))
+    x = Mix(f"{name} {colour}"); brush, mid = x.noise(1, 3, (2, 70, 1), .3), x.noise(8, 4); big = x.noise(1.3, 3, own=False)
+    z_ = x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[2]; at = x.add(x.mul(x.edge(.014), .15 * chipped), x.mul(x.noise(31, 4, own=False, where=x.pos, rough=.62), .8), x.mul(x.noise(4.6, 2, own=False, where=x.pos), .25), -.05 * (1 - chipped), *([x.mul(x.ramp(z_, .22, .02), .060), x.mul(x.ramp(z_, 1.13, 1.20), .035)] if name == "panelling" else [])) if FINE[0] and chipped else None; off, rim = (x.ramp(at, .636, .646), x.ramp(at, .606, .636)) if at else (0., 0.)      # where boots and hands go it comes off first, in chips, never as a line
+    c = x.shade(lin(*colour), x.add(.72, x.mul(mid, .36), x.mul(big, .24))); c = x.mix(x.mul(x.ramp(x.noise(1, 4, (.8, 9, 1), .5, False), .54, .72), .14), c, lin(*(int(q * .5 + 14) for q in colour)))
+    if FINE[0]: c = x.mix(x.mul(x.corner(.045), .7), c, lin(*(int(q * .35) for q in colour))); c = x.mix(x.mul(rim, .42), c, lin(*(int(q * .45) for q in colour))); c = x.mix(off, c, x.shade(lin(158, 116, 78), x.add(.72, x.mul(mid, .5))))
     if RELIEF[0] or SHEET[0] and any(q in name for q in ("panelling", "door", "woodwork", "front", "sill", "skirting")): told, out_, own = x.cuts(1.7); c = x.shade(c, x.add(1., x.mul(own, .26))); c = x.mix(x.mul(out_, .30), c, lin(*(min(255, int(q * 1.45 + 22)) for q in colour))); c = x.mix(x.mul(told, .36), c, lin(*(int(q * .38) for q in colour)))
-    return x.done(c, x.add(.66 - .36 * gloss, x.ramp(mid, .3, .7, -.06, .10), x.ramp(big, .35, .65, -.05, .10), x.mul(off, .2)), x.add(x.mul(brush, .35), x.mul(mid, .5), x.mul(off, -.6)), .0020, soft=.006, prints=.25, **{"Coat Weight": .3 * gloss, "Coat Roughness": .18})
+    return x.done(c, x.add(.66 - .36 * gloss, x.ramp(mid, .3, .7, -.06, .10), x.ramp(big, .35, .65, -.05, .10), x.mul(off, .2)), x.add(x.mul(brush, .35), x.mul(mid, .5), x.mul(off, -.9)), .0020, soft=.006, prints=.25, **{"Coat Weight": .3 * gloss, "Coat Roughness": .18})
 
 
 @once
@@ -330,8 +332,8 @@ def mirror(age=.5, bar=False):
     """Old glass, gone brown. Behind the bottles it only hints at the room: black where the silver has come off, most of all along the edges."""
     x = Mix(f"old mirror {age} {bar}"); m = x.noise(4, 5, own=False); fine = x.noise(46, 3, own=False)
     if not bar: spot = x.mul(x.ramp(x.add(m, x.mul(fine, .4)), .78, .92), age); return x.done(x.mix(spot, lin(206, 208, 200), lin(50, 42, 34)), x.add(.03, x.mul(spot, .5)), thumb=0., Metallic=1.)
-    m, fine = x.noise(5, 5, own=False, where=x.pos), x.noise(70, 3, own=False, where=x.pos); u, v, _ = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs; near = lambda q, a, b: x.maths("MAXIMUM", x.ramp(q, a + .16, a), x.ramp(q, b - .16, b)); rim = x.maths("MAXIMUM", near(u, *bar[0]), near(v, *bar[1])); spot = x.ramp(x.add(x.mul(m, .55), x.mul(fine, .35), x.mul(rim, .34)), .70, .80)
-    c = x.mix(x.ramp(m, .3, .7, 0., .35), lin(104, 86, 70), lin(72, 56, 42)); return x.done(x.mix(spot, c, lin(24, 17, 13)), x.add(.17, x.mul(m, .12), x.mul(spot, .4)), thumb=0., Metallic=.95, **{"Specular IOR Level": .3})
+    m, fine = x.noise(5, 5, own=False, where=x.pos), x.noise(70, 3, own=False, where=x.pos); u, v, _ = x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs; near = lambda q, a, b: x.maths("MAXIMUM", x.ramp(q, a + .16, a), x.ramp(q, b - .16, b)); rim = x.maths("MAXIMUM", near(u, *bar[0]), near(v, *bar[1])); spot = x.ramp(x.add(x.mul(m, .55), x.mul(fine, .35), x.mul(rim, .30)), .62, .96)
+    c = x.mix(x.ramp(m, .3, .7, 0., .35), lin(74, 58, 44), lin(54, 41, 30)); return x.done(x.mix(spot, c, lin(30, 21, 15)), x.add(.24, x.mul(m, .12), x.mul(spot, .4)), thumb=0., Metallic=.95, **{"Specular IOR Level": .3})
 
 
 @once

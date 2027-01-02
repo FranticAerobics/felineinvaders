@@ -46,6 +46,7 @@ chimney top in chimney
 chimney top in chimney pot
 chimney, inside in fire, side
 chock in cask
+chock in hoop
 chock in tunnel
 claw foot in claw
 clay embers in clay fire
@@ -113,6 +114,7 @@ forearm in upper arm
 four-poster in blanket
 four-poster in quilt
 four-poster in sheet
+four-poster in turned down
 fridge door in fridge
 fridge foot in fridge
 fridge in fridge door
@@ -181,7 +183,11 @@ mixer hook in mixer head
 mixer post in mixer head
 old screen touches nothing
 over the low beam in the low beam
+pad on the beam in pad, hem
+pad on the beam in the low beam
+pad, hem in pad on the beam
 panelling, back in beam post
+panelling, front in window linings
 panelling, right in settle seat
 panelling, right in window linings
 panes in sash window
@@ -274,6 +280,8 @@ side front in front, rooms
 side front in side, bar
 side front in side, rooms
 side, rooms in gable
+side, rooms in sash window
+sign board in the low beam
 sign frame in sign board
 sill in front, rooms
 sill in sash window
@@ -297,6 +305,8 @@ strut in rafters
 tap stem in tap
 television light touches nothing
 the low beam in over the low beam
+the low beam in pad on the beam
+the low beam in sign board
 thin ring touches nothing
 tie beam in brace
 tie beam in king post
