@@ -41,7 +41,7 @@ def at_table(t, angle, far=.625, plate=.155): a = math.radians(angle); d = V((ma
 GRILL = (V((9.34, 8.86, 0)), 0., spot(T(9.34, 8.325, .9335)))             # where he stands, which way he looks, where the plate is
 SINK = (V((9.965, 9.30, 0)), 90., spot(T(10.56, 9.30, .9025) @ rot(90)))
 ONE, TWO = at_table(TABLES[2], 128), at_table(TABLES[1], 41)
-OUT = [(8.4, 9.28), (7.38, 9.16), (6.31, 8.06), (6.31, 6.64), (4.40, 6.62)]      # from the grill through the swing door, along behind the bar, round its end
+OUT = [(8.4, 9.28), (7.38, 9.16), (6.31, 8.06), (6.31, 6.43), (5.55, 6.53), (4.40, 6.56)]      # from the grill through the swing door, along behind the bar, round its end
 TO_ONE, TO_TWO = [*OUT, (4.52, 5.1), (5.60, 4.00)], [*OUT]
 
 
@@ -55,6 +55,8 @@ DOOR = (6.31, 7.75)                                                         # he
 
 def unit(*q): return V(q).normalized()
 def hang(i): s = SIDE[i]; return V((s * .270, .035, .603)), unit(s * .12, 1, -.1), unit(-s * .06, -.12, -1), unit(-s, .1, 0), "hang"
+def behind(i): s = SIDE[i]; return V((s * .100, .262, .985 if i == 3 else .875)), unit(s * .25, .7, -.7), unit(-s, .05, -.08), unit(0, 1, .1), "hold"      # as a waiter does: what has nothing to do waits behind his back
+def proud(i): s = SIDE[i]; return V((s * .470, -.200, 1.355)), unit(s * .6, .2, -1), unit(s * .38, -.18, .90), unit(-s * .25, -1, .10), "open"      # there you are!
 def ready(i): s = SIDE[i]; return V((s * .205, -.235, .950)), unit(s * .30, .35, -1), unit(-s * .18, -1, .06), unit(-s * .9, .1, .25), "hang"
 def grip(i, P, how="under", R=.2 * BIG):
     """Holds a plate by its rim. under: the fingers below it, the thumb on top, as he carries it. press: between two flat hands, which is how one sets it down. scoop: one hand from the side, the fingers under the rim."""
@@ -103,6 +105,10 @@ class Round:
         for i in range(1, n + 1): u = t[-1] * i / n; r = np.interp(u, t, g); s._add(s.t + u, *(np.interp(r, g, L[:, j]) for j in (0, 1)), float(np.interp(r, g, H)), far + r)
         s.t += t[-1]; s.p, s.h = V((*L[-1], 0)), float(H[-1]); return s.turn(h)
 
+    def past(s, y, out, since):
+        """When he comes through the swing door, and is y metres from the street: out into the pub, or back."""
+        return next(t for t, _, y_, *_ in s.track if t > since and (y_ < y if out else y_ > y))
+
     # -- what he has on his mind
     def feel(s, mood, t=None): s.mood.append((s.t if t is None else t, mood)); return s
     def look(s, at, t=None): s.eyes.append((s.t if t is None else t, at)); return s
@@ -122,9 +128,9 @@ class Round:
     def swap(s, spot, full, empty):
         """At a table: the third hand takes the empty plate away, the burger goes down in its place, and the plate goes from hand to hand."""
         P = s.here(spot); t = s.t; i = 2; s.look(spot.translation, t); s.bow.to(t, .4, 9.); hold = lambda q: grip(i, s.third.at(q), "scoop"); s.third.to(t, 0, P); s.carry.to(t, .7, V((.125, -.385, 1.01)))
-        s.arm[i].to(t + .12, .62, away(grip(i, P, "scoop"), -.08, .02, .02)); s.arm[i].to(t + .76, .24, hold); t += 1.1
-        s.plates.append((t, empty, "third")); s.third.to(t, .38, P + V((-.10, .01, .055))); s.third.to(t + .38, .55, V((-.43, -.285, 1.02))); s.t = t + .50; s.put(spot, full); t = s.t
-        s.look(None, t); s.feel("loves", t); s.bob.to(t, .18, .022, quick); s.bob.to(t + .18, .22, 0.); t += .55; s.carry.to(t, 0, OVER); s.third.to(t, .7, OVER); [s.arm[j].to(t + .30, .5, lambda q, j=j: grip(j, s.carry.at(q))) for j in (0, 1)]; t += .88; s.plates.append((t, empty, "carry")); s.arm[i].to(t, .22, away(grip(i, OVER, "scoop"), -.09, .02, .01)); s.arm[i].to(t + .22, .6, hang(i)); s.feel("glad", t); s.t = t + .25; return s
+        s.arm[i].to(t - .40, .50, hang(i)); s.arm[i].to(t + .12, .62, away(grip(i, P, "scoop"), -.08, .02, .02)); s.arm[i].to(t + .76, .24, hold); t += 1.1
+        s.plates.append((t, empty, "third")); s.third.to(t, .38, P + V((-.10, .01, .055))); s.third.to(t + .38, .55, V((-.43, -.285, 1.02))); s.t = t + .50; s.arm[3].to(s.t + .70, .40, hang(3)); s.put(spot, full); t = s.t; s.arm[3].to(t - .42, .45, proud(3)); s.arm[3].to(t + 1.00, .45, hang(3)); s.arm[3].to(t + 1.40, .50, behind(3))
+        s.look(None, t); s.feel("loves", t); s.bob.to(t, .18, .022, quick); s.bob.to(t + .18, .22, 0.); t += .55; s.carry.to(t, 0, OVER); s.third.to(t, .7, OVER); [s.arm[j].to(t + .30, .5, lambda q, j=j: grip(j, s.carry.at(q))) for j in (0, 1)]; t += .88; s.plates.append((t, empty, "carry")); s.arm[i].to(t, .22, away(grip(i, OVER, "scoop"), -.09, .02, .01)); s.arm[i].to(t + .22, .5, hang(i)); s.arm[i].to(t + .68, .5, behind(i)); s.feel("glad", t); s.t = t + .25; return s
 
 
 CARRY, HIGH, OVER = V((0, -.400, .890)), V((0, -.385, .990)), V((0, -.350, 1.125))      # on the way, over a worktop, over the flag of a burger
@@ -134,7 +140,7 @@ def round_():
     """One round: two burgers, two empty plates. a and b are the plates; what is on them is told by eaten()."""
     s = Round(GRILL[0], GRILL[1]); back = lambda way: way[::-1]; s.still(.35)
     for n, (to, way) in enumerate(((ONE, TO_ONE), (TWO, TO_TWO))):
-        full, empty = f"burger {n}", f"empty {n}"; s.feel("glad").take(GRILL[2], full); s.look(None); s.feel("looks", s.t + .3); s.carry.to(s.t + 1.1, .7, CARRY); s.drive(way, to[0], to[1]); s.still(.12); s.feel("glad"); s.swap(to[2], full, empty); s.look(None); s.feel("looks", s.t + .5); s.carry.to(s.t + 1.2, .8, CARRY); s.drive([*back(way)][:-1] + [(9.3, 9.32)], SINK[0], SINK[1]); s.carry.to(s.t - 1.5, .7, HIGH); s.still(.1); s.put(SINK[2], empty); s.look(None); s.feel("glad"); s.drive([], GRILL[0] + V((.06, .02, 0)) * (1 - n), GRILL[1]); s.look(GRILL[2].translation); s.still(.15)
+        full, empty = f"burger {n}", f"empty {n}"; s.feel("glad").take(GRILL[2], full); s.look(None); s.feel("looks", s.t + .3); s.carry.to(s.t + 1.1, .7, CARRY); t0 = s.t; s.drive(way, to[0], to[1]); [s.arm[i].to(s.past(6.95, True, t0), .7, behind(i)) for i in (2, 3)]; s.still(.12); s.feel("glad"); s.swap(to[2], full, empty); s.look(None); s.feel("looks", s.t + .5); s.carry.to(s.t + 1.2, .8, CARRY); t0 = s.t; s.drive([*back(way)][:-1] + [(9.3, 9.32)], SINK[0], SINK[1]); [s.arm[i].to(max(s.past(6.55, False, t0) - .75, s.arm[i].k[-1][0] + .5), .6, hang(i)) for i in (2, 3)]; s.carry.to(s.t - 1.5, .7, HIGH); s.still(.1); s.put(SINK[2], empty); s.look(None); s.feel("glad"); s.drive([], GRILL[0] + V((.06, .02, 0)) * (1 - n), GRILL[1]); s.look(GRILL[2].translation); s.still(.15)
         s.p = V(s.track[-1][1:3] + (0,))
     s.feel("thinks", s.t - .1); s.still(1.1); return s
 
@@ -163,7 +169,7 @@ def made():
     lean = spring(np.degrees(np.arctan(1.5 * ahead(push, .06) / 9.81)), 9.5, .42) + stand * .55 * np.sin(2 * np.pi * np.arange(len(t)) / len(t) * max(1, round(t[-1] / 3.1))); side = spring(np.degrees(np.arctan(1.25 * speed * spin / 9.81)), 9., .5) + stand * .40 * np.sin(2 * np.pi * np.arange(len(t)) / len(t) * max(1, round(t[-1] / 2.3)) + 1.)
     lean += np.array([s.reach.at(q) for q in t]); bow = np.array([s.bow.at(q) for q in t]); bob = np.array([s.bob.at(q) for q in t]); swing = spring(push, 7.5, .22) * .045; sway = spring(-speed * spin, 7.5, .25) * .04
     steer = spring(np.clip(np.degrees(np.arctan2(.42 * ahead(spin, .16), np.maximum(speed, .32))), -38, 38), 11, .8)
-    leaf = np.zeros(len(t)); b = y - DOOR[1]; close_ = (np.hypot(x - DOOR[0], b) < 1.15) & ((b > -.70) | (np.cos(np.radians(h)) < .2)); near_ = np.flatnonzero(close_)      # the swing door goes the way he goes
+    leaf = np.zeros(len(t)); b = y - DOOR[1]; close_ = (np.hypot(x - DOOR[0], b) < 1.32) & ((b > -1.25) | (np.cos(np.radians(h)) < .2)); near_ = np.flatnonzero(close_)      # the swing door goes the way he goes
     for run in np.split(near_, np.flatnonzero(np.diff(near_) > 1) + 1): leaf[run] = -90. * np.sign(b[run[0]])
     leaf = spring(leaf, 6.5, .55); way = np.stack([x, y], 1); yaw = np.zeros(len(t)); nod = np.zeros(len(t)); free = np.zeros(len(t)); k = 0      # his eyes go first, then his head, never far, and his body right behind it: a head that is turned round on a body that is not looks as if he rolled backwards
     for i, q in enumerate(t):

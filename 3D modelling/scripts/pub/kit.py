@@ -210,9 +210,16 @@ def smooth(pts, steps=6):
     return np.array(out + [P[-1]])
 
 
-def pipe(name, pts, r, mat, M=None, curve=True, sides=None, flat=1., steps=6, bag=None, mi=0, taper=1., closed=False):
-    """A rod, a rail, a hose, a cable along a line. flat: how thick against how wide. taper: how thin it gets at its end."""
-    L = smooth(pts, steps) if curve and len(pts) > 2 else np.array(pts, float)
+def knife(a, z, seed, long=(.030, .075), bite=(.03, .12)):
+    """What a pocket knife leaves of a round stick: flat cuts, one beside the other, each as long as one pull towards the thumb. How much of the radius is left, for every height z and every direction a."""
+    r = np.random.default_rng(seed); K = max(8, int((z[-1] - z[0]) / .052 * 9)); at = np.arange(K) * 2.39996 + r.normal(0, .35, K); zk = z[0] + (z[-1] - z[0]) * (np.arange(K) + r.random(K)) / K; c = np.cos(a[None] - at[:, None]); D = 1 - r.uniform(*bite, K)[:, None] + .16 * ((z[None] - zk[:, None]) / r.uniform(*long, K)[:, None]) ** 2
+    return np.minimum(1., (D[:, :, None] * np.where(c > .4, 1 / np.maximum(c, .4), 99.)[:, None, :]).min(0))
+
+
+def pipe(name, pts, r, mat, M=None, curve=True, sides=None, flat=1., steps=6, bag=None, mi=0, taper=1., closed=False, cut=None):
+    """A rod, a rail, a hose, a cable along a line. flat: how thick against how wide. taper: how thin it gets at its end. cut: whittled with a knife in the film version, and no two with the same number are different."""
+    cut = None if LIGHT or SIMPLE else cut; L = smooth(pts, steps) if (curve or cut is not None) and len(pts) > 2 else np.array(pts, float)
+    if cut is not None: q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; z_ = np.linspace(0, q[-1], max(12, int(q[-1] / .006))); L = np.stack([np.interp(z_, q, L[:, i]) for i in range(3)], 1); sides = max(sides or 0, 30)
     if SIMPLE:
         if r < .0045 and np.linalg.norm(np.diff(L, axis=0), axis=1).sum() < .6: return None if bag is not None else left_out(name, mat)
         r, sides = max(r, .004), 4 if r < .02 else 6; L = L[few(L, 0, 26 if closed else 9)]
@@ -221,7 +228,7 @@ def pipe(name, pts, r, mat, M=None, curve=True, sides=None, flat=1., steps=6, ba
     if closed: d[0] = d[-1] = L[1] - L[-2]
     d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-12; s = sides or (6 if LIGHT else 12); ref = np.array((0, 0, 1.)) if abs(d[0, 2]) < .9 else np.array((1., 0, 0)); a = np.cross(d[0], ref); a /= np.linalg.norm(a); A = [a]
     for i in range(1, n): a = A[-1] - d[i] * np.dot(A[-1], d[i]); A.append(a / (np.linalg.norm(a) + 1e-12))
-    A = np.array(A); B = np.cross(d, A); w = np.linspace(0, 2 * math.pi, s + 1); rr = r * np.linspace(1, taper, n)[:, None, None]; P = L[:, None] + rr * (A[:, None] * np.cos(w)[None, :, None] + B[:, None] * np.sin(w)[None, :, None] * flat); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays(ln[:, None], w[None] * r), -1); b = bag or Bag()
+    A = np.array(A); B = np.cross(d, A); w = np.linspace(0, 2 * math.pi, s + 1); rr = r * np.linspace(1, taper, n)[:, None, None]; rr = rr * knife(w, z_, cut)[..., None] if cut is not None else rr; P = L[:, None] + rr * (A[:, None] * np.cos(w)[None, :, None] + B[:, None] * np.sin(w)[None, :, None] * flat); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays(ln[:, None], w[None] * r), -1); b = bag or Bag()
     if bag is not None and M is not None: m = np.array(M); P = P @ m[:3, :3].T + m[:3, 3]
     b.grid(P, UV, None, mi, close=True)
     if not closed:
@@ -330,8 +337,9 @@ def floor(name, x0, y0, x1, y1, z, mat, holes=(), up=True):
 def planed(g, cuts, m, size, z, along, uneven):
     """One board of a floor in the film version: split along the grain, worn round at its edges, hollow in the middle where people walk."""
     import carve
-    L, w = (size[0], size[1]) if along == "x" else (size[1], size[0]); rows, cols = max(8, int(L / .021) + 1), max(8, int(w / .0056) + 1); D, C = carve.grain(L, w * 1.25, rows, int(cols * 1.25) + 1, int(R.random() * 1e6), lines=.62, bites=.30, cracks=int(R.random() < .35), knots=int(R.random() < .7), bite=(.90, .052)); D, C = D[:, :cols], C[:, :cols]; a, c = np.linspace(-L / 2, L / 2, rows), np.linspace(-w / 2, w / 2, cols); A, B = np.meshgrid(a, c, indexing="ij"); near = np.minimum(w / 2 - np.abs(B), L / 2 - np.abs(A)); ph = R.uniform(0, 6)
-    Z_ = z + D * .8 - .0055 * np.exp(-near / .0042) + uneven * (.5 * np.sin(1.9 * A + ph) + (R.uniform(-1, 1) * A / L + R.uniform(-1.2, 1.2) * B / w)) - .0016 * (1 - (2 * B / w) ** 2); X, Y = (m[0] + A, m[1] + B) if along == "x" else (m[0] + B, m[1] + A); P = np.stack([X, Y, Z_], -1); P = np.concatenate([P[:, :1] - (0, 0, .034), P, P[:, -1:] - (0, 0, .034)], 1); C[..., 1] = np.maximum(C[..., 1], .55 * np.exp(-((near - .005) / .005) ** 2)); dark = C[:, :1] * 0 + (1, 0, 0); C = np.concatenate([dark, C, dark], 1); V = np.r_[c[0] - .018, c, c[-1] + .018]; off = R.random() * 7
+    L, w = (size[0], size[1]) if along == "x" else (size[1], size[0]); rows, cols = max(8, int(L / .021) + 1), max(8, int(w / .0056) + 1); D, C = carve.grain(L, w * 1.25, rows, int(cols * 1.25) + 1, int(R.random() * 1e6), lines=.62, bites=.30, cracks=int(R.random() < .35), knots=int(R.random() < .7), bite=(.90, .052)); D, C = D[:, :cols], C[:, :cols]; a, c = np.linspace(-L / 2, L / 2, rows), np.linspace(-w / 2, w / 2, cols); A, B = np.meshgrid(a, c, indexing="ij"); near = np.minimum(w / 2 - np.abs(B), L / 2 - np.abs(A)); ph = R.uniform(0, 6); chip = np.zeros_like(A)
+    for _ in range(int(L * 1.9 + R.random())): la, lb, sg, at_ = R.uniform(.018, .060), R.uniform(.006, .017), R.choice((-1, 1)), R.uniform(-L / 2, L / 2); chip = np.maximum(chip, R.uniform(.005, .012) * np.exp(-np.abs((A - at_) / la) ** 2.6 - ((w / 2 - sg * B) / lb) ** 2))      # a splinter gone
+    Z_ = z + D * .8 - .0055 * np.exp(-near / .0042) + uneven * (.5 * np.sin(1.9 * A + ph) + (R.uniform(-1, 1) * A / L + R.uniform(-1.2, 1.2) * B / w)) - .0016 * (1 - (2 * B / w) ** 2) - chip; C[..., 0] = np.maximum(C[..., 0], np.clip(chip / .008, 0, .55)); X, Y = (m[0] + A, m[1] + B) if along == "x" else (m[0] + B, m[1] + A); P = np.stack([X, Y, Z_], -1); P = np.concatenate([P[:, :1] - (0, 0, .034), P, P[:, -1:] - (0, 0, .034)], 1); C[..., 1] = np.maximum(C[..., 1], .55 * np.exp(-((near - .005) / .005) ** 2)); dark = C[:, :1] * 0 + (1, 0, 0); C = np.concatenate([dark, C, dark], 1); V = np.r_[c[0] - .018, c, c[-1] + .018]; off = R.random() * 7
     g.grid(P, np.stack([np.repeat(a[:, None], len(V), 1) + off, np.repeat(V[None], rows, 0) + off], -1), None, flip=along != "x"); cuts.append(C); return True
 
 

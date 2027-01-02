@@ -61,10 +61,10 @@ def smeared(V, N, lumps, seed):
     for i in range(len(lumps)):                                              # and then the thumb itself, three to five times up the middle, each time pushing a little clay to its rim
         for side_ in (0., 7.):
             for u0 in np.linspace(.13, .66, 5 if lumps[i].h > .45 else 4 if lumps[i].h > .25 else 3): far = np.hypot((across - R.uniform(-.24, .24)) / R.uniform(.34, .48), (u - u0 - R.uniform(-.03, .03)) / R.uniform(.058, .078)); thumb += ((best == i) & (side == side_)) * (-np.exp(-far ** 2 * 1.1) + .42 * np.exp(-((far - 1.45) / .36) ** 2))
-    return V + N * (.0036 * orange + .0040 * red + .0078 * thumb + (.0009 * comb + .0006 * many(9.5, 5)) * (.4 + .6 * orange))[:, None] * np.clip(lumps[0].w / .08, .5, 1.3), .5 * orange + .5 * red, u
+    return V + N * (.0038 * orange + .0042 * red + .0112 * thumb + (.0009 * comb + .0006 * many(9.5, 5)) * (.4 + .6 * orange))[:, None] * np.clip(lumps[0].w / .08, .5, 1.3), .5 * orange + .5 * red, u
 
 
-def flame(M, h, w, seed=0, horns=(), lean=0., bend=.16, name="clay fire"):
+def flame(M, h, w, seed=0, horns=(), lean=0., bend=.24, name="clay fire"):
     """A flame, its foot at M, flat side to the y axis. h: how tall, w: half as wide as it is. horns: smaller flames pressed into its side, each (across in w, foot in h, tall in h, wide in w, lean in w, how far in front in w)."""
     q = random.Random(seed * 13 + 5); lumps = [Tongue(h, w, lean=lean * w, bend=bend, ph=q.uniform(0, 6))] + [Tongue(h * b[2], w * b[3], (w * b[0], h * b[1]), b[4] * w, bend, q.uniform(0, 6), .52, -w * (b[5] if len(b) > 5 else .0)) for b in horns]; g = Bag()
     if k.SIMPLE:

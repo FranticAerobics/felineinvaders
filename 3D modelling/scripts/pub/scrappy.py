@@ -19,8 +19,8 @@ LOW, STEER = .012, -9.                                                       # h
 def orange(): return s.potclay((202, 103, 60), "robot orange clay", .48, .95, .30)
 def lighter(): return s.potclay((228, 118, 44), "robot orange clay, panel", .44, .8, .30)
 def cream(): return s.potclay((226, 202, 158), "robot cream clay", .40, .40, .45, 0.)
-def metal(): return s.oldmetal((158, 144, 126))
-def redder(): return s.oldmetal((148, 118, 96))
+def metal(): return s.oldmetal((188, 178, 162))
+def redder(): return s.oldmetal((162, 134, 108))
 def brown(): return s.cloth((140, 104, 82), 500, .3, "braided cable")
 def grime(): return s.plain((34, 20, 14), .8, "dirt in the seam")
 

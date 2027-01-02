@@ -226,7 +226,7 @@ def miko_():
 
 def theirs_():
     room("left behind, Mark and Aleksandra's room"); B = T(8.95, 5.575, F); N = .578
-    [place(n, B @ T(x, y, N) @ rot(a)) for n, x, y, a in (("alarm clock", 1.18, -.31, -14), ("spectacles", -1.42, -.32, 160), ("glass of water", 1.40, -.33, 0))]; place("open book", B @ T(.42, -1.05, .605) @ rot(-16) @ rot(3, "X")); place("slippers", T(7.42, 4.25, F + .010) @ rot(100)); place("dressing gown", T(5.87, 5.53, F + 1.66) @ rot(BACK)); pipe("hook", [(5.87, 5.60, F + 1.68), (5.87, 5.54, F + 1.67), (5.87, 5.535, F + 1.70)], .006, s.brass(.4)); place("radiator", by(5.55, 3.72, LEFT, F)); place("light switch", by(7.22, 5.6, BACK, F + 1.30))
+    [place(n, B @ T(x, y, N) @ rot(a)) for n, x, y, a in (("alarm clock", 1.18, -.31, -14), ("spectacles", -1.42, -.32, 160), ("glass of water", 1.40, -.33, 0))]; place("open book", B @ T(.42, -1.05, .605) @ rot(-16) @ rot(3, "X")); place("dressing gown", T(5.87, 5.53, F + 1.66) @ rot(BACK)); pipe("hook", [(5.87, 5.60, F + 1.68), (5.87, 5.54, F + 1.67), (5.87, 5.535, F + 1.70)], .006, s.brass(.4)); place("radiator", by(5.55, 3.72, LEFT, F)); place("light switch", by(7.22, 5.6, BACK, F + 1.30))
     dt = lambda x, y, a, n: place(n, T(8.15 + x, .28 + y, F + .758) @ rot(a)); dt(.26, .08, 120, "hairbrush"); [place("socket", by(x, y, a, F + .34)) for x, y, a in ((7.40, 5.6, BACK), (10.62, 5.6, BACK))]
 
 

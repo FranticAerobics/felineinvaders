@@ -26,6 +26,14 @@ class Mix(old.Mix):
     def noise(self, scale, detail=3., stretch=(1, 1, 1), turn=0., own=True, where=None, rough=.5):
         v = self.node("ShaderNodeMapping", {"Vector": where or self.uv, "Scale": stretch}).outputs[0]; return self.node("ShaderNodeTexNoise", {"Vector": v, "W": self.mul(self.rnd, 53.) if own else 0., "Scale": scale, "Detail": detail, "Distortion": turn, "Roughness": rough}, noise_dimensions="4D").outputs[0]
 
+    def ways(self, lines):
+        """How far it is to the nearest of some lines drawn on the floor of the house, in metres."""
+        V = lambda op, out=0, **q: self.node("ShaderNodeVectorMath", {int(i[1:]): v for i, v in q.items()}, operation=op).outputs[out]; p = V("MULTIPLY", _0=self.pos, _1=(1, 1, 0)); far = None
+        for l in lines:
+            for (ax, ay), (bx, by) in zip(l, l[1:]):
+                d = (bx - ax, by - ay, 0); q = V("SUBTRACT", _0=p, _1=(ax, ay, 0)); t = self.maths("MINIMUM", 1., self.maths("MAXIMUM", 0., self.maths("DIVIDE", V("DOT_PRODUCT", 1, _0=q, _1=d), d[0] ** 2 + d[1] ** 2))); n = self.node("ShaderNodeVectorMath", {0: d}, operation="SCALE"); self.give(n.inputs["Scale"], t); e = V("LENGTH", 1, _0=V("SUBTRACT", _0=q, _1=n.outputs[0])); far = e if far is None else self.maths("MINIMUM", far, e)
+        return far
+
     def prints(self, much=.5):
         """Fingerprints: here and there a patch of fine curved ridges, as wide as a thumb on a small model. A height from -1 to 1."""
         sway = self.node("ShaderNodeVectorMath", {0: self.pos, 1: self.node("ShaderNodeVectorMath", {0: self.node("ShaderNodeTexNoise", {"Vector": self.pos, "Scale": 17., "Detail": 1.}).outputs[1], 1: (.085, .085, .085)}, operation="MULTIPLY").outputs[0]}, operation="ADD").outputs[0]; v = self.node("ShaderNodeTexVoronoi", {"Vector": sway, "Scale": 8.5}); far, own = v.outputs["Distance"], self.node("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs[0]
@@ -73,18 +81,22 @@ def sheet():
 # ---- wood ----
 
 @once
-def wood(light=(112, 66, 36), dark=(48, 25, 14), shine=.35, wear=.5, name="wood", fine=1., scratched=0., dirty=.6, rings=0., boards=0., rubbed=None, deep=1., hewn=0., vary=.46, cracks=0., carved=False, whittled=0.):
+def wood(light=(112, 66, 36), dark=(48, 25, 14), shine=.35, wear=.5, name="wood", fine=1., scratched=0., dirty=.6, rings=0., boards=0., rubbed=None, deep=1., hewn=0., vary=.46, cracks=0., carved=False, whittled=0., mended=0.):
     """Each board one warm colour with the grain cut into it by hand, as on the crates of the deck: the light finds the lines, the paint does not draw them.
-    boards: one surface laid of boards this wide. rubbed: where hands, trousers and boots have worn it pale and smooth, ("disc", r, r) or ("rim", r, r) in the thing itself, ("path", x0, x1, y0, y1) in the house. vary: how far apart two boards are in tone. cracks: long and deep, as in old timber. hewn: squared with an adze, one flat bite beside the other."""
+    boards: one surface laid of boards this wide. rubbed: where hands, trousers and boots have worn it pale and smooth, ("disc", r, r) or ("rim", r, r) in the thing itself, ("path", x0, x1, y0, y1) in the house, ("ways", line, line, ...) along the ways people take through a room, with the dirt of years beside them. mended: how many boards were put in new. vary: how far apart two boards are in tone. cracks: long and deep, as in old timber. hewn: squared with an adze, one flat bite beside the other."""
     x = Mix(name); seam = 0.; new = lambda n: tuple(min(255, int(q * n + 14)) for q in light)
     if boards: across = x.maths("DIVIDE", x.node("ShaderNodeSeparateXYZ", {0: x.uv}).outputs[1], boards); x.rnd = x.add(x.rnd, x.mul(x.maths("FLOOR", across), .1373)); seam = x.ramp(x.maths("ABSOLUTE", x.maths("SUBTRACT", x.maths("FRACT", across), .5)), .5 - .0016 / boards, .5 - .0004 / boards)
     blotch = x.noise(2.2, 3); pore = x.noise(1, 2, (9, 420, 1)); each, other, third = (x.maths("FRACT", x.mul(x.rnd, q)) for q in (7.3, 3.1, 11.9)); line = lambda n, q, w: x.ramp(x.maths("ABSOLUTE", x.maths("SUBTRACT", x.maths("FRACT", x.mul(n, q)), .5)), w, .0); lift = x.ramp(x.noise(1, 2, (1.1, 6, 1)), .44, .56)
     told, high, own = x.cuts(1. if hewn or boards else 2.6 if whittled else 1.7) if RELIEF[0] or SHEET[0] else (None, None, None); hewn_ = hewn and told is None
     c = x.shade(lin(*light), x.add(.98 - vary / 2, x.mul(each, vary), x.mul(blotch, .10))); c = x.mix(x.mul(other, .30 if told is None else .46), c, lin(*(int(q * f) for q, f in zip(light, (.98, .72, .58))))); c = x.mix(x.mul(x.ramp(third, .55, 1.), .34 if told is None else .55), c, lin(*(int(q * f + 10) for q, f in zip(light, (1.02, 1.04, 1.02)))))      # one piece, one colour: what makes it wood is the knife, never the paint
+    if mended: new_ = x.ramp(x.maths("FRACT", x.mul(x.rnd, 17.7)), 1 - mended, 1.001 - mended); c = x.mix(new_, c, x.shade(lin(*(min(255, int(q * f + 26)) for q, f in zip(light, (1.35, 1.25, .98)))), x.add(.92, x.mul(blotch, .16))))
     if told is None: cut = x.mul(line(x.noise(1, 2, (.62 * fine, 7 * fine, 1), 1.), 4., .11), lift); c = x.mix(x.mul(cut, .30), c, lin(*dark)); r = x.add(.72 - .26 * shine, x.ramp(blotch, .3, .7, -.05, .08), x.mul(cut, .10)); h = x.add(x.mul(cut, -1.), x.mul(blotch, .25))
     else: fibre = x.noise(1, 3, (2.2, 210, 1), .25); c = x.shade(c, x.add(.95, x.mul(own, .22), x.mul(fibre, .10))); c = x.mix(x.mul(high, .34 if not hewn else .20), c, lin(*new(1.45))); c = x.mix(x.mul(told, .36), c, lin(*dark)); r = x.add(.86 - .20 * shine, x.mul(high, -.05), x.ramp(blotch, .3, .7, -.04, .05), x.mul(told, .08)); h = x.add(x.mul(blotch, .10), x.mul(fibre, .26))      # the cuts are there already (carve.py): a little wax stays in them, and a dry cloth went over what stands out
     if scratched: s = x.noise(1, 2, (3, 160, 1), 1.2, False, x.pos); s2 = x.noise(60, 2, (1, 6, 1), .4, False, x.pos); worn = x.mul(x.ramp(x.noise(.7, 2, own=False, where=x.pos), .42, .62), scratched); c = x.mix(x.mul(worn, .40), c, lin(*new(1.25))); r = x.add(r, x.mul(worn, .10), x.mul(x.ramp(s2, .62, .68), .08)); h = x.add(h, x.mul(x.ramp(s, .64, .70), -.25))
-    if rubbed:
+    if rubbed and rubbed[0] == "ways":
+        far = x.ways(rubbed[1:]); soft = x.noise(1.9, 2, own=False, where=x.pos); m = x.mul(x.ramp(x.add(far, x.mul(x.add(soft, -.5), .7)), .86, .06), x.ramp(soft, .22, .78, .62, 1.)); old_ = x.ramp(x.add(far, x.mul(x.add(soft, -.5), .7)), .55, 1.5)
+        c = x.shade(c, x.add(1., x.mul(old_, -.34))); c = x.mix(x.mul(m, .46), c, x.shade(lin(*(min(255, int(q * f + 8)) for q, f in zip(light, (1.72, 1.64, 1.56)))), x.add(1. - vary * .32, x.mul(each, vary * .64)))); r = x.add(r, x.mul(m, .07), x.mul(old_, -.05)); h = x.mul(h, x.add(1., x.mul(m, -.35)))
+    elif rubbed:
         X, Y, Z = x.node("ShaderNodeSeparateXYZ", {0: x.pos if rubbed[0] == "path" else x.at}).outputs; soft = x.noise(3.1, 3, own=False, where=x.pos)
         if rubbed[0] == "path": x0, x1, y0, y1 = rubbed[1:]; m = x.mul(x.ramp(X, x0, x0 + 1.2), x.ramp(X, x1, x1 - 1.2), x.ramp(Y, y0, y0 + .8), x.ramp(Y, y1 + .3, y1), x.ramp(Z, 1., .5), x.ramp(Z, -.5, -.2))
         else: q = x.maths("SQRT", x.add(x.mul(X, X), x.mul(Y, Y))); m = x.ramp(q, *((rubbed[1], rubbed[2]) if rubbed[0] == "rim" else (rubbed[2], rubbed[1]))) if rubbed[0] != "edge" else x.mul(x.ramp(x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[1], rubbed[1] + .05, rubbed[1] - .01), x.ramp(x.node("ShaderNodeSeparateXYZ", {0: x.pos}).outputs[2], rubbed[2] - .05, rubbed[2] - .01))
@@ -107,7 +119,8 @@ def wood(light=(112, 66, 36), dark=(48, 25, 14), shine=.35, wear=.5, name="wood"
 # five woods, and no two of them alike
 oak = lambda: wood((92, 62, 42), (32, 21, 14), .26, .8, "oak, dark", 1.5, .25, .9, .8, carved=True, vary=.92 if RELIEF[0] or SHEET[0] else .46)                     # panels, bar, doors: dark and brown
 beam = lambda: wood((88, 73, 60), (26, 21, 17), 0., .7, "beam", .8, 0., .8, deep=2., hewn=1., cracks=1., vary=.80 if RELIEF[0] or SHEET[0] else .46)              # adzed, dry, old: nearly grey
-elm = lambda: wood((78, 56, 39), (36, 25, 17), .14, .7, "elm boards", .9, .8, 1., rubbed=("path", 3.5, 8.2, 1.2, 5.4), deep=1.3, vary=.84, carved=True)             # the floor people have walked on
+WAYS = (((5.5, .3), (5.35, 2.7), (4.9, 4.2), (4.6, 5.4)), ((5.35, 2.7), (3.6, 3.7), (1.5, 4.1)), ((5.2, 3.3), (7.4, 3.9), (9.9, 3.6)))      # from the front door to the bar and the back, to the fire, and along the counter
+elm = lambda: wood((84, 60, 42), (36, 25, 17), .14, .7, "elm boards", .9, .8, 1., rubbed=("ways", *WAYS), deep=1.3, vary=.95, carved=True, mended=.06)             # the floor people have walked on
 seat = lambda: wood((134, 86, 50), (68, 38, 21), .30, 1., "chairs", 1.3, rubbed=("disc", .06, .20), whittled=1.)                  # polished by trousers
 walnut = lambda: wood((82, 44, 27), (30, 15, 10), .85, .3, "walnut", 1.2)                  # the piano
 pine = lambda: wood((206, 160, 104), (150, 98, 54), .15, .5, "pine", .9)
@@ -306,8 +319,8 @@ def mirror(age=.5, bar=False):
 def clayfire(lit=1.):
     """The clay of a flame: yellow, and the strips of orange and red pressed onto it. The map says which one a spot is: across it 0 yellow, a half orange, 1 red; up it how high. None of them is one clean colour: the strips were kneaded from scraps."""
     x = Mix(f"clay fire {lit}"); sp = x.node("ShaderNodeSeparateXYZ", {0: x.uv}); hot, high = sp.outputs[0], sp.outputs[1]; vein = x.noise(15, 2, (1, 1, .45), .9, True, x.pos, .5); fine = x.noise(44, 2, own=False, where=x.pos); big = x.noise(8, 2, own=True, where=x.pos)
-    yellow = x.mix(x.ramp(vein, .40, .70), lin(250, 176, 30), lin(247, 156, 22)); orange = x.mix(x.ramp(vein, .40, .70), lin(240, 106, 16), lin(232, 88, 14)); red = x.mix(x.ramp(vein, .40, .70), lin(204, 40, 14), lin(178, 26, 12)); c = x.mix(x.ramp(hot, .12, .46), yellow, orange); c = x.mix(x.ramp(hot, .58, .92), c, red); c = x.mix(x.mul(x.ramp(x.add(high, x.mul(big, .3)), .86, 1.15), .6), c, lin(254, 202, 60)); c = x.shade(c, x.add(.92, x.mul(fine, .16)))
-    m = x.done(c, x.add(.52, x.mul(fine, .12)), x.add(x.mul(vein, .7), x.mul(fine, .5), x.mul(x.noise(38, 2, own=False, where=x.pos), .5)), .0030, 0., prints=.40, **{"Subsurface Weight": .12, "Subsurface Scale": .008, "Emission Color": c, "Emission Strength": x.mul(x.ramp(hot, 0, .9, .040, .070), lit)}); m["flat"] = (246, 128, 26); return m
+    yellow = x.mix(x.ramp(vein, .40, .70), lin(250, 176, 30), lin(247, 156, 22)); orange = x.mix(x.ramp(vein, .40, .70), lin(232, 92, 10), lin(220, 72, 8)); red = x.mix(x.ramp(vein, .40, .70), lin(176, 30, 6), lin(146, 18, 5)); c = x.mix(x.ramp(hot, .12, .46), yellow, orange); c = x.mix(x.ramp(hot, .58, .92), c, red); c = x.mix(x.mul(x.ramp(x.add(high, x.mul(big, .3)), .86, 1.15), .6), c, lin(254, 202, 60)); c = x.shade(c, x.add(.92, x.mul(fine, .16)))
+    m = x.done(c, x.add(.52, x.mul(fine, .12)), x.add(x.mul(vein, .7), x.mul(fine, .5), x.mul(x.noise(38, 2, own=False, where=x.pos), .5)), .0030, 0., prints=.40, **{"Subsurface Weight": .12, "Subsurface Scale": .008, "Emission Color": c, "Emission Strength": x.mul(x.ramp(hot, 0, .9, .026, .046), lit)}); m["flat"] = (246, 128, 26); return m
 
 
 @once
@@ -405,7 +418,7 @@ def oldmetal(colour=(150, 134, 116)):
     """Cast a long time ago and never polished since: grey where hands go, brown where they do not, black in the corners, and bright along every edge that ever hit a table. Redder ones are the joints."""
     x = Mix(f"old pewter {colour}"); m, n, w = x.cloud(16., 5), x.cloud(70., 3), x.noise(5.5, 3, own=False, where=x.pos); red = (colour[0] - colour[2]) / 60.; c = x.mix(x.ramp(m, .36, .66), lin(*(q * k_ for q, k_ in zip(colour, (.80, .71, .64)))), lin(*(min(255, q * k_) for q, k_ in zip(colour, (1.16, 1.20, 1.24))))); c = x.mix(x.mul(x.ramp(w, .58, .74), .28), c, lin(150, 102, 80)); c = x.shade(c, x.add(.78, x.mul(n, .36)))
     if FINE[0]: c = x.mix(x.mul(x.corner(.014), .95), c, lin(30, 22, 18)); c = x.mix(x.mul(x.edge(.0032), .95), c, lin(236, 226, 210))
-    m_ = x.done(c, x.add(.42, x.ramp(m, .3, .7, .12, -.04), x.mul(n, .12)), x.add(x.mul(m, .5), x.mul(n, .7)), .0011, .35, prints=.10, Metallic=.60); m_["flat"] = colour; return m_
+    m_ = x.done(c, x.add(.40, x.ramp(m, .3, .7, .12, -.04), x.mul(n, .12)), x.add(x.mul(m, .5), x.mul(n, .7)), .0011, .35, prints=.10, Metallic=.40); m_["flat"] = colour; return m_
 
 
 @once

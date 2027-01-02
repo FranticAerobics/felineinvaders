@@ -16,11 +16,22 @@ def between(a, b): a, b = Vector(a), Vector(b); return Matrix.Translation(a) @ (
 
 def stick(bag, a, b, line, sides=12):
     """A turned stick from a to b; line says how it swells on the way (radius, share of the way)."""
-    M, L = between(a, b); q = random.Random(round(sum(7.3 * v * (i + 1) for i, v in enumerate((*a, *b))), 4)); fat = q.uniform(.88, 1.16); lathe("", [(r * fat * q.uniform(.94, 1.07), min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))) * L) for r, t in line], None, M, .002, sides, bag)      # whittled, so no two are alike
+    M, L = between(a, b); q = random.Random(round(sum(7.3 * v * (i + 1) for i, v in enumerate((*a, *b))), 4)); fat = q.uniform(.88, 1.16)
+    if not k.LIGHT and not k.SIMPLE:                                         # in the film version with a real knife
+        n = max(16, int(L / .0055)); z = np.linspace(0, L, n); w = np.linspace(0, 2 * pi, 31); t, r = np.array(sorted((min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))), r * fat * q.uniform(.94, 1.07)) for r, t in line)).T; r0 = np.interp(z / L, t, r); r0 = np.convolve(np.pad(r0, 2, "edge"), (.1, .2, .4, .2, .1), "valid"); r0 = np.r_[1e-5, r0, 1e-5]; z = np.r_[0, z, L]; rr = r0[:, None] * k.knife(w, z, q.randrange(1 << 30)); m = np.array(M); X = np.stack([rr * np.cos(w), rr * np.sin(w), np.repeat(z[:, None], len(w), 1)], -1); bag.grid(X @ m[:3, :3].T + m[:3, 3], np.stack(np.broadcast_arrays(z[:, None], w[None] * .02), -1), None, close=True); return
+    lathe("", [(r * fat * q.uniform(.94, 1.07), min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))) * L) for r, t in line], None, M, .002, sides, bag)      # whittled, so no two are alike
 
 
 SPINDLE = [(.0055, 0), (.0075, .35), (.0085, .45), (.0055, 1)]
 TURNED = [(.012, 0), (.015, .12), (.020, .30), (.013, .36), (.021, .40), (.013, .44), (.020, .62), (.022, .78), (.015, .92), (.012, 1)]
+
+
+def gouged(P, t, seed):
+    """A seat as the gouge left it: shallow scoops, one over the other, mostly along the grain."""
+    r = np.random.default_rng(seed); deep = np.zeros(P.shape[:2]); K = 120
+    for x, y, a, w, l, d in zip(r.uniform(-.25, .25, K), r.uniform(-.24, .24, K), r.normal(0, .35, K), r.uniform(.016, .026, K), r.uniform(.040, .075, K), r.uniform(.0012, .0026, K)):
+        u, v = P[..., 0] - x, P[..., 1] - y; deep = np.maximum(deep, d * (1 - ((u * cos(a) + v * sin(a)) / w) ** 2 - ((v * cos(a) - u * sin(a)) / l) ** 2))
+    P = P.copy(); P[..., 2] -= deep * (1 - t[:, None] ** 10); return P
 
 
 def chairs():
@@ -28,17 +39,17 @@ def chairs():
     for name, arms, wd_, big in (("windsor", 0, wd, 1.), ("windsor, second", 0, wd, .985), ("windsor, third", 0, wd, 1.02), ("windsor, dark", 0, dark, 1.035), ("windsor, dark, second", 0, dark, .99), ("windsor, pale", 0, pale, .965), ("windsor, pale, second", 0, pale, 1.01), ("windsor with arms", 1, wd, 1.), ("windsor with arms, dark", 1, dark, 1.03)):
         with prop(name):
             q_ = random.Random(name); o_ = lambda v: q_.uniform(-v, v); g = Bag(); W, D, H = (.44, .42, .45) if not arms else (.54, .45, .44); skew, tall = o_(.030), 1 + o_(.045)                                # every chair came out a little different
-            n, rings = (20, 5) if k.LIGHT else (56, 12)                       # the seat: a saddle hollowed out by hand
+            n, rings = (20, 5) if k.LIGHT else (168, 54)                       # the seat: a saddle hollowed out by hand
             def top(a, t): x, y = cos(a) * t, sin(a) * t; return (x * W / 2 * (1 + .06 * sin(a) * -1), y * D / 2, H - .016 * (1 - abs(t - .55) / .55) * (1 if t < 1 else 0) + .010 * max(0, -y) * (1 - min(1, abs(x) * 4)) - .010 * t ** 8)
-            A = np.linspace(0, 2 * pi, n + 1); t = np.linspace(0, 1, rings + 1); P = np.array([[top(a, q) for a in A] for q in t]); g.grid(P, np.stack([P[..., 1], P[..., 0]], -1), .4, close=True); und = P[-1]; e = np.stack([und, und - [0, 0, .018], und * [.93, .93, 1] - [0, 0, .034]]); g.grid(e, np.stack([np.broadcast_to(A * .25, e.shape[:2]), e[..., 2]], -1), .4, close=True)
+            A = np.linspace(0, 2 * pi, n + 1); t = np.linspace(0, 1, rings + 1); P = np.array([[top(a, q) for a in A] for q in t]); P = P if k.LIGHT else gouged(P, t, q_.randrange(9999)); g.grid(P, np.stack([P[..., 1], P[..., 0]], -1), .4, close=True); und = P[-1]; e = np.stack([und, und - [0, 0, .018], und * [.93, .93, 1] - [0, 0, .034]]); g.grid(e, np.stack([np.broadcast_to(A * .25, e.shape[:2]), e[..., 2]], -1), .4, close=True)
             leg = [(-.15, -.13, -.21, -.20), (.15, -.13, .21, -.20), (-.13, .13, -.18, .21), (.13, .13, .18, .21)]; j = []
             leg = [tuple(v + o_(.008 if i < 2 else .016) for i, v in enumerate(l)) for l in leg]
             for x0, y0, x1, y1 in leg: stick(g, (x1, y1, 0), (x0, y0, H - .02), TURNED); j.append([Vector((x1, y1, 0)).lerp(Vector((x0, y0, H - .02)), q) for q in (.38, .45)])
             stick(g, j[0][0], j[2][0], [(.008, 0), (.014, .5), (.008, 1)]); stick(g, j[1][0], j[3][0], [(.008, 0), (.014, .5), (.008, 1)]); stick(g, (j[0][0] + j[2][0]) / 2, (j[1][0] + j[3][0]) / 2, [(.008, 0), (.014, .3), (.011, .5), (.014, .7), (.008, 1)])
-            hoop = [(-W * .43 * cos(pi * q) * (1 + .10 * sin(pi * q)), D * .38 + .02 + .13 * sin(pi * q), H + (.50 if not arms else .56) * tall * sin(pi * q) ** .62) for q in np.linspace(0, 1, 19)]; hoop = [(x + skew * (z - H) * 2 + .006 * sin(9 * z + skew * 99), y, z) for x, y, z in hoop]; pipe("", hoop, .012, None, bag=g, curve=False, flat=.85, sides=10)
+            hoop = [(-W * cos(pi * q) * (.325 + .165 * sin(pi * q)), D * .335 + .15 * sin(pi * q), H - .012 + ((.50 if not arms else .56) * tall + .012) * sin(pi * q) ** .62) for q in np.linspace(0, 1, 19)]; hoop = [(x + skew * (z - H) * 2 + .006 * sin(9 * z + skew * 99), y, z) for x, y, z in hoop]; pipe("", hoop, .0125, None, bag=g, curve=False, flat=.85, sides=10, cut=q_.randrange(9999))
             for i in range(1, 8): q = i / 8; x = -W * .36 + W * .72 * q; h = min(hoop, key=lambda p: abs(p[0] - x * 1.12) if p[2] > H + .15 else 9); stick(g, (x + o_(.007), D * .40 - .02 * abs(q - .5) + o_(.005), H - .01), h, SPINDLE, 8)
             if arms:
-                arm = [(-.27, -.12, H + .23), (-.285, .02, H + .235), (-.25, .17, H + .24), (-.12, .25, H + .245), (.12, .25, H + .245), (.25, .17, H + .24), (.285, .02, H + .235), (.27, -.12, H + .23)]; pipe("", arm, .021, None, bag=g, flat=.55)
+                arm = [(-.27, -.12, H + .23), (-.285, .02, H + .235), (-.25, .17, H + .24), (-.12, .25, H + .245), (.12, .25, H + .245), (.25, .17, H + .24), (.285, .02, H + .235), (.27, -.12, H + .23)]; pipe("", arm, .021, None, bag=g, flat=.55, cut=q_.randrange(9999))
                 for sg in (1, -1): stick(g, (sg * .22, -.10, H - .01), (sg * .272, -.09, H + .225), [(.010, 0), (.018, .4), (.010, .55), (.015, .75), (.009, 1)]); [stick(g, (sg * (.21 - .02 * i), .02 + i * .07, H - .01), (sg * (.283 - .025 * i), .03 + i * .08, H + .23), SPINDLE, 8) for i in range(2)]
             g.done(name, wd_, Matrix.Diagonal((big, 2 - big, big, 1)))
     for name, wd, H in (("bar stool", wd, .76), ("bar stool, dark", dark, .735)):
