@@ -5,7 +5,6 @@ back room | women in joist
 balusters in handrail
 basket in blanket
 bath, inside in bath
-batten in tap
 beam over the bar in joist
 beam, front in joist
 bed in cask
@@ -56,10 +55,12 @@ clay fire in furnace, inside
 clay log in clay fire
 clay log in clay log
 clay log in furnace, inside
-clay log in log basket
 clips in caps and feet
 clips in pier
 clips in shelf
+cobweb in brace
+cobweb in post
+cobweb in tie beam
 cold wire in caps and feet
 conduit touches nothing
 coping, side in coping
@@ -68,6 +69,9 @@ cord touches nothing
 corner in trunk
 counter in tin
 dock band in dock
+dock in plug
+door edge in furnace door
+door edge in iron mouth
 door edge in ring of bricks
 door frame in door
 door frame in hall, left
@@ -88,11 +92,9 @@ edge in side, rooms
 face in bezel
 face in head
 fire dogs in clay fire
-fire dogs in clay log
 fire hole in fire surround
 fire, pier in mantel beam
 fire, side in chimney, inside
-fire, side in fire, back
 fire, side in mantel beam
 firewood in wood store
 flex in joist
@@ -101,7 +103,6 @@ flue in wing, side
 fluke in arms
 forearm in joint
 forearm in upper arm
-four-poster in blanket
 four-poster in quilt
 four-poster in sheet
 fridge door in fridge
@@ -134,6 +135,7 @@ hook in great beam
 hoop in bed
 hoop in chock
 hoop in tunnel
+iron mouth in ring of bricks
 joint in forearm
 joint in upper arm
 joint in wrist
@@ -246,14 +248,15 @@ screen arm in post
 screen touches nothing
 sesame in bell jar
 shade wire in thimble
-shank in arms
 shank in stock
 sheet in blanket
 sheet in mattress
 sheet in pillow
 sheet in quilt
 sheet in turned down
+shelf below in leg
 shelf in post
+shop front in shop front
 side front in front, rooms
 side front in side, bar
 side front in side, rooms
@@ -286,10 +289,10 @@ tie beam in brace
 tie beam in king post
 tie beam in post
 tie beam in purlin
+tiles in bracket
 tiles in hatch frame
 tiles in hood band
 tiles in shelf
-tiles in wc
 tin in counter
 tomato in bell jar
 tread in cask

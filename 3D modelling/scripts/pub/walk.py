@@ -20,7 +20,7 @@ from plan import *
 
 a = sys.argv[sys.argv.index("--") + 1:]; DO, OUT_ = a[0], os.path.abspath(a[1]); os.makedirs(OUT_, exist_ok=True); C, F, A = Z["cellar"], Z["rooms"], Z["attic"]; scene = bpy.context.scene; light.pictures()
 # room: time of day, exposure, how many pictures for its walls and for its things, texels
-ZONES = {"bar": ("evening", .25, 1, 1), "back": ("evening", .3, 1, 0), "hall": ("evening", 1.9, 1, 0), "toilets": ("evening", .5, 1, 0), "kitchen": ("evening", .15, 1, 1), "workshop": ("evening", .35, 1, 1), "beer": ("evening", .8, 1, 0), "miko": ("day", .15, 1, 0), "theirs": ("day", .15, 1, 0), "corridor": ("day", .8, 1, 0), "bath": ("day", .5, 1, 0), "attic": ("day", 1.9, 1, 0), "street": ("evening", .65, 1, 0)}
+ZONES = {"bar": ("evening", .15, 1, 1), "back": ("evening", .1, 1, 0), "hall": ("evening", 1.45, 1, 0), "toilets": ("evening", .5, 1, 0), "kitchen": ("evening", .15, 1, 1), "workshop": ("evening", .35, 1, 1), "beer": ("evening", .8, 1, 0), "miko": ("day", .30, 1, 0), "theirs": ("day", .30, 1, 0), "corridor": ("day", 1.2, 1, 0), "bath": ("day", .7, 1, 0), "attic": ("day", 1.9, 1, 0), "street": ("evening", .65, 1, 0)}
 NAMES = list(ZONES); DROP = ("earth", "cut edges", "street, city")            # nobody sees the earth; the towers are drawn by the page
 
 

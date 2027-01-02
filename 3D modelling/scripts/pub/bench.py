@@ -218,4 +218,4 @@ def ball_lamp(M, r, look):
         m = np.array(o.matrix_world); n = len(o.data.vertices); P = np.empty(n * 3, np.float32); o.data.vertices.foreach_get("co", P); P = P.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]; h = r + .0007 - P[:, 1]; u, v = P[:, 0] / r, P[:, 2] / r; o.data.vertices.foreach_set("co", np.stack([h * np.cos(v) * np.sin(u), -h * np.cos(v) * np.cos(u), h * np.sin(v)], -1).astype(np.float32).ravel()); o.data.update(); o.matrix_world = B
 
 
-def build(): heat_sink(); floppies(); cap("key cap", "Esc", (206, 198, 178), (60, 56, 52)); reels()
+def build(): heat_sink(); floppies(); cap("key cap", "Esc", (58, 82, 84), (228, 214, 182)); reels()

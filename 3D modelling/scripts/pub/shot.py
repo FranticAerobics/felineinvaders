@@ -26,7 +26,7 @@ def told(f):
 
 
 a = sys.argv[sys.argv.index("--") + 1:]; todo = told(a[0]); out = os.path.abspath(a[1]); width = int(a[2]) if len(a) > 2 else 1920; samples = int(a[3]) if len(a) > 3 else 200; each = int(a[4]) if len(a) > 4 else 1; os.makedirs(out, exist_ok=True); light.pictures(); s = bpy.context.scene
-UP = dict(bar=.25, back=.3, hall=1.1, toilets=.5, kitchen=.15, workshop=.35, beer=.8, miko=.15, theirs=.15, corridor=.5, bath=.15, attic=1.6, street=0.); DAY = ("miko", "theirs", "corridor", "attic", "bath")
+UP = dict(bar=.15, back=.1, hall=.9, toilets=.5, kitchen=.15, workshop=.35, beer=.5, miko=.30, theirs=.30, corridor=.95, bath=.20, attic=1.5, street=0.); DAY = ("miko", "theirs", "corridor", "attic", "bath")
 c = s.cycles; lens.careful(samples); lens.finish(); p = bpy.context.preferences.addons["cycles"].preferences
 for kind in ("OPTIX", "METAL", "CUDA"):
     try: p.compute_device_type = kind; p.get_devices()

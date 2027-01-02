@@ -17,7 +17,7 @@ VIEWS = {
     "front-day": ((14.6, -10.2, 1.65), (6.2, 0, 4.5), 25, "day", ["street, opposite", "street, railway"], 1.2),
     # the bar
     "bar-from-the-door": ((5.35, .35, 1.62), (6.2, 6.4, 1.42), 20, "evening", [], 1.6),
-    "bar-to-the-fire": ((4.55, 2.05, 1.22), (.62, 4.95, .90), 22, "evening", [], 1.6),
+    "bar-to-the-fire": ((3.95, 3.28, 1.26), (.72, 4.46, .78), 20, "evening", [], 1.6),
     "bar-counter": ((3.35, .95, 1.62), (6.96, 5.10, 1.72), 46, "evening", [], 1.6),
     "bar-to-the-street": ((3.2, 7.2, 1.7), (6.6, .4, 1.2), 22, "evening", [], 1.6),
     "gravys-bed": ((2.75, 6.75, 1.0), (.62, 5.75, .38), 30, "evening", [], 1.4),
@@ -51,7 +51,7 @@ VIEWS = {
     "attic": ((9.9, 4.7, A + 1.55), (2.6, 2.0, A + .75), 20, "day", [], 1.6),
     "attic-small-pub": ((3.9, 2.9, A + 1.45), (2.5, 1.5, A + .95), 32, "evening", [], 1.3),
 }
-EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": 1.0, "bar-from-the-door": .25, "bar-to-the-fire": .25, "bar-counter": .25, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .2, "back-room": .1, "front-evening": .80, "beer-cellar": .3, "kitchen-furnace": .35, "kitchen": .15, "workshop-bench": 1.2, "corridor": 1.05, "trapdoor": 1.05, "attic": 1.5, "attic-small-pub": 1.6, "bathroom": .2, "miko": .30, "miko-bed": .30, "mark-and-aleksandra": .30, "mark-and-aleksandra-windows": .30}      # where the eye would get used to the dark
+EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": 1.0, "bar-from-the-door": .15, "bar-to-the-fire": .15, "bar-counter": .15, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .1, "back-room": .1, "front-evening": .80, "beer-cellar": .3, "kitchen-furnace": .35, "kitchen": .15, "workshop-bench": 1.2, "corridor": 1.05, "trapdoor": 1.05, "attic": 1.5, "attic-small-pub": 1.6, "bathroom": .2, "miko": .30, "miko-bed": .30, "mark-and-aleksandra": .30, "mark-and-aleksandra-windows": .30}      # where the eye would get used to the dark
 
 SHARP = {"gravys-bed": (None, 11), "piano": (None, 11), "television": (.72, 11), "bar-counter": (5.0, 6), "bar-to-the-fire": (None, 11)}      # metres to what is sharp (or a share of the way to what the camera looks at, or all the way), and the iris
 
