@@ -232,7 +232,7 @@ def corners():
     room("kitchen corners"); st, ok, r = s.steel(.4), s.oak(), random.Random(21)
     B = T(10.52, Y1 - .30, 0); [pipe("rack post", [(a * .33, b * .22, 0), (a * .33, b * .22, 1.86)], .014, st, B, curve=False) for a in (1, -1) for b in (1, -1)]; [pipe("runner", [(a * .33, -.22, z), (a * .33, .22, z)], .007, st, B, curve=False, sides=8) for a in (1, -1) for z in np.arange(.30, 1.85, .22)]; [place("tray of buns", B @ T(0, 0, z + .007)) for z in np.arange(.30, 1.80, .22)]; [ball("wheel", .035, s.rubber(), B @ T(a * .33, b * .22, .035), (.5, 1, 1), seg=8) for a in (1, -1) for b in (1, -1)]
     place("sack", T(6.04, 14.22, 0) @ rot(20))
-    place("potatoes", T(6.04, 14.22, .14)); [slab("shelf", (5.72, Y1 - .26, z - .025), (6.38, Y1, z), ok, .004, long=0) for z in (1.45, 1.82)]; [place(n, T(5.91 + i * .25, Y1 - .13, z)) for z, q in ((1.45, ("jar, flour", "jar, beans")), (1.82, ("pot with a lid", "jar, pickles"))) for i, n in enumerate(q)]; place("string of onions", T(5.72, 8.35, 2.2) @ rot(LEFT))
+    place("potatoes", T(6.04, 14.22, .14)); [slab("shelf", (5.72, Y1 - .26, z - .025), (6.38, Y1, z), ok, .004, long=0) for z in (1.45, 1.82)]; [place(n, T(5.91 + i * .25, Y1 - (.13 if i else .160), z)) for z, q in ((1.45, ("jar, flour", "jar, beans")), (1.82, ("pot with a lid", "jar, pickles"))) for i, n in enumerate(q)]; place("string of onions", T(5.72, 8.35, 2.2) @ rot(LEFT))
 
 
 def walls_():

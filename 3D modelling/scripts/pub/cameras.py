@@ -17,7 +17,7 @@ VIEWS = {
     "front-day": ((14.6, -10.2, 1.65), (6.2, 0, 4.5), 25, "day", ["street, opposite", "street, railway"], 1.2),
     # the bar
     "bar-from-the-door": ((5.35, .35, 1.62), (6.2, 6.4, 1.42), 20, "evening", [], 1.6),
-    "bar-to-the-fire": ((3.95, 3.28, 1.26), (.72, 4.46, .78), 20, "evening", [], 1.6),
+    "bar-to-the-fire": ((4.10, 2.42, 1.26), (.95, 4.78, .84), 24, "evening", [], 1.6),
     "bar-counter": ((3.35, .95, 1.62), (6.96, 5.10, 1.72), 46, "evening", [], 1.6),
     "bar-to-the-street": ((3.2, 7.2, 1.7), (6.6, .4, 1.2), 22, "evening", [], 1.6),
     "gravys-bed": ((2.75, 6.75, 1.0), (.62, 5.75, .38), 30, "evening", [], 1.4),
@@ -28,32 +28,32 @@ VIEWS = {
     "women": ((2.66, 12.84, 1.72), (.3, 12.05, 1.0), 18, "evening", [], 1.2),
     # the kitchen
     "kitchen": ((10.65, 8.25, 1.75), (7.2, 13.2, 1.15), 20, "evening", [], 1.6),
-    "kitchen-furnace": ((7.35, 11.55, 1.62), (8.55, 14.6, 1.30), 20, "evening", [], 1.3),
+    "kitchen-furnace": ((6.75, 10.70, 1.52), (8.45, 14.6, 1.36), 25, "evening", [], 1.3),
     "kitchen-to-the-hatch": ((6.3, 13.4, 1.8), (9.2, 7.75, 1.2), 20, "evening", [], 1.6),
     "spare-hands": ((7.3, 12.75, 1.55), (5.7, 12.42, 1.35), 28, "evening", [], .8),
     # under the floor
     "beer-cellar": ((3.0, 13.4, C + 1.65), (1.7, 7.75, C + 1.05), 22, "evening", [], 1.4),
-    "workshop": ((2.15, 7.25, C + 1.62), (6.1, 2.9, C + 1.15), 19, "evening", [], 1.6),
+    "workshop": ((1.55, 7.30, C + 1.50), (6.1, 3.0, C + 1.12), 24, "evening", [], 1.6),
     "workshop-desk": ((6.7, 4.95, C + 1.6), (9.5, 7.6, C + 1.25), 22, "evening", [], 1.5),
     "workshop-bench": ((4.1, 2.75, C + 1.6), (1.2, .2, C + 1.12), 22, "day", [], 1.5),
     "workshop-burger": ((7.4, 3.2, C + 1.55), (10.0, 1.6, C + 1.25), 26, "evening", [], 1.5),
     "workshop-prototypes": ((3.1, 4.1, C + 1.5), (0, 5.2, C + 1.35), 24, "evening", [], 1.5),
     # upstairs
-    "miko": ((3.75, 4.75, F + 1.6), (1.55, .3, F + .95), 20, "day", [], 1.5),
+    "miko": ((3.92, 5.05, F + 1.50), (1.62, .3, F + .96), 22.5, "day", [], 1.5),
     "miko-bed": ((.75, .95, F + 1.55), (5.0, 3.6, F + .75), 21, "day", [], 1.5),
-    "mark-and-aleksandra": ((6.96, .50, F + 1.34), (9.36, 5.2, F + .66), 20, "day", [], 1.5),
+    "mark-and-aleksandra": ((6.98, .44, F + 1.38), (9.30, 5.2, F + .62), 22, "day", [], 1.5),
     "mark-and-aleksandra-windows": ((7.35, 4.7, F + 1.6), (9.2, 0, F + .95), 20, "day", [], 1.5),
     "corridor": ((10.7, 6.42, F + 1.6), (3.0, 6.38, F + 1.35), 22, "day", [], 1.0),
     "trapdoor": ((9.6, 6.1, F + 1.4), (6.6, 6.8, F + 2.0), 22, "day", [], 1.0),
-    "bathroom": ((2.95, 7.48, F + 1.62), (1.25, 10.9, F + .72), 20, "day", [], 1.5),
+    "bathroom": ((3.02, 7.44, F + 1.50), (1.30, 10.9, F + .72), 22, "day", [], 1.5),
     "bathroom-basins": ((2.75, 9.95, F + 1.5), (.2, 8.85, F + 1.0), 24, "day", [], 1.3),
     "kitchen-door": ((3.9, 5.6, 1.62), (6.6, 7.5, 1.15), 22, "evening", [], 1.5),
-    "attic": ((9.9, 4.7, A + 1.55), (2.6, 2.0, A + .75), 20, "day", [], 1.6),
+    "attic": ((10.35, 4.95, A + 1.42), (2.6, 2.1, A + .80), 24, "day", [], 1.6),
     "attic-small-pub": ((3.9, 2.9, A + 1.45), (2.5, 1.5, A + .95), 32, "evening", [], 1.3),
 }
 EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": 1.0, "bar-from-the-door": .15, "bar-to-the-fire": .15, "bar-counter": .15, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .1, "back-room": .1, "front-evening": .80, "beer-cellar": .3, "kitchen-furnace": .35, "kitchen": .15, "workshop-bench": 1.2, "corridor": 1.05, "trapdoor": 1.05, "attic": 1.5, "attic-small-pub": 1.6, "bathroom": .2, "miko": .30, "miko-bed": .30, "mark-and-aleksandra": .30, "mark-and-aleksandra-windows": .30}      # where the eye would get used to the dark
 
-SHARP = {"gravys-bed": (None, 11), "piano": (None, 11), "television": (.72, 11), "bar-counter": (5.0, 6), "bar-to-the-fire": (None, 11)}      # metres to what is sharp (or a share of the way to what the camera looks at, or all the way), and the iris
+SHARP = {"gravys-bed": (None, 11), "piano": (None, 11), "television": (.72, 11), "bar-counter": (5.0, 6), "bar-to-the-fire": (.94, 5), "workshop": (.80, 6), "attic": (.55, 5), "bathroom": (.80, 7), "miko": (.80, 7), "mark-and-aleksandra": (.72, 7), "kitchen-furnace": (.88, 6), "hall": (.50, 7), "trapdoor": (.72, 7)}      # metres to what is sharp (or a share of the way to what the camera looks at, or all the way), and the iris
 
 
 def sharp(n):
