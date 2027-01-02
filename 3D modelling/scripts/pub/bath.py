@@ -4,7 +4,7 @@ import math, random
 import numpy as np
 from mathutils import Vector
 
-import bar, kit as k, stuff as s
+import bar, bench, kit as k, stuff as s
 import masonry
 from kit import T, rot, Bag, room, prop, place, box, slab, lathe, pipe, ball, lamp, sheet
 from plan import *
@@ -22,10 +22,10 @@ def clad(z0, z1, off, mat, name, laid_=None, size=(.15, .075)):
 
 def tub(M):
     """Cast iron, painted outside, white inside, and the rim rolled over by hand."""
-    n = 28 if k.LIGHT else 96; out = [(.30, .12, .150), (.58, .21, .158), (.69, .275, .205), (.755, .325, .34), (.795, .355, .50), (.825, .380, .560)]; roll = [(.825, .380, .560), (.868, .420, .572), (.886, .436, .598), (.872, .424, .624), (.838, .392, .622), (.806, .362, .590), (.772, .334, .44), (.710, .290, .30), (.60, .215, .225), (.30, .10, .205)]
+    n = 28 if k.LIGHT else 200; out = [(.30, .12, .150), (.58, .21, .158), (.69, .275, .205), (.755, .325, .34), (.795, .355, .50), (.825, .380, .560)]; roll = [(.825, .380, .560), (.868, .420, .572), (.886, .436, .598), (.872, .424, .624), (.838, .392, .622), (.806, .362, .590), (.772, .334, .44), (.710, .290, .30), (.60, .215, .225), (.30, .10, .205)]
     def skin(name, line, mat):
         L = k.smooth(line, 8); a = np.linspace(0, 2 * pi, n + 1); e = 2 / 2.5; sg = lambda q: np.sign(q) * np.abs(q) ** e; high = .070 * np.clip((cos_(a)), 0, 1) ** 2                       # one end is higher: there one leans back
-        P = np.array([np.stack([l[0] * sg(np.cos(a)), l[1] * sg(np.sin(a)), l[2] + high * np.clip((l[2] - .2) / .4, 0, 1)], -1) for l in L]); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; g = Bag(); g.grid(P, np.stack(np.broadcast_arrays(a[None] * .55, u[:, None]), -1), .5, close=True); return g.done(name, mat, M)
+        P = np.array([np.stack([l[0] * sg(np.cos(a)), l[1] * sg(np.sin(a)), l[2] + high * np.clip((l[2] - .2) / .4, 0, 1)], -1) for l in L]); z = P[..., 2:]; w = 0 if k.LIGHT else .0075 * (np.sin(3 * a + 1.1 + 6 * z[..., 0]) + .8 * np.sin(7 * a - 9 * z[..., 0] + 2) + .6 * np.sin(13 * a + 21 * z[..., 0]) * np.sin(5 * a) + .35 * np.sin(29 * a - 34 * z[..., 0]))[..., None]; P = P * (np.array((1, 1, 0)) * (1 + w) + np.array((0, 0, 1))) + (0 if k.LIGHT else np.array((0, 0, 1)) * (.0036 * (np.sin(4 * a + .6) + .6 * np.sin(11 * a) + .35 * np.sin(23 * a + 1)) * np.clip((z[..., 0] - .40) / .15, 0, 1))[..., None]); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; g = Bag(); g.grid(P, np.stack(np.broadcast_arrays(a[None] * .55, u[:, None]), -1), .5, close=True); return g.done(name, mat, M)
     cos_ = np.cos; skin("bath", out, s.enamel(GREEN, .5, "bath paint", .6)); skin("bath, inside", roll, s.enamel((240, 235, 222), .9, "bath enamel", .12)); br = s.brass(.4)
     for x in (-.56, .56):
         for y in (-1, 1): pipe("claw foot", [(x, y * .20, .215), (x * 1.06, y * .30, .17), (x * 1.10, y * .325, .09), (x * 1.06, y * .30, .035)], .026, br, M, flat=1.5, taper=.7); ball("claw", .036, br, M @ T(x * 1.06, y * .30, .030), (1.1, 1.1, .82), seg=8 if k.LIGHT else 14)
@@ -33,12 +33,12 @@ def tub(M):
     for p in P.reshape(-1, 3): q = R2(p[0], p[1]); f = min(1, q ** (-1 / 2.5)) if q > 0 else 1; p[0] *= f; p[1] *= f
     foam = s.plain((244, 242, 234), .8, "foam"); g.grid(P, P[..., :2], .5)
     for _ in range(40 if k.SIMPLE else 190 if k.LIGHT else 620):                                   # the foam is little balls of white clay, pushed together
-        a, q = r.uniform(0, 2 * pi), r.random() ** .5; x, y = .70 * q * cos(a), .285 * q * sin(a); k.ball("", (q_ := .011 + .046 * r.random() ** 3.2), None, T(x, y, .540 + r.uniform(0, .020) - q_ * .35), (1, 1, .86), bag=g, seg=4 if k.LIGHT else 8)
-    g.done("foam", foam, M); place("duck", M @ T(-.30, .02, .575) @ rot(-35))
+        a, q = r.uniform(0, 2 * pi), r.random() ** .5; x, y = .70 * q * cos(a), .285 * q * sin(a); k.ball("", (q_ := .011 + .046 * r.random() ** 3.2), None, T(x, y, .540 + r.uniform(0, .020) - q_ * .35), (1, 1, .86), bag=g, seg=4 if k.LIGHT else 11)
+    was = set(k._here[0].objects); g.done("foam", foam, M); bench.kneaded(was, .045, .0045, 3); place("duck", M @ T(-.30, .02, .575) @ rot(-35))
     # the taps stand on the floor behind it, with a hand shower like an old telephone
-    y = .50; [pipe("pipe", [(q, y, 0), (q, y, .74)], .013, br, M, curve=False) for q in (-.085, .085)]; [lathe("rose", [(0, 0), (.034, 0), (.032, .008), (.014, .014), (0, .014)], br, M @ T(q, y, 0), .002) for q in (-.085, .085)]; pipe("mixer", [(-.12, y, .74), (.12, y, .74)], .021, br, M, curve=False); pipe("spout", [(0, y, .74), (0, y - .09, .76), (0, y - .16, .75), (0, y - .175, .70)], .016, br, M)
+    y = .50; was = set(k._here[0].objects); [pipe("pipe", [(q, y, 0), (q, y, .74)], .013, br, M, curve=False) for q in (-.085, .085)]; [lathe("rose", [(0, 0), (.034, 0), (.032, .008), (.014, .014), (0, .014)], br, M @ T(q, y, 0), .002) for q in (-.085, .085)]; pipe("mixer", [(-.12, y, .74), (.12, y, .74)], .021, br, M, curve=False); pipe("spout", [(0, y, .74), (0, y - .09, .76), (0, y - .16, .75), (0, y - .175, .70)], .016, br, M)
     for q in (-.085, .085): cross(M @ T(q, y, .76), br, q < 0)
-    pipe("cradle", [(0, y, .74), (0, y, .86)], .010, br, M, curve=False); pipe("cradle", [(-.055, y, .895), (-.04, y, .865), (.04, y, .865), (.055, y, .895)], .008, br, M); pipe("hand shower", [(-.13, y - .01, .885), (-.05, y, .905), (.06, y, .905), (.13, y - .01, .885)], .014, s.china((236, 230, 214)), M); lathe("hand shower head", [(0, 0), (.038, 0), (.040, .008), (.016, .034), (0, .036)], br, M @ T(-.145, y - .012, .852), .003); pipe("hose", [(.13, y - .01, .88), (.20, y + .01, .74), (.19, y + .02, .52), (.08, y + .02, .47), (.02, y + .01, .60), (.01, y, .72)], .008, s.brass(.6, .7, .35), M, steps=10)
+    pipe("cradle", [(0, y, .74), (0, y, .86)], .010, br, M, curve=False); pipe("cradle", [(-.055, y, .895), (-.04, y, .865), (.04, y, .865), (.055, y, .895)], .008, br, M); pipe("hand shower", [(-.13, y - .01, .885), (-.05, y, .905), (.06, y, .905), (.13, y - .01, .885)], .014, s.china((236, 230, 214)), M); lathe("hand shower head", [(0, 0), (.038, 0), (.040, .008), (.016, .034), (0, .036)], br, M @ T(-.145, y - .012, .852), .003); pipe("hose", [(.13, y - .01, .88), (.20, y + .01, .74), (.19, y + .02, .52), (.08, y + .02, .47), (.02, y + .01, .60), (.01, y, .72)], .008, s.brass(.6, .7, .35), M, steps=10); bench.kneaded(was, .040, .0016, 5)
 
 
 def cross(M, br, hot):
@@ -88,7 +88,7 @@ def build():
     lamp("light over the basins", "AREA", T(.16, (y0 + y1) / 2, F + 2.30), 9, (1, .80, .60), 1.2, .08, tag="evening house")
     # right: the throne with its cistern, a radiator with the towels of both households over it
     place("wc", T(X1, 8.05, F) @ rot(RIGHT)); place("loo brush", T(X1 - .14, 8.44, F)); pipe("paper holder", [(X1 - .02, 7.56, F + .78), (X1 - .09, 7.56, F + .78), (X1 - .09, 7.44, F + .78)], .007, br); lathe("paper", [(.018, -.05), (.052, -.05), (.052, .05), (.018, .05), (.018, -.05)], s.paper((240, 236, 226)), T(X1 - .09, 7.50, F + .78) @ rot(90, "X"), .003)
-    y = 9.35; place("radiator", T(X1 - .016, y, F) @ rot(RIGHT)); q = X1 - .135; pipe("towel rail", [(X1 - .01, y - .44, F + .96), (q, y - .44, F + .96), (q, y + .44, F + .96), (X1 - .01, y + .44, F + .96)], .011, br, curve=False); [towel(T(q, y + yy, F + .96) @ rot(RIGHT), .36, .44, .30, m_, i * 2.) for i, (yy, m_) in enumerate(((-.215, s.cloth(TEAL, 500, .6, "towel")), (.205, s.cloth((188, 92, 54), 500, .6, "towel"))))]
+    y = 9.35; place("radiator", T(X1 - .016, y, F) @ rot(RIGHT)); q = X1 - .135; pipe("towel rail", [(X1 - .01, y - .44, F + 1.06), (q, y - .44, F + 1.06), (q, y + .44, F + 1.06), (X1 - .01, y + .44, F + 1.06)], .011, br, curve=False); [towel(T(q, y + yy, F + 1.06) @ rot(RIGHT), .34, .355, .30, m_, i * 2.) for i, (yy, m_) in enumerate(((-.215, s.cloth(TEAL, 500, .6, "towel")), (.205, s.cloth((188, 92, 54), 500, .6, "towel"))))]
     bar.framed("deck-gravy-bath.png", .46, X1, 9.35, F + 1.80, RIGHT, 1.3, s.walnut(), .04, .5); place("laundry", T(.38, 7.62, F) @ rot(20), .92)
     # above: a globe of milk glass, and its string
     x, y = wm, 9.0; lathe("light rose", [(0, 0), (.06, 0), (.055, -.016), (.02, -.03), (0, -.03)][::-1], br, T(x, y, CE), .003); pipe("light rod", [(x, y, CE - .02), (x, y, CE - .30)], .008, br, curve=False); lathe("gallery", [(0, 0), (.05, 0), (.056, .02), (.03, .035), (0, .04)], br, T(x, y, CE - .335), .003); ball("milk glass globe", .125, s.glow((255, 226, 186), 1.5, "milk glass"), T(x, y, CE - .43), seg=10 if k.LIGHT else 24); q = lamp("bathroom globe", "POINT", T(x, y, CE - .60), 26, (1, .82, .62), .13, tag="evening house"); x, y = 2.20, 7.42; lathe("pull switch", [(0, 0), (.040, 0), (.038, -.022), (.012, -.032), (0, -.032)][::-1], wh, T(x, y, CE), .003); pipe("light cord", [(x, y, CE - .03), (x + .004, y, F + 1.34)], .0028, s.cloth((226, 220, 204), 300, .2, "cord"), curve=False); lathe("cord end", [(0, 0), (.010, .004), (.014, .022), (.006, .046), (0, .048)], s.pine(), T(x + .004, y, F + 1.295))

@@ -92,6 +92,18 @@ def bark_(r, a, zz, H, R0):
     out = tall * np.clip(d / .004, 0, 1) - .0085 * np.exp(-(d / .0022) ** 2) + .0009 * np.sin(140 * a[None] + 210 * zz) + .0006 * np.sin(330 * a[None] - 90 * zz); out[:, -1] = out[:, 0]; return out
 
 
+def kneaded(was, size, deep, seed=1):
+    """Whatever was made since was = set(k._here[0].objects) has been between two fingers: soft flats and dents about size wide, deep at most. Film house only."""
+    if k.LIGHT: return
+    r = np.random.default_rng(seed); K = r.normal(size=(7, 3)); K = K / np.linalg.norm(K, axis=1)[:, None] * (2 * pi / size * r.uniform(.45, 1.1, 7))[:, None]; ph = r.uniform(0, 2 * pi, 7)
+    for o in set(k._here[0].objects) - was:
+        if o.type != "MESH" or not len(o.data.vertices): continue
+        me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3); n = np.empty(len(v) * 3, np.float32); me.vertex_normals.foreach_get("vector", n); A = np.array(o.matrix_basis); w = v @ A[:3, :3].T + A[:3, 3]
+        q = np.sin(w @ K.T + ph); h = q[:, :4].sum(1) / 2.2 + .5 * q[:, 4] * q[:, 5]; d = deep * (.32 * h - np.clip(h - .35, 0, 1.1)); scale = np.linalg.norm(A[:3, :3], axis=0).mean(); v = v + n.reshape(-1, 3) * (d / scale)[:, None]; me.vertices.foreach_set("co", v.astype(np.float32).ravel())
+        if me.has_custom_normals: me.normals_split_custom_set([(0, 0, 0)] * len(me.loops))
+        me.update()
+
+
 def slice_(name, R0, z0, z1, seed):
     """A table top: one slice of a branch, with its rings, the crack every slice gets when it dries, and the bark left on."""
     r = np.random.default_rng(seed); m, n = (48, 9) if k.LIGHT else (1080, 200); a = np.linspace(0, 2 * pi, m + 1); h = r.uniform(0, 2 * pi, 9); out = R0 * (.965 + .020 * np.sin(2 * a + h[0]) + .012 * np.sin(3 * a + h[1]) + .006 * np.sin(5 * a + h[2])); H = z1 - z0

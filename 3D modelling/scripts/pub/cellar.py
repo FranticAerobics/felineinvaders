@@ -222,7 +222,7 @@ def plans():
 
 def shelves_():
     """Along the right wall, further in: things that are nearly something."""
-    room("things that are nearly something"); ok, st, br, ir = s.beam(), s.steel(.5), s.brass(.4), s.iron(.4); r = random.Random(71); X = W; y0, y1 = 3.75, 6.05
+    room("things that are nearly something"); ok, st, br, ir = s.beam(), s.steel(.5), s.brass(.4), s.iron(.4); r = random.Random(71); X = W; y0, y1 = 3.90, 6.05
     for z in (.42, .98, 1.52): slab("shelf", (X - .46, y0, C + z - .04), (X, y1, C + z), ok, .006, long=1)
     [slab("post", (X - .46, y, C), (X - .39, y + .07, C + 1.90), ok, .006, long=2) for y in (y0, (y0 + y1) / 2 - .035, y1 - .07)]; [head(T(X - .26, y, C + 1.498) @ rot(RIGHT + a), f) for y, a, f in ((4.15, 8, "screen-question.png"), (5.45, -14, "screen-waves.png"))]; drum(T(X - .25, 4.80, C + .98) @ rot(RIGHT) @ rot(90, "Y") @ T(-.235, 0, -.35), False) if False else None
     [place(n, T(X - .24, y, C + z) @ rot(a)) for n, y, z, a in (("shut crate", 5.35, .0, 88), ("crate", 4.25, .42, 90), ("crate", 5.45, .42, 90))]; [torus("coil", .10 - i * .005, .012, s.plastic(c), T(X - .24, 5.18 + .25 * i, C + .992), 40, sides=8) for i, c in enumerate(((196, 62, 36), (226, 180, 64), (52, 120, 128)))]
