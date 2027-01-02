@@ -81,7 +81,7 @@ def cards():
             j = (i + 1) % 4; L = w if i % 2 == 0 else d; nx = round(L / 3.6); n = np.cross(q[j] - q[i], q[4 + i] - q[i]); n /= np.linalg.norm(n); at = lambda s_, t_, o=0.: (q[i] * (1 - s_) + q[j] * s_) * (1 - t_) + (q[4 + i] * (1 - s_) + q[4 + j] * s_) * t_ - n * o
             for a in range(nx):
                 for b in range(nz):
-                    c = [at((a + u) / nx, (b + v) / nz) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; e = np.clip(r.normal(0, .050, 8), -.11, .11); o_ = [((a + u + e[m_]) / nx, (b + v + e[m_ + 4]) / nz) for m_, (u, v) in enumerate(((.20, .24), (.80, .24), (.80, .80), (.20, .80)))]; f = [at(*p) for p in o_]; f_ = [at(*p, .55) for p in o_]
+                    c = [at((a + u) / nx, (b + v) / nz) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; e = np.clip(r.normal(0, .036, 8), -.085, .085); o_ = [((a + u + e[m_]) / nx, (b + v + e[m_ + 4]) / nz) for m_, (u, v) in enumerate(((.20, .24), (.80, .24), (.80, .80), (.20, .80)))]; f = [at(*p) for p in o_]; f_ = [at(*p, .55) for p in o_]
                     for m_ in range(4): m2 = (m_ + 1) % 4; g.quad([c[m_], c[m2], f[m2], f[m_]], None, .5, 0); g.quad([f[m_], f[m2], f_[m2], f_[m_]], None, .5, 1)
                     (warm if r.random() < .30 else gone).quad(f_, None, float(r.random()))
         for i in range(4):                                                  # where two sheets meet, the white inside of the card shows, and the glue has held better here than there
