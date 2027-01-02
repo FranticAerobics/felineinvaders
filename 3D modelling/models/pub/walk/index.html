@@ -1,28 +1,51 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Reliaburger pub</title>
-<meta name="claude:search" content="The Reliaburger pub as a 3D house to walk through in the browser, like a small first-person game without a goal. A very old London pub: the bar, the kitchen, the back room, the cellar workshop, two bedrooms, the corridor and the attic. You walk with the keyboard or two thumbs, open doors by coming near, climb the ladder, and jump between rooms on a map with four floor plans.">
+<meta name="claude:search" content="The Reliaburger pub as a 3D house to walk through in the browser, like a small first-person game without a goal. A very old London pub: the bar, the kitchen, the back room, the cellar workshop, two bedrooms, the bathroom, the corridor and the attic. Scrappy the robot carries burgers to the tables and Gravy the capybara sleeps by the fire. You walk with the keyboard or two thumbs, open doors by coming near, climb the ladder, and jump between rooms on a map with four floor plans. There is a full version with film light and a simple one for any machine, and a floating camera with four lenses that takes pictures and films.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display+SC:wght@700&display=swap">
 <link rel="stylesheet" href="pub.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"}}</script>
 </head><body>
-<canvas id="view" tabindex="0" aria-label="The pub in 3D. Walk with W A S D or the arrow keys, drag to look around."></canvas>
+<div id="stage"><canvas id="view" tabindex="0" aria-label="The pub in 3D. Walk with W A S D or the arrow keys, drag to look around. C takes out the camera."></canvas></div>
 <p id="room" aria-live="polite"></p>
 <p id="hint"></p>
-<div id="tools"><button id="climb" hidden>Up the ladder</button><button id="map">Map</button></div>
+<button id="climb" hidden>Up the ladder</button>
+<div id="tools" hidden><button id="look">Simple</button><button id="film">Camera</button><button id="map">Map</button></div>
+<div id="rig" hidden>
+<div role="group" aria-label="Lens, in millimetres"><button data-mm="20">20</button><button data-mm="30">30</button><button data-mm="35">35</button><button data-mm="120">120</button></div>
+<div role="group" aria-label="Iris"><button id="wider" aria-label="Open the iris: less is sharp">&minus;</button><output id="stop">f/5.6</output><button id="narrower" aria-label="Close the iris: more is sharp">+</button><button id="sharp">Auto 2.0 m</button></div>
+<div role="group" aria-label="Take"><button id="snap">Snap</button><button id="record">Record</button></div>
+<div role="group" aria-label="More"><button id="shelf">Pictures</button><button id="planfilm">Map</button><button id="leave">Walk</button></div>
+</div>
+<div id="lift" hidden><button id="higher">Up</button><button id="lower">Down</button></div>
+<i id="mark" hidden></i>
 <div id="stick" hidden><i></i></div>
-<section id="door"><h1 class="unseen">The Reliaburger pub</h1><button id="enter">Come in</button><p id="how"></p></section>
+<section id="door"><h1 class="unseen">The Reliaburger pub</h1><button id="enter">Come in</button><div id="looks" role="group" aria-label="How the pub looks"><button data-mode="full" aria-pressed="true">Full</button><button data-mode="simple" aria-pressed="false">Simple</button></div><p id="how"></p></section>
 <dialog id="plans" aria-label="Map of the pub"><button id="shut" aria-label="Close the map">Close</button><div id="floors"></div></dialog>
+<dialog id="shots" aria-label="Pictures and films"><button id="put" aria-label="Close the pictures">Close</button><p id="none">Nothing taken yet</p><div id="album"></div></dialog>
 <div class="unseen">
 <h2>About the pub</h2>
 <p>A family pub near London Bridge, made up for the Reliaburger characters and built as one 3D house in Blender. Every picture and film of Gravy, the family and their robot is taken in this house, so a window, a table or a poster is always in the same place. This page is a lighter copy of it: the light was worked out beforehand and painted onto the walls, so it runs in a browser.</p>
 <ul>
-<li>Ground floor: the bar with seven tables, a long counter, a fireplace, a piano, a television with a match on, and the basket where Gravy the capybara sleeps. Behind it the back room, the kitchen with a brick oven, and the two toilets.</li>
-<li>First floor: Miko's room, the room of Mark and Aleksandra, and the corridor between them, all in daylight.</li>
+<li>Ground floor: the bar with five tables, a long counter, a fireplace, a piano, a television with a match on, and the basket where Gravy the capybara sleeps. Behind it the back room, the kitchen with a brick oven (also through the swing door behind the bar), and the two toilets.</li>
+<li>First floor: Miko's room, the room of Mark and Aleksandra, the corridor between them, and one British bathroom for both households, with a bath on claws; all in daylight.</li>
 <li>Attic: old things, reached by a folding ladder through a trapdoor in the corridor.</li>
 <li>Cellar: a brick vault from long before the pub, with the workshop where the Reliaburger is invented, and the beer cellar. The way down is a door in the panelling under the stairs.</li>
 </ul>
-<p>To open the page in a room, add its name to the address: #bar, #kitchen, #back, #workshop, #beer, #miko, #theirs, #corridor, #attic or #street.</p>
+<h2>Who is at home</h2>
+<p>Scrappy the robot cooks here: an orange drum on one wheel with four arms, and a face that is a small LCD panel under glass. He takes burgers from the grill, goes through the swing door, sets them down on the tables and brings the empty plates back. He looks at whoever comes in and waits when somebody stands in his way. Gravy the capybara sleeps in the basket by the fire, and breathes.</p>
+<h2>Two versions of the house</h2>
+<p>Full: the light of the film, with reflections in brass, varnish and glass, the fine surface of clay and cloth, and a fire that flickers. It measures how fast the machine draws and adapts to it in six steps. Simple: only shapes and flat colours in one small file, for any machine. The choice is on the door and in the button next to Camera; #simple or #full in the address opens one directly.</p>
+<h2>The camera</h2>
+<p>The Camera button (or the key C) turns the visitor into a camera that floats anywhere in the rooms, down to the floor. The picture is 16:9. There are four lenses: 20, 30, 35 and 120 mm (keys 1 to 4, measured on a picture 36 mm wide). They imitate anamorphic cinema lenses: lamps out of focus become upright ovals, straight lines bow slightly, bright lights draw a soft streak sideways.</p>
+<ul>
+<li>Fly: W A S D, Q and E for down and up, Shift for faster, the arrow keys or dragging to turn. On a phone the left thumb flies, the right thumb looks, and two buttons go up and down.</li>
+<li>Focus: click or tap the thing that should be sharp; it stays in focus while the camera moves. The wheel pulls the focus by hand. Auto (key F) keeps the middle of the picture sharp. The iris, f/2.3 to f/22 (keys [ and ]), decides how much is sharp.</li>
+<li>Snap (space bar) takes a picture of 2560 by 1440 dots, 1920 by 1080 on a phone, and saves it as a PNG file.</li>
+<li>Record (key R) films the flight, up to a minute. Afterwards every frame is taken again in full quality and saved as an MP4 file, 1920 by 1080, 24 frames a second.</li>
+<li>Pictures shows everything taken during this visit. Each file also carries the position, lens and focus of its shot, so the same shot can be rendered in the film version in Blender.</li>
+</ul>
+<p>To open the page in a room, add its name to the address: #bar, #kitchen, #back, #workshop, #beer, #miko, #theirs, #corridor, #bath, #attic or #street. Two words go together with a comma: #bar,simple.</p>
 </div>
 <script type="module" src="pub.js"></script>
 </body></html>

@@ -413,9 +413,10 @@ def still_sheets(ims, b, stage, size, name=None, own=()):
     if stage != "idea" and b.get("blueprint"):
         top.append(("BLUEPRINT", fit(picture(b["blueprint"][0]), 700, 700))); words.append("the approved blueprint")
     top += [("THE PIECE", fit(ims[0], 700, 700)), ("size on the page", fit(ims[0], size, size))]; words.append("the piece, large and in the size it has on the page")
-    for k, im in enumerate(ims[1:5], 1):
+    many = len(ims) > 5                                       # a place with many rooms: each has to be seen, not guessed from a stamp
+    for k, im in enumerate([] if many else ims[1:5], 1):
         top.append((f"side {k}", fit(im, 420, 420)))
-    if len(ims) > 1:
+    if len(ims) > 1 and not many:
         words.append("the piece from other sides")
     rows = [top]; fam = [f for f in b.get("family") or [] if f.resolve() not in own]
     if fam:
@@ -423,6 +424,8 @@ def still_sheets(ims, b, stage, size, name=None, own=()):
     sheets = [jpg(lay(rows), name)]; labels = "On the first picture: " + ", ".join(words) + "."
     if max(ims[0].size) > 1000 and not fam:                   # a scene hides its almost-words and odd hands in the corners
         sheets.append(jpg(lay([[("", fit(ims[0], 1560, 1560))]], gap=0, words=False))); labels += " The next picture is the piece alone, as large as we have it."
+    if many:
+        sheets += [jpg(lay([[(f"view {i + j + k + 1}", fit(im, 800, 800)) for k, im in enumerate(ims[i + j:i + j + 2])] for j in (0, 2) if ims[i + j:]])) for i in range(1, len(ims), 4)]; labels += f" After that come {len(ims) - 1} more views of the same place, four on a picture."
     return jpg(cold_sheet(ims[0], size)), sheets, labels
 
 

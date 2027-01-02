@@ -4,7 +4,7 @@ import math, random
 import numpy as np
 from mathutils import Vector, Matrix
 
-import kit as k, stuff as s
+import kit as k, stuff as s, fire
 from kit import T, rot, at, Bag, prop, place, box, lathe, pipe, ball, sheet
 
 cos, sin, pi = math.cos, math.sin, math.pi
@@ -16,7 +16,7 @@ def between(a, b): a, b = Vector(a), Vector(b); return Matrix.Translation(a) @ (
 
 def stick(bag, a, b, line, sides=12):
     """A turned stick from a to b; line says how it swells on the way (radius, share of the way)."""
-    M, L = between(a, b); lathe("", [(r, t * L) for r, t in line], None, M, .002, sides, bag)
+    M, L = between(a, b); q = random.Random(round(sum(7.3 * v * (i + 1) for i, v in enumerate((*a, *b))), 4)); fat = q.uniform(.88, 1.16); lathe("", [(r * fat * q.uniform(.94, 1.07), min(1, max(0, t + (q.uniform(-.018, .018) if 0 < t < 1 else 0))) * L) for r, t in line], None, M, .002, sides, bag)      # whittled, so no two are alike
 
 
 SPINDLE = [(.0055, 0), (.0075, .35), (.0085, .45), (.0055, 1)]
@@ -24,24 +24,26 @@ TURNED = [(.012, 0), (.015, .12), (.020, .30), (.013, .36), (.021, .40), (.013, 
 
 
 def chairs():
-    wd = s.seat()
-    for name, arms in (("windsor", 0), ("windsor with arms", 1)):
+    dark, pale = s.wood((62, 42, 30), (26, 17, 12), .32, 1., "chairs, dark", 1.3, rubbed=("disc", .06, .20), whittled=1.), s.wood((184, 148, 104), (112, 78, 48), .16, 1., "chairs, pale", 1.3, rubbed=("disc", .06, .20), whittled=1.); wd = s.seat()      # bought one by one over the years
+    for name, arms, wd_, big in (("windsor", 0, wd, 1.), ("windsor, second", 0, wd, .985), ("windsor, third", 0, wd, 1.02), ("windsor, dark", 0, dark, 1.035), ("windsor, dark, second", 0, dark, .99), ("windsor, pale", 0, pale, .965), ("windsor, pale, second", 0, pale, 1.01), ("windsor with arms", 1, wd, 1.), ("windsor with arms, dark", 1, dark, 1.03)):
         with prop(name):
-            g = Bag(); W, D, H = (.44, .42, .45) if not arms else (.54, .45, .44)
+            q_ = random.Random(name); o_ = lambda v: q_.uniform(-v, v); g = Bag(); W, D, H = (.44, .42, .45) if not arms else (.54, .45, .44); skew, tall = o_(.030), 1 + o_(.045)                                # every chair came out a little different
             n, rings = (20, 5) if k.LIGHT else (56, 12)                       # the seat: a saddle hollowed out by hand
             def top(a, t): x, y = cos(a) * t, sin(a) * t; return (x * W / 2 * (1 + .06 * sin(a) * -1), y * D / 2, H - .016 * (1 - abs(t - .55) / .55) * (1 if t < 1 else 0) + .010 * max(0, -y) * (1 - min(1, abs(x) * 4)) - .010 * t ** 8)
             A = np.linspace(0, 2 * pi, n + 1); t = np.linspace(0, 1, rings + 1); P = np.array([[top(a, q) for a in A] for q in t]); g.grid(P, np.stack([P[..., 1], P[..., 0]], -1), .4, close=True); und = P[-1]; e = np.stack([und, und - [0, 0, .018], und * [.93, .93, 1] - [0, 0, .034]]); g.grid(e, np.stack([np.broadcast_to(A * .25, e.shape[:2]), e[..., 2]], -1), .4, close=True)
             leg = [(-.15, -.13, -.21, -.20), (.15, -.13, .21, -.20), (-.13, .13, -.18, .21), (.13, .13, .18, .21)]; j = []
+            leg = [tuple(v + o_(.008 if i < 2 else .016) for i, v in enumerate(l)) for l in leg]
             for x0, y0, x1, y1 in leg: stick(g, (x1, y1, 0), (x0, y0, H - .02), TURNED); j.append([Vector((x1, y1, 0)).lerp(Vector((x0, y0, H - .02)), q) for q in (.38, .45)])
             stick(g, j[0][0], j[2][0], [(.008, 0), (.014, .5), (.008, 1)]); stick(g, j[1][0], j[3][0], [(.008, 0), (.014, .5), (.008, 1)]); stick(g, (j[0][0] + j[2][0]) / 2, (j[1][0] + j[3][0]) / 2, [(.008, 0), (.014, .3), (.011, .5), (.014, .7), (.008, 1)])
-            hoop = [(-W * .43 * cos(pi * q) * (1 + .10 * sin(pi * q)), D * .38 + .02 + .13 * sin(pi * q), H + (.50 if not arms else .56) * sin(pi * q) ** .62) for q in np.linspace(0, 1, 19)]; pipe("", hoop, .012, None, bag=g, curve=False, flat=.85, sides=10)
-            for i in range(1, 8): q = i / 8; x = -W * .36 + W * .72 * q; h = min(hoop, key=lambda p: abs(p[0] - x * 1.12) if p[2] > H + .15 else 9); stick(g, (x, D * .40 - .02 * abs(q - .5), H - .01), h, SPINDLE, 8)
+            hoop = [(-W * .43 * cos(pi * q) * (1 + .10 * sin(pi * q)), D * .38 + .02 + .13 * sin(pi * q), H + (.50 if not arms else .56) * tall * sin(pi * q) ** .62) for q in np.linspace(0, 1, 19)]; hoop = [(x + skew * (z - H) * 2 + .006 * sin(9 * z + skew * 99), y, z) for x, y, z in hoop]; pipe("", hoop, .012, None, bag=g, curve=False, flat=.85, sides=10)
+            for i in range(1, 8): q = i / 8; x = -W * .36 + W * .72 * q; h = min(hoop, key=lambda p: abs(p[0] - x * 1.12) if p[2] > H + .15 else 9); stick(g, (x + o_(.007), D * .40 - .02 * abs(q - .5) + o_(.005), H - .01), h, SPINDLE, 8)
             if arms:
                 arm = [(-.27, -.12, H + .23), (-.285, .02, H + .235), (-.25, .17, H + .24), (-.12, .25, H + .245), (.12, .25, H + .245), (.25, .17, H + .24), (.285, .02, H + .235), (.27, -.12, H + .23)]; pipe("", arm, .021, None, bag=g, flat=.55)
                 for sg in (1, -1): stick(g, (sg * .22, -.10, H - .01), (sg * .272, -.09, H + .225), [(.010, 0), (.018, .4), (.010, .55), (.015, .75), (.009, 1)]); [stick(g, (sg * (.21 - .02 * i), .02 + i * .07, H - .01), (sg * (.283 - .025 * i), .03 + i * .08, H + .23), SPINDLE, 8) for i in range(2)]
-            g.done(name, wd)
-    with prop("bar stool"):
-        g = Bag(); H = .76; lathe("", [(0, H - .035), (.155, H - .035), (.172, H - .020), (.170, H), (.150, H + .006), (0, H - .004)], None, None, .008, bag=g); f = []
+            g.done(name, wd_, Matrix.Diagonal((big, 2 - big, big, 1)))
+    for name, wd, H in (("bar stool", wd, .76), ("bar stool, dark", dark, .735)):
+      with prop(name):
+        g = Bag(); lathe("", [(0, H - .035), (.155, H - .035), (.172, H - .020), (.170, H), (.150, H + .006), (0, H - .004)], None, None, .008, bag=g); f = []
         for i in range(4): a = pi / 4 + i * pi / 2; p, q = Vector((cos(a) * .20, sin(a) * .20, 0)), Vector((cos(a) * .115, sin(a) * .115, H - .03)); stick(g, p, q, TURNED); f.append((p, q))
         for z in (.26, .48): r = [a.lerp(b, z / H) for a, b in f]; [stick(g, r[i], r[(i + 1) % 4], [(.008, 0), (.012, .5), (.008, 1)], 10) for i in range(4)]
         g.done("bar stool", wd); c = Bag(); lathe("", [(.150, H + .004), (.158, H + .02), (.140, H + .045), (.08, H + .058), (0, H + .06)], None, None, .01, bag=c); c.done("stool cushion", s.leather()); lathe("nails", [(.158, H - .001), (.161, H + .004), (.158, H + .010)], s.brass(.2), None, 0)
@@ -52,15 +54,16 @@ def chairs():
 
 
 def tables():
-    top = s.wood((112, 66, 36), (46, 24, 14), .42, .9, "table top", 1.1, 1.0, 1., 1.); laid_ = s.wood((112, 66, 36), (46, 24, 14), .42, .9, "round top", 1.1, 1.0, 1., 1., boards=.146, rubbed=("rim", .20, .33))
-    with prop("table"):                                                     # cast iron, three legs, as in every pub since 1880
+    top = s.wood((112, 66, 36), (46, 24, 14), .42, .9, "table top", 1.1, 0., 0., 0., carved=True); laid_ = s.wood((112, 66, 36), (46, 24, 14), .42, .9, "round top", 1.1, 1.0, 1., 1., boards=.146, rubbed=("rim", .20, .33))
+    for kind, name_ in enumerate(("table", "table, second", "table, third")):
+      with prop(name_):                                                     # cast iron, three legs, as in every pub since 1880
         ir = s.black(); g = Bag()
         for i in range(3):
             a = pi / 2 + i * 2 * pi / 3; d = Vector((cos(a), sin(a), 0)); P = [d * .20 + Vector((0, 0, .715)), d * .235 + Vector((0, 0, .60)), d * .15 + Vector((0, 0, .42)), d * .16 + Vector((0, 0, .27)), d * .27 + Vector((0, 0, .10)), d * .315 + Vector((0, 0, .03))]; pipe("", P, .021, None, bag=g, flat=.7, taper=.9)
             lathe("", [(0, 0), (.030, 0), (.034, .015), (.026, .035), (0, .042)], None, Matrix.Translation(d * .32), .006, bag=g); lathe("", [(0, -.012), (.045, -.012), (.050, 0), (.045, .012), (0, .012)], None, Matrix.Translation(d * .235 + Vector((0, 0, .60))) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(), .004, 24, bag=g)
             pipe("", [d * .15 + Vector((0, 0, .42)), d * .10 + Vector((0, 0, .50)), d * .04 + Vector((0, 0, .47)), d * .06 + Vector((0, 0, .41))], .010, None, bag=g, taper=.5)
         lathe("", [(0, .30), (.10, .30), (.112, .31), (.10, .322), (0, .322)], None, None, .004, bag=g); lathe("", [(.14, .355), (.152, .355), (.152, .375), (.14, .375), (.14, .355)], None, None, .002, bag=g); lathe("", [(0, .705), (.24, .705), (.24, .716), (0, .716)], None, None, .003, bag=g); g.done("iron foot", ir)
-        k.laid(lathe("table top", [(0, .716), (.335, .716), (.345, .724), (.345, .742), (.335, .75), (0, .75)], laid_, None, .005), .4); lathe("brass rim", [(.3445, .720), (.349, .720), (.349, .746), (.3445, .746)], s.brass(.4), None, .001)
+        k.laid(lathe("table top", [(0, .716), (.335, .716), (.345, .724), (.345, .742), (.335, .75), (0, .75)], laid_, None, .005), .4) if k.SIMPLE else __import__("bench").slice_("table top", .345, .712, .750, 11 + kind)
     with prop("long table"):
         g = Bag(); L, W, H = 2.10, .78, .75; n = 4
         for i in range(n): g.box((L + k.R.uniform(-.004, .004), W / n - .002, .045), T(0, -W / 2 + (i + .5) * W / n, H - .0225 + k.R.uniform(-.001, .001)), .006, 2, long=0)
@@ -78,7 +81,7 @@ def tables():
 
 def burger(M, seed=5, bitten=False, tall=1.):
     """What it is all about. Every one is built by a different hurry: another lean, another bun. bitten: somebody has started."""
-    r = random.Random(seed); ph = [r.uniform(0, 6) for _ in range(6)] if seed != 5 else [1, 2, .5, 1, 2, 0]; tan_ = r.uniform(-14, 14); bun = s.plain((190 + tan_, 112 + tan_, 48 + tan_ * .6), .42, "bun"); n = 24 if k.LIGHT else 96; A = np.linspace(0, 2 * pi, n + 1)
+    r = random.Random(seed); ph = [r.uniform(0, 6) for _ in range(6)] if seed != 5 else [1, 2, .5, 1, 2, 0]; tan_ = r.uniform(-14, 14); bun = s.plain((190 + tan_, 112 + tan_, 48 + tan_ * .6), .42, "bun"); n = 96 if not k.LIGHT else (60 if bitten else 28) if not k.SIMPLE else (36 if bitten else 20); A = np.linspace(0, 2 * pi, n + 1)
     bite = [(Vector((.012 + q * .024, -.068 + abs(q) * .010)), .034) for q in (-1, 0, 1)]
     def lim(a):                                                             # how far from the middle there is still burger
         if not bitten: return 1.
@@ -92,7 +95,7 @@ def burger(M, seed=5, bitten=False, tall=1.):
             p = np.array(p, float)
             if i in (0, len(line) - 1): L.append(p); continue
             u, v = np.array(line[i - 1]) - p, np.array(line[i + 1]) - p; q = min(.007, .45 * np.linalg.norm(u), .45 * np.linalg.norm(v)); u, v = p + u / np.linalg.norm(u) * q, p + v / np.linalg.norm(v) * q; L += [(1 - w) ** 2 * u + 2 * w * (1 - w) * p + w * w * v for w in (0, .33, .67, 1)]
-        ox, oy = lean(0); R_ = np.array([[min(p[0] * (1 + .018 * sin(2 * a + ph[0]) + .012 * sin(3 * a + ph[1])), q) for a, q in zip(A, LIM)] for p in L]); Z = np.array([p[1] for p in L])[:, None]; P = np.stack([R_ * np.cos(A) + ox, R_ * np.sin(A) + oy, z0 + Z * tall + tilt * R_ * np.sin(A + ph[2])], -1); g = Bag(); g.grid(P, np.stack([R_, np.broadcast_to(A * .05, R_.shape)], -1), .5, close=True); g.done(name, mat, M)
+        ox, oy = lean(0); R_ = np.array([[min(p[0] * (1 + .018 * sin(2 * a + ph[0]) + .012 * sin(3 * a + ph[1])), q) for a, q in zip(A, LIM)] for p in L]); dent = random.Random(len(line) * 31 + seed); u_ = np.linspace(0, 1, len(L))[:, None]; R_ = R_ * (1 - sum(.045 * np.exp(-(((A - dent.uniform(0, 2 * pi) + pi) % (2 * pi) - pi) ** 2 / .07 + (u_ - dent.uniform(.35, .8)) ** 2 / .012)) for _ in range(7))); Z = np.array([p[1] for p in L])[:, None]; P = np.stack([R_ * np.cos(A) + ox, R_ * np.sin(A) + oy, z0 + Z * tall + tilt * R_ * np.sin(A + ph[2])], -1); g = Bag(); g.grid(P, np.stack([R_, np.broadcast_to(A * .05, R_.shape)], -1), .5, close=True); g.done(name, mat, M)
         if bitten:                                                          # the crumb inside, where the teeth went
             hit = [i for i in range(n + 1) if LIM[i] < line[1][0] * .97]
             if hit:
@@ -111,13 +114,13 @@ def burger(M, seed=5, bitten=False, tall=1.):
 
 
 def tableware():
-    gl, beer, head, stout, cr = s.glass(), s.glass((206, 110, 26), .0, "bitter"), s.plain((240, 226, 192), .7, "froth"), s.plain((22, 12, 9), .08, "stout"), s.plain((232, 210, 164), .6, "cream")
+    gl, beer, head, stout, cr = s.blown(), s.resin((206, 104, 24), "bitter"), s.plain((240, 226, 192), .7, "froth"), s.plain((22, 12, 9), .08, "stout"), s.plain((232, 210, 164), .6, "cream")
     for name, liquid, froth, full in (("pint", beer, head, .86), ("stout", stout, cr, .92), ("half drunk pint", beer, head, .45), ("empty glass", None, None, 0)):
         with prop(name):
-            lathe("glass", [(0, 0), (.030, 0), (.031, .004), (.036, .09), (.041, .112), (.0405, .122), (.043, .150), (.0415, .150), (.0385, .121), (.0388, .111), (.0335, .09), (.0288, .010), (0, .010)], gl, None, .0012)
+            lathe("glass", [(0, 0), (.0285, 0), (.0300, .0002), (.0306, .0012), (.031, .004), (.036, .09), (.041, .112), (.0405, .122), (.043, .150), (.0415, .150), (.0385, .121), (.0388, .111), (.0335, .09), (.0288, .010), (0, .010)], gl, None, .0012)
             if liquid:
-                h = .010 + full * .130; rr = lambda z: np.interp(z, [.010, .09, .111, .121, .15], [.0286, .0333, .0386, .0383, .0412]); zs = [z for z in (.010, .05, .09, .111, .121) if z < h - .012] + [h - .012]; lathe("beer", [(0, .0102)] + [(rr(z) - .0002, z) for z in zs] + [(0, h - .012)], liquid, None, 0); lathe("froth", [(0, h - .012), (rr(h - .012) - .0002, h - .012), (rr(h) - .0002, h + .002), (rr(h) * .8, h + .004), (0, h + .003)], froth, None, .001)
-    with prop("wine glass"): lathe("wine glass", [(0, 0), (.034, 0), (.033, .003), (.005, .008), (.004, .075), (.012, .085), (.036, .115), (.038, .14), (.031, .175), (.030, .175), (.0365, .14), (.034, .117), (.010, .090), (0, .089)], gl, None, .001)
+                h = .010 + full * .130; rr = lambda z: np.interp(z, [.004, .09, .112, .122, .15], [.0304, .0354, .0404, .0399, .0424]); zs = [z for z in (.010, .05, .09, .111, .121) if z < h - .012] + [h - .012]; lathe("beer", [(0, .0102)] + [(rr(z) - .0002, z) for z in zs] + [(0, h - .012)], liquid, None, 0); lathe("froth", [(0, h - .012), (rr(h - .012) - .0002, h - .012), (rr(h) - .0002, h + .002), (rr(h) * .8, h + .004), (0, h + .003)], froth, None, .001)
+    with prop("wine glass"): lathe("foot", [(.0345, .0004), (.0350, .0012), (.0345, .0019), (.030, .0030), (.018, .0058), (.0085, .0105), (.0056, .0165)], gl, None, 0); lathe("stem", [(.0056, .0165), (.0046, .024), (.0042, .046), (.0048, .068), (.0078, .080), (.0120, .0855)], s.solid_glass(), None, 0); lathe("wine glass", [(.0120, .0855), (.022, .094), (.036, .117), (.038, .14), (.031, .175), (.030, .175), (.0365, .14), (.034, .119), (.020, .0975), (.008, .090), (0, .0885)], gl, None, .001)
     with prop("tankard"):
         pw = s.pewter(); lathe("tankard", [(0, 0), (.052, 0), (.054, .008), (.046, .016), (.043, .10), (.042, .13), (.0445, .134), (.041, .134), (.040, .10), (.042, .018), (0, .014)], pw, None, .002); pipe("handle", [(.043, 0, .118), (.075, 0, .120), (.088, 0, .085), (.075, 0, .045), (.045, 0, .032)], .0055, pw)
     for name, seed, chips, x0, turn, flag, tall in (("burger plate", 5, 26, -.025, 0, 1, 1.), ("burger plate, second", 11, 34, -.034, 70, 0, .92), ("burger plate, third", 23, 17, -.012, 200, 1, 1.09), ("burger plate, half eaten", 31, 8, -.030, 10, 0, .97)):
@@ -128,8 +131,7 @@ def tableware():
             if flag: pipe("flag stick", [(x0, .01, .08 * tall), (x0 + .004 * (seed % 3 - 1), .012, .162)], .0014, s.pine(), curve=False, sides=6); k.sheet("flag", lambda u, v: (x0 + .003 + .042 * u, .012 + .003 * math.sin(5 * u + seed), .160 - .026 * v + .013 * (2 * v - 1) * u * (u > .6) * -.6), 10, 4, s.plain((228, 112, 48), .7, "orange flag"), None, (.04, .03), .001)
             else: [lathe("gherkin", [(0, 0), (.011, 0), (.012, .0015), (.011, .003), (0, .003)], s.plain((112, 132, 52), .3, "gherkin"), T(.02 + i * .017, -.082 - i * .004, .0125) @ rot(8 * i, "X"), .001, 18) for i in range(3)]
             if eaten: g = Bag(); [g.box([r.uniform(.002, .006) for _ in range(3)], T(r.gauss(.01, .045), r.gauss(-.05, .03), .0125) @ rot(r.uniform(0, 360)), .0006, 1) for _ in range(26)]; g.done("crumbs", s.plain((214, 160, 92), .8, "crumbs")); k.lathe("sauce", [(0, .0102), (.020, .0104), (.023, .0098)], s.plain((150, 22, 14), .2, "ketchup"), T(.060, -.062, 0), 0, 24)
-    with prop("beer mat"): lathe("beer mat", [(0, 0), (.047, 0), (.047, .0014), (0, .0014)], s.shown("beermat.png"), None, 0) if False else k.picture("beer mat", .094, .094, s.shown("beermat.png"), T(0, 0, .0016) @ rot(-90, "X"))
-    with prop("candle"): lathe("candle stick", [(0, 0), (.048, 0), (.050, .006), (.018, .012), (.009, .03), (.015, .05), (.009, .07), (.018, .085), (.018, .095), (.011, .095), (.011, .085), (0, .085)], s.brass(.2), None, .003); lathe("candle", [(0, .085), (.0105, .085), (.0105, .20), (.008, .205), (0, .204)], s.plain((236, 226, 200), .5, "wax"), None, .002); flame_at(T(0, 0, .205), .034, .008)
+    with prop("candle"): lathe("candle stick", [(0, 0), (.048, 0), (.050, .006), (.018, .012), (.009, .03), (.015, .05), (.009, .07), (.018, .085), (.018, .095), (.011, .095), (.011, .085), (0, .085)], s.brass(.2), None, .003); lathe("candle", [(0, .085), (.0105, .085), (.0105, .20), (.008, .205), (0, .204)], s.plain((236, 226, 200), .5, "wax"), None, .002); fire.candle(T(0, 0, .203), .036, .0092)
     with prop("cutlery jar"):
         lathe("jar", [(0, 0), (.045, 0), (.048, .01), (.046, .12), (.050, .13), (.043, .13), (.041, .012), (0, .012)], s.enamel((232, 226, 208)), None, .003)
         for i in range(8): a = i * .8; pipe("fork", [(cos(a) * .015, sin(a) * .015, .02), (cos(a) * .036, sin(a) * .036, .20)], .004, s.steel(.2), curve=False, sides=6, flat=.4)
@@ -140,37 +142,34 @@ def tableware():
     with prop("mug"): lathe("mug", [(0, 0), (.036, 0), (.040, .006), (.041, .085), (.042, .092), (.038, .092), (.037, .010), (0, .009)], s.enamel((236, 230, 216)), None, .003); pipe("handle", [(.040, 0, .078), (.066, 0, .074), (.068, 0, .036), (.041, 0, .022)], .005, s.enamel((236, 230, 216)), flat=1.4); lathe("tea", [(0, .078), (.0375, .078)], s.plain((122, 74, 40), .1, "tea"), None, 0)
 
 
-def flame_at(M, h, r, n=1, seed=0):
-    g = Bag(); q = random.Random(seed)
-    for _ in range(n):
-        lean = (q.uniform(-.2, .2) * h, q.uniform(-.2, .2) * h) if n > 1 else (0, 0); hh = h * (q.uniform(.6, 1.1) if n > 1 else 1); big = h > .1; A = np.linspace(0, 2 * pi, 13); t = np.linspace(0, 1, 26 if big else 14); w, ph = (h * .055 if big else 0), q.uniform(0, 6); wide = lambda u: r * (sin(pi * min(1, u ** .8 * .86 + .14)) ** (1.25 if big else .8)) * (1 - u ** 3)
-        P = np.array([[(cos(a) * wide(u) * .55 + lean[0] * u * u + w * u * sin(5.2 * u + ph + 1.7), sin(a) * wide(u) + lean[1] * u * u + w * 1.6 * u * sin(6.5 * u + ph), u * hh) for a in A] for u in t]); g.grid(P, np.stack(np.broadcast_arrays(A[None] * .1, t[:, None]), -1), None, close=True)
-    o = g.done("flame", s.flame(), M); o.visible_shadow = False; return o
-
-
 # ---- light ----
 
 SMART = (255, 190, 122)
 def bulb(M, power=30., big=1., colour=SMART):
     """Clear thin glass, one warm thread of light bent twice inside it, and the thin ring that gives it away: it listens to the house. The room is lit by lamps nobody sees; this one only has to look lit."""
     N = M @ Matrix.Scale(big, 4); n = 24 if k.LIGHT else 48
-    lathe("bulb", [(.0145, 0), (.0150, .012), (.026, .036), (.0405, .062), (.0445, .080), (.0405, .098), (.026, .112), (.010, .1175), (0, .118)], s.thin_glass(), N, .008, n).visible_shadow = False; lathe("stem", [(0, .0), (.0075, .002), (.0055, .016), (.0030, .026), (0, .028)], s.thin_glass(), N, .001, 12).visible_shadow = False
+    lathe("bulb", [(.0145, 0), (.0150, .012), (.026, .036), (.0405, .062), (.0445, .080), (.0405, .098), (.026, .112), (.011, .1168), (.0042, .1195), (.0030, .1235), (.0014, .1262), (0, .1266)], s.thin_glass(), N, .008, n).visible_shadow = False; lathe("stem", [(0, .0), (.0075, .002), (.0055, .016), (.0030, .026), (0, .028)], s.thin_glass(), N, .001, 12).visible_shadow = False
     p = lambda t: ((.0175 * sin(2 * pi * t * 1.5 + .3) * (.55 + .45 * sin(pi * t))), .0085 * cos(2 * pi * t * 1.5) * sin(pi * t), .034 + .050 * sin(pi * t) + .004 * cos(6 * pi * t)); pts = [p(t) for t in np.linspace(0, 1, 16 if k.LIGHT else 70)]; pipe("thread of light", pts, .00125, s.glow((255, 112, 26), power * .085), N, curve=False, sides=8)
-    [pipe("wire", [(q * .0022, 0, .020), Vector(p(0 if q > 0 else 1))], .0005, s.steel(.1), N, curve=False, sides=5) for q in (1, -1)]; lathe("socket", [(0, -.045), (.0165, -.045), (.0185, -.04), (.0185, -.030), (.0170, -.027), (.0185, -.024), (.0185, -.006), (.0165, 0), (0, 0)], s.brass(.1), N, .002); lathe("smart ring", [(.0188, -.020), (.0198, -.020), (.0198, -.0165), (.0188, -.0165)], s.glow((120, 220, 255), 4., "smart ring"), N, 0)
+    [pipe("wire", [(q * .0022, 0, .020), Vector(p(0 if q > 0 else 1))], .0005, s.steel(.1), N, curve=False, sides=5) for q in (1, -1)]; lathe("socket", [(0, -.045), (.0165, -.045), (.0185, -.04), (.0185, -.030), (.0170, -.027), (.0185, -.024), (.0185, -.006), (.0165, 0), (0, 0)], s.brass(.1), N, .002); lathe("smart ring", [(.0188, -.020), (.0198, -.020), (.0198, -.0165), (.0188, -.0165)], s.glow((70, 168, 172), .5, "smart ring"), N, 0)
 
 
 def lights():
     br, ir = s.brass(.5), s.black()
     with prop("chandelier"):                                                 # an old ship's wheel, hung flat on ropes, with eight smart bulbs
-        import canon; wd = canon.red_wood(); g = Bag(); N = 8
+        wd = s.oak(); g = Bag(); N = 8
         for r0, r1, z in ((.44, .50, .045), (.13, .17, .04)): lathe("", [(r0, -z / 2), (r1, -z / 2), (r1, z / 2), (r0, z / 2), (r0, -z / 2)], None, None, .006, 24 if k.LIGHT else 72, g, bent=True)
         for i in range(N): a = i * 2 * pi / N; d = Vector((cos(a), sin(a), 0)); stick(g, d * .06, d * .47, [(.016, 0), (.016, .2), (.024, .4), (.014, .55), (.020, .8), (.015, 1)]); stick(g, d * .49, d * .66, [(.012, 0), (.012, .15), (.020, .5), (.017, .8), (.008, 1)])
         lathe("", [(0, -.05), (.075, -.05), (.08, -.02), (.08, .02), (.075, .05), (0, .05)], None, None, .008, bag=g); g.done("old wheel", wd)
-        for z in (-.024, .024): lathe("brass ring", [(.455, z - .002), (.485, z - .002), (.485, z + .002), (.455, z + .002), (.455, z - .002)], br, None, .0005)
-        lathe("strip of light", [(.446, -.027), (.452, -.027), (.452, -.0235), (.446, -.0235), (.446, -.027)], s.glow((255, 166, 86), 3.4), None, 0, 72); lathe("cap", [(0, .05), (.05, .05), (.052, .06), (.02, .075), (.012, .10), (0, .10)], br, None, .003)
+        for z in (-.025, .025): lathe("brass ring", [(.450, z - .005), (.490, z - .005), (.490, z + .005), (.450, z + .005), (.450, z - .005)], br, None, .002)
+        g, p = Bag(), Bag()                                                  # the rim is eight pieces of oak, pegged together
+        for i in range(N):
+            a = (i + .5) * 360 / N; J = rot(a) @ T(.470, 0, 0); g.box((.0655, .0045, .0485), J, .001, 1)
+            for q in (-.030, .030): lathe("", [(0, 0), (.0065, 0), (.006, .004), (0, .005)], None, J @ T(.0315, q, 0) @ rot(90, "Y"), .001, 8, p)
+        g.done("joints", s.plain((24, 16, 12), .9, "shadow")); p.done("pegs", s.pine())
+        lathe("cap", [(0, .05), (.05, .05), (.052, .06), (.02, .075), (.012, .10), (0, .10)], br, None, .003)
         for i in range(N): a = (i + .5) * 2 * pi / N; p = (.47 * cos(a), .47 * sin(a)); lathe("cup", [(0, .02), (.012, .02), (.03, .032), (.036, .046), (0, .046)], br, T(*p, 0), .002); bulb(T(*p, .09), 60., .9)
-        for i in range(4): a = (i + .25) * pi / 2; pipe("rope", [(.46 * cos(a), .46 * sin(a), .02), (0, 0, .62)], .009, s.cloth((150, 118, 76), 300, .2, "rope"), curve=False, sides=8)
-        lathe("ring", [(.022, .60), (.032, .60), (.032, .625), (.022, .625), (.022, .60)], ir, None, .002); k.lamp("chandelier light", "POINT", T(0, 0, .19), 34, (1, .66, .36), .22, tag="evening house"); k.lamp("chandelier, down", "AREA", T(0, 0, -.06), 9, (1, .66, .36), .8, tag="evening house")
+        for i in range(4): a = (i + .25) * pi / 2; k.rope("rope", [(.46 * cos(a), .46 * sin(a), .02), (0, 0, .62)], .010, curve=False, seed=i)
+        lathe("ring", [(.022, .60), (.032, .60), (.032, .625), (.022, .625), (.022, .60)], ir, None, .002); [k.lamp("light of a bulb", "POINT", T(.47 * cos(a), .47 * sin(a), .165), 4.6, (1, .66, .36), .035, tag="evening house") for a in [(i + .5) * 2 * pi / N for i in range(N)]]; k.lamp("chandelier, down", "AREA", T(0, 0, -.06), 17, (1, .66, .36), .8, tag="evening house")
     with prop("wall lantern"): place("ship lantern", T(0, -.15, -.30)); pipe("bracket", [(0, 0, -.06), (0, -.05, .02), (0, -.12, .035), (0, -.15, .005)], .009, ir); lathe("rose", [(0, 0), (.045, 0), (.048, .006), (.03, .014), (0, .016)], ir, T(0, 0, -.06) @ rot(90, "X"), .003)
     with prop("pendant"):                                                    # over the counter: old ship's glass, new light
         lathe("shade", [(.012, .16), (.03, .155), (.06, .13), (.115, .04), (.118, .03), (.113, .03), (.108, .04), (.055, .124), (.026, .148), (.012, .15)], s.enamel((40, 74, 62), .9), None, .003); lathe("shade, inside", [(.105, .035), (.055, .118), (.02, .142)], s.plain((240, 232, 210), .3, "white enamel"), None, .003); lathe("neck", [(.012, .15), (.018, .15), (.018, .20), (.008, .215), (0, .215)], br, None, .002); bulb(T(0, 0, .145) @ rot(180, "X") @ T(0, 0, .045), 60., .8); k.lamp("pendant light", "SPOT", T(0, 0, .06), 26, (1, .70, .40), .05, spot=125, soft=.7, tag="evening house")
@@ -195,16 +194,16 @@ def sea():
     with prop("block and tackle"):
         for z in (0, -.55):
             for sg in (1, -1): lathe("cheek", [(0, 0), (.05, 0), (.062, .008), (.05, .016), (0, .016)], s.seat(), T(sg * .018 - .008, 0, z) @ rot(90, "Y"), .004, squash=1.); lathe("sheave", [(0, -.012), (.045, -.012), (.038, 0), (.045, .012), (0, .012)], s.brass(.1), T(0, 0, z) @ rot(90, "Y"), .002)
-        for x in (-.008, .004): pipe("rope", [(x, -.045, 0), (x, -.045, -.55)], .007, s.cloth((150, 118, 76), 300, .2, "rope"), curve=False, sides=8); pipe("rope", [(x, .045, 0), (x, .045, -.55)], .007, s.cloth((150, 118, 76), 300, .2, "rope"), curve=False, sides=8)
+        for x in (-.008, .004): k.rope("rope", [(x, -.045, 0), (x, -.045, -.55)], .007, curve=False); k.rope("rope", [(x, .045, 0), (x, .045, -.55)], .007, curve=False, seed=2)
         pipe("hook", [(0, 0, -.61), (0, 0, -.68), (.03, 0, -.72), (0, 0, -.75), (-.03, 0, -.72)], .007, s.iron(.2)); pipe("eye", [(0, 0, .06), (0, 0, .16)], .006, s.iron(.2), curve=False)
     with prop("rope coil"):
         P = []; r = random.Random(4)
         for i in range(8 * (10 if k.LIGHT else 28)): t = i / (10 if k.LIGHT else 28); a = 2 * pi * t; q = .17 + .02 * sin(t * 2.1) + r.uniform(-.002, .002); P.append((cos(a) * q, sin(a) * q, .016 + .024 * (t % 4) + .001 * sin(9 * a)))
-        pipe("rope coil", P, .013, s.cloth((150, 118, 76), 300, .2, "rope"), curve=False, sides=8)
+        k.rope("rope coil", P, .013, curve=False, frayed=.05)
     with prop("ship bell"):
-        br = s.brass(.3, .7, .3); lathe("bell", [(.115, 0), (.118, .006), (.100, .03), (.076, .08), (.068, .13), (.055, .155), (.02, .165), (0, .166), (0, .158), (.05, .148), (.062, .128), (.070, .08), (.094, .03), (.110, 0)], br, None, .003); lathe("clapper", [(0, -.02), (.014, -.015), (.012, .0), (.004, .01), (.003, .15), (0, .15)], s.iron(.1), None, .002); pipe("pull", [(0, 0, -.02), (.004, 0, -.12), (0, 0, -.24)], .006, s.cloth((150, 118, 76), 300, .2, "rope"), sides=8); ball("knot", .014, s.cloth((150, 118, 76), 300, .2, "rope"), T(0, 0, -.25)); pipe("bracket", [(0, 0, .166), (0, 0, .20), (0, .10, .215), (0, .20, .20)], .010, br); lathe("rose", [(0, 0), (.045, 0), (.04, .012), (0, .012)], br, T(0, .20, .20) @ rot(90, "X"), .003)
+        br = s.brass(.3, .7, .3); lathe("bell", [(.115, 0), (.118, .006), (.100, .03), (.076, .08), (.068, .13), (.055, .155), (.02, .165), (0, .166), (0, .158), (.05, .148), (.062, .128), (.070, .08), (.094, .03), (.110, 0)], br, None, .003); lathe("clapper", [(0, -.02), (.014, -.015), (.012, .0), (.004, .01), (.003, .15), (0, .15)], s.iron(.1), None, .002); k.rope("pull", [(0, 0, -.02), (.004, 0, -.12), (0, 0, -.24)], .0065); ball("knot", .014, s.cloth((150, 118, 76), 300, .2, "rope"), T(0, 0, -.25)); pipe("bracket", [(0, 0, .166), (0, 0, .20), (0, .10, .215), (0, .20, .20)], .010, br); lathe("rose", [(0, 0), (.045, 0), (.04, .012), (0, .012)], br, T(0, .20, .20) @ rot(90, "X"), .003)
     with prop("clock"):                                                      # an Act of Parliament clock: big face, short trunk
-        g = Bag(); lathe("", [(0, 0), (.30, 0), (.305, .02), (.28, .045), (.262, .045), (.262, .025), (0, .025)], None, rot(90, "X"), .006, bag=g); g.box((.20, .10, .46), T(0, -.05, -.44), .008, 2, long=2); g.box((.26, .12, .04), T(0, -.055, -.68), .01, 2); g.done("clock case", s.paint((16, 18, 18), .8, "japanned", .3)); k.picture("clock face", .52, .52, s.shown("clock.png", rough=.4), T(0, -.0265, 0)); pipe("hour hand", [(0, -.034, 0), (.055, -.034, .115)], .006, s.gilt(), curve=False, flat=.3, taper=.4); pipe("minute hand", [(0, -.038, 0), (-.20, -.038, .045)], .005, s.gilt(), curve=False, flat=.3, taper=.3); lathe("boss", [(0, 0), (.012, 0), (.01, .008), (0, .01)], s.gilt(), T(0, -.036, 0) @ rot(90, "X"), .001); k.letters("clock maker", "Reliaburger", .05, s.gilt(), T(0, -.102, -.36), "IMFeENit28P", .002, .0005)
+        g = Bag(); lathe("", [(0, 0), (.30, 0), (.305, .02), (.28, .045), (.262, .045), (.262, .025), (0, .025)], None, rot(90, "X"), .006, bag=g); g.box((.20, .040, .38), T(0, -.020, -.455), .008, 2, long=2); g.box((.25, .055, .035), T(0, -.028, -.655), .010, 2); g.done("clock case", s.paint((16, 18, 18), .8, "japanned", .3)); k.round_picture("clock face", .264, s.shown("clock.png", rough=.4), T(0, -.0265, 0), .26); pipe("hour hand", [(0, -.034, 0), (.055, -.034, .115)], .006, s.gilt(), curve=False, flat=.3, taper=.4); pipe("minute hand", [(0, -.038, 0), (-.20, -.038, .045)], .005, s.gilt(), curve=False, flat=.3, taper=.3); lathe("boss", [(0, 0), (.012, 0), (.01, .008), (0, .01)], s.gilt(), T(0, -.036, 0) @ rot(90, "X"), .001); k.letters("clock maker", "Reliaburger", .05, s.gilt(), T(0, -.0415, -.44), "IMFeENit28P", .002, .0005)
 
 
 def plants():
@@ -231,4 +230,4 @@ def books(n, M, seed=0, low=.17, high=.27, deep=.17):
 
 
 def build():
-    import canon; canon.build(); chairs(); tables(); tableware(); lights(); sea(); plants()
+    import canon; canon.build(); chairs(); tables(); tableware(); lights(); sea(); plants(); __import__("bench").build()

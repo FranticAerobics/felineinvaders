@@ -11,14 +11,14 @@ import array, base64, functools, gzip, http.server, json, os, random, sys, threa
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..")); import shot
-WALK = os.path.normpath(os.path.join(HERE, "../../models/pub/walk")); ROOMS = "street bar back hall kitchen toilets workshop beer corridor miko theirs attic".split()
+WALK = os.path.normpath(os.path.join(HERE, "../../models/pub/walk")); ROOMS = "street bar back hall kitchen toilets workshop beer corridor miko theirs bath attic".split()
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
 
-def door(): return P.js("document.getElementById('how')?.textContent") == "The door is open"
+def door(): return P.js("!!window.pub && pub.state.ready")
 
 
 def come_in(w, h, dpr=1, phone=False):
@@ -31,7 +31,7 @@ def go_in(): P.js("pub.open()"); P.idle(time.time() + 1.5)
 
 
 def everything():
-    n = P.js("fetch('rooms.json').then(q=>q.json()).then(q=>new Set(q.map(r=>r.room)).size)"); end = time.time() + 120
+    n = P.js("fetch('rooms.json').then(q=>q.json()).then(q=>new Set(q.map(r=>r.room).filter(Boolean)).size)"); end = time.time() + 120
     while time.time() < end and P.js("Object.values(pub.loaded).filter(q=>q.done).length") < n: time.sleep(.5)
 
 

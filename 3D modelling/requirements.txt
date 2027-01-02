@@ -9,3 +9,4 @@ svgpathtools==1.8.0
 trimesh==4.12.2
 fonttools==4.60.2
 meshoptimizer==0.2.30a0
+moderngl==5.13.0

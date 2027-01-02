@@ -12,6 +12,8 @@ It is not a perfectionist. Around 80 out of 100 goes out. Around 50, where it st
 4. **Build.** From the blueprint, by whoever builds: a Claude, a local model, a person.
 5. **Look.** `python3 desk.py look front.png left.png right.png --brief briefs/x.md --model piece.npz` compares the result with the brief and the blueprint. *Let it go*, *one round* (at most three fixes, each naming the part, what it is, what to make it), or *stop* (back to the blueprint). There is one round, never two; after that the owner decides.
 
+A place with many rooms goes in as many pictures (`look bar.png kitchen.png attic.png ...`). The first five share a sheet; every further one is shown large as well, four to a sheet, so that no room is judged by its stamp.
+
 Without a brief: `python3 desk.py look picture.png --name "Taxi" --asked "what was asked for"`. A video goes in the same way.
 
 A thing for a film, print or a game also needs close-ups: `--close close-1.png close-2.png`, two to six of the spots where parts meet (`../3D modelling/scripts/props/photos.py` takes them). They get a score of their own, and the lower one counts. `--no-close "why"` when there are none. For a thing that will be built in 3D, `pick --object` also measures whether the picked picture shows one whole thing on a plain ground.

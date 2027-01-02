@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """The pub moves to another machine. The repo has everything the house is made from; what takes over an hour to make again travels as a kit of small pieces, through any drive.
 
-    python carry.py pack [folder]        the browser version and what the visitor can see, in pieces of 6.5 MB, into models/pub/raw/kit
+    python carry.py pack [folder]        the browser version in pieces of 6.5 MB, into models/pub/raw/kit
     python carry.py unpack <folder>      the newest whole kit in the folder, put back where it belongs. The names of the files do not matter
     python carry.py news <folder>        ends well if the folder has a whole kit that is not the one in place here
     python carry.py mark gravy|house|walk      writes down which house a file was made from. make.sh does that
@@ -10,10 +10,10 @@
 import datetime, glob, gzip, hashlib, io, os, re, sys, tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); PUB = os.path.normpath(os.path.join(HERE, "../../models/pub")); RAW = os.path.join(PUB, "raw"); SIZE = 6_500_000
-NOT_THE_HOUSE = ("carry.py", "check.py", "light.py", "look.py", "maps.py", "shoot.py", "walk.py", "web.py", "cameras.py")      # they look at it, they do not build it
+NOT_THE_HOUSE = ("carry.py", "check.py", "light.py", "look.py", "maps.py", "shoot.py", "walk.py", "web.py", "cameras.py", "lens.py", "eyes.py", "shot.py", "surfaces.py", "clip.py")      # they look at it, they do not build it
 NOT_GRAVY = ("poses.py", "stage.py", "clip.py", "turntable.py", "pack.py", "reaching.py", "reaching_bones.py", "reaching.npz")          # what only photographs him, and a body the sleeping one takes nothing from
 MADE = {"gravy": ("../gravy/gravy-lying.blend", "gravy.from"), "house": ("pub.blend", "house.from"), "walk": ("walk/rooms.json", "walk.from")}
-PAGE = (".webp", ".shape.json", "rooms.json", "sizes.json")
+PAGE = (".webp", ".shape.json", "rooms.json", "sizes.json", "round.json")
 
 
 def word(what):
@@ -41,7 +41,7 @@ def pack(to):
     with tarfile.open(fileobj=b, mode="w:xz", preset=6) as t:
         for f in sorted(os.listdir(walk)):
             if f.endswith(PAGE): t.add(os.path.join(walk, f), "walk/" + f)
-        for f in ("known.npz", "walk.from"):
+        for f in ("walk.from",):
             if os.path.exists(os.path.join(RAW, f)): t.add(os.path.join(RAW, f), "raw/" + f)
     b = b.getvalue(); n = -(-len(b) // SIZE); word = hashlib.sha256(b).hexdigest()[:12]
     here(word)

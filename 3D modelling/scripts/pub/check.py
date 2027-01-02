@@ -44,6 +44,14 @@ def loose():
 def inside():
     """A corner of one thing is inside another when a line drawn from it in any direction leaves the other an odd number of times."""
     lo, hi = np.array([g[1].min(0) for g in G]), np.array([g[1].max(0) for g in G]); D = [Vector(d).normalized() for d in ((.31, .52, .79), (-.63, .21, .74), (.11, -.83, .54))]; trees = {}
+    some = {}
+    def skin(a):
+        """The corners of a thing and points all over it: a flat picture has corners only at its edges, and a beam can cross it in the middle."""
+        if a not in some:
+            _, v, t = G[a]; p = v[t]; w = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1); r = np.random.default_rng(a); n = 700
+            if w.sum() > 0: f = r.choice(len(t), n, p=w / w.sum()); u = np.sqrt(r.random((n, 1))); z = r.random((n, 1)); some[a] = np.concatenate([v[:: max(1, len(v) // 1500)], p[f, 0] * (1 - u) + p[f, 1] * u * (1 - z) + p[f, 2] * u * z])
+            else: some[a] = v
+        return some[a]
     def within(B, p):
         for d in D:
             n, q = 0, Vector(p)
@@ -57,10 +65,10 @@ def inside():
         for b in np.nonzero(np.all(lo < hi[a] - DEEP, 1) & np.all(hi > lo[a] + DEEP, 1))[0]:
             nb, w, t = G[b]
             if na == nb or len(t) < 8 or HOUSE.search(nb) or HOUSE.search(na): continue
-            q = v[np.all(v > lo[b] + .008, 1) & np.all(v < hi[b] - .008, 1)]
+            q = skin(a); q = q[np.all(q > lo[b] + .004, 1) & np.all(q < hi[b] - .004, 1)]
             if not len(q): continue
             if b not in trees: trees[b] = BVHTree.FromPolygons(w.tolist(), t.tolist())
-            q = q[:: max(1, len(q) // 50)]; deep = [(trees[b].find_nearest(Vector(p))[3], p) for p in q if within(trees[b], p)]; top = max(deep, key=lambda x: x[0], default=(0, 0)); k = f"{plain(na)} in {plain(nb)}"
+            q = q[:: max(1, len(q) // 90)]; deep = [(trees[b].find_nearest(Vector(p))[3], p) for p in q if within(trees[b], p)]; top = max(deep, key=lambda x: x[0], default=(0, 0)); k = f"{plain(na)} in {plain(nb)}"
             if top[0] > DEEP and top[0] > found.get(k, (0, 0))[0]: found[k] = top
 
 

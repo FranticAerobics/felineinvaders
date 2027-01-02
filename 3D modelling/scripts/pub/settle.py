@@ -23,8 +23,21 @@ def floor_turn(p, e=.05):
     h = lambda dx, dy: field(np.array(p) + (dx, dy, 0))[2]; n = Vector((-(h(e, 0) - h(-e, 0)) / 2 / e, -(h(0, e) - h(0, -e)) / 2 / e, 1.)).normalized(); return Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
 
 
+LONG = {"long table": (.80, 1.05, .40), "bench": (.80, .95, .16), "table": (.25, .35, .35)}      # how far out its feet stand, and half its length and depth
+
+
+def stiff(M, feet):
+    """A long table does not bend with the floor: it finds its level on all its feet."""
+    at = np.array(M.translation); d = np.mean([field(np.array(M @ Vector((q * feet, 0, 0)))) for q in (-1, 1)], 0); return Matrix.Translation(at + d) @ floor_turn(at, feet * .7) @ Matrix.Translation(-at)
+
+
 def apply():
-    bpy.context.view_layer.update(); mine = {o for c in bpy.data.collections if c.name.startswith("prop ") for o in c.objects}; dg = bpy.context.evaluated_depsgraph_get(); n = 0
+    bpy.context.view_layer.update(); long = [(o, o.matrix_world.inverted(), stiff(o.matrix_world, LONG[n][0]), LONG[n]) for o in bpy.context.scene.objects if o.type == "EMPTY" and o.instance_collection and (n := o.instance_collection.name.removeprefix("prop ").split(", ")[0]) in LONG]
+    def under(o, at):                                                       # what stands on a long table goes where the table goes
+        for b, I, D, (_, x, y) in long:
+            q = I @ Vector(at)
+            if o == b or (abs(q.x) < x and abs(q.y) < y and .3 < q.z < 1.1): return D
+    mine = {o for c in bpy.data.collections if c.name.startswith("prop ") for o in c.objects}; dg = bpy.context.evaluated_depsgraph_get(); n = 0
     for o in list(bpy.context.scene.objects):
         if o in mine or o.type == "CAMERA" or any(c.name.startswith("street, ") for c in o.users_collection): continue
         M = o.matrix_world.copy(); at = np.array(M.translation)
@@ -32,6 +45,7 @@ def apply():
             me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); q = bpy.data.objects.new(o.name, me); [c.objects.link(q) for c in o.users_collection]; q.matrix_world = M; bpy.data.objects.remove(o); o = q
         if o.type == "MESH" and o.data.users == 1:
             me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3).astype(float); A = np.array(M); w = v @ A[:3, :3].T + A[:3, 3]; w += field(w); B = np.linalg.inv(A); me.vertices.foreach_set("co", (w @ B[:3, :3].T + B[:3, 3]).astype(np.float32).ravel()); me.update(); n += 1
+        elif o.type == "EMPTY" and (D := under(o, at)): o.matrix_world = D @ M
         elif o.type == "EMPTY": d = field(at); o.matrix_world = Matrix.Translation(at + d) @ floor_turn(at) @ Matrix.Translation(-at) @ M
         elif o.type == "LIGHT": o.matrix_world = Matrix.Translation(field(at)) @ M @ Matrix.Translation((0, 0, -.08 if o.data.type == "AREA" and max(o.data.size, o.data.size_y) > 2.5 else 0))      # a wide lamp stays clear of the ceiling that came down
     print("PUB settled:", n, "pieces", flush=True)

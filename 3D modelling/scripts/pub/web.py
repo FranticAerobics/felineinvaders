@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
-"""The last step of the pub for the browser: the baked pictures become small ones, in two sizes (computer, phone), and everything lands next to the page in models/pub/walk.
+"""The last step of the pub for the browser: the baked pictures become small ones, in two sizes (computer, phone), and everything lands next to the page in models/pub/walk. It also makes touch.webp: the fine surface of clay, cloth and plaster that one sees only close up.
 
-    tools/venv/bin/python scripts/pub/web.py <folder of walk.py> <folder with the stills>
+    tools/venv/bin/python scripts/pub/web.py <folder of walk.py> <folder with the stills> [another folder than models/pub/walk, for a try]
 """
 import base64, gzip, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-src, stills = sys.argv[1:3]; to = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../models/pub/walk")); slug = lambda n: re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-"); sizes = {}
+src, stills = sys.argv[1:3]; to = sys.argv[3] if len(sys.argv) > 3 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../models/pub/walk")); slug = lambda n: re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-"); sizes = {}
 [os.remove(os.path.join(to, f)) for f in os.listdir(to) if f.endswith((".webp", ".shape.json"))]
 
 
@@ -62,7 +62,23 @@ def squeeze(m):
     planes = lambda a: np.ascontiguousarray(a).view(np.uint8).reshape(len(a), -1).T.tobytes(); raw = gzip.compress(planes(np.diff(v, axis=0, prepend=np.zeros((1, wide), np.uint16))) + planes(np.diff(i, prepend=0).astype(np.int32)[:, None]), 9, mtime=0); m["corners"] = len(u); m["file"], m["bytes"] = put(m["file"], raw)
 
 
+def touch(n=1024, metres=.6):
+    """Three heights in one picture that goes on without a seam, 60 cm of the house wide. Red: clay, soft dents and here and there the print of a finger. Green: cloth, threads over and under. Blue: plaster, stone and wood, pits and strokes."""
+    r = np.random.default_rng(3); fx, fy = np.meshgrid(np.fft.fftfreq(n, 1 / n), np.fft.fftfreq(n, 1 / n)); f = np.hypot(fx, fy); x, y = np.meshgrid(np.arange(n), np.arange(n)); unit = lambda a: (a - a.mean()) / (a.std() + 1e-9)
+    cloud = lambda lo, hi, sx=1., sy=1.: unit(np.fft.ifft2(np.fft.fft2(r.normal(size=(n, n))) * np.exp(-(np.hypot(fx * sx, fy * sy) / hi) ** 2) * (1 - np.exp(-(f / lo) ** 2))).real)
+    clay = cloud(3, 16) * .55 + cloud(18, 60) * .16; prints = np.zeros((n, n))
+    for _ in range(26): a, b, t_, w = *r.uniform(0, n, 2), r.uniform(0, 6.3), r.uniform(30, 46); dx, dy = (x - a + n / 2) % n - n / 2, (y - b * n / 6.3 + n / 2) % n - n / 2; u, v = dx * np.cos(t_) + dy * np.sin(t_), -dx * np.sin(t_) + dy * np.cos(t_); m = np.exp(-((u / w) ** 2 + (v / (w * 1.4)) ** 2) ** 2); prints = prints * (1 - m) + m * np.sin(np.hypot(u, v * .62 + 22 * np.sin(v / 60)) * 2 * np.pi / 6.4)
+    clay += prints * .30; k = 2 * np.pi * 96 / n; weave = np.where((x * 96 // n + y * 96 // n) % 2, np.abs(np.sin(x * k / 2)), np.abs(np.sin(y * k / 2))) * 1.5 + cloud(20, 200) * .22 + cloud(3, 12) * .2; pits = cloud(4, 40) * .4 + cloud(30, 190) * .32 - np.clip(cloud(20, 70) - 1.5, 0, 2) * 1.1
+    Image.fromarray(np.stack([np.clip(128 + 44 * unit(q), 0, 255) for q in (clay, weave, pits)], -1).astype(np.uint8)).save(os.path.join(to, "touch.webp"), "WEBP", quality=84, method=6)
+
+
+touch(); more = os.path.join(src, "web", "simple.json")
+if os.path.exists(more): rooms.append(json.load(open(more)))
+him = os.path.join(src, "web", "scrappy-simple.json")
+if os.path.exists(him): rooms.append(json.load(open(him)))
 [squeeze(m) for m in rooms]; json.dump(rooms, open(os.path.join(to, "rooms.json"), "w"), separators=(",", ":")); put("ways.bin", gzip.compress(open(os.path.join(src, "web", "ways.bin"), "rb").read(), 9, mtime=0))
+if os.path.exists(him):                                                      # what Scrappy does, and the light on his way
+    told = json.load(open(os.path.join(src, "web", "round.json"))); lit = os.path.join(src, "web", "lamps.json"); lit = json.load(open(lit)) if os.path.exists(lit) else {}; told.update(lamps=lit.get("places", []), film=lit.get("film")); json.dump(told, open(os.path.join(to, "round.json"), "w"), separators=(",", ":")); put("round.bin", gzip.compress(open(os.path.join(src, "web", "round.bin"), "rb").read(), 9, mtime=0))
 json.dump(sizes, open(os.path.join(to, "sizes.json"), "w"), separators=(",", ":"))
 for f, side in (("plan-cellar", 1500), ("plan-bar", 1500), ("plan-rooms", 1500), ("plan-attic", 1500), ("front-evening", 1900)):
     if not os.path.exists(os.path.join(stills, f + ".png")): print("WEB missing", f); continue

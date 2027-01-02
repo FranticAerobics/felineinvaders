@@ -162,6 +162,7 @@ def everything():
     P["label.png"] = page(f'<div class=f style="padding:30px;justify-content:space-between"><div style="font:120px/1 play;color:{RUST}">r/</div><div style="font:64px/1.05 type">SPARE HANDS<br>2 pcs</div><div style="font:46px/1.1 type">THIS WAY UP<br>(probably)</div><div style="height:90px;width:100%;background:repeating-linear-gradient(90deg,#111 0 5px,#0000 5px 9px,#111 9px 18px,#0000 18px 25px)"></div></div>', w=700, h=700, bg="background:#f2f0ea")
     P["envelope.png"] = page(f'<div style="position:absolute;right:50px;top:44px;width:130px;height:160px;background:{RUST};border:8px dotted #f3efe4"></div><div style="position:absolute;right:120px;top:40px;width:190px;height:190px;border:6px solid #3338;border-radius:50%"></div><div style="position:absolute;left:330px;top:300px;text-align:left;font:62px/1.2 chalk;color:#26304a">The House<br>by the bridge<br>London</div>', w=1000, h=640, bg="background:#ece6d8")
     for n, (t, b) in enumerate((("DO NOT<br>TOUCH<br>(it works)", "#f0d25c"), ("feed Gravy<br>(again)", "#e9a27a"), ("new bulb<br>by the<br>stairs!", "#f0d25c"), ("ask Mark<br>about the<br>piano", "#a9cbb8"), ("milk<br>pickles<br>solder", "#f0d25c"))): P[f"note-{n}.png"] = page(f'<div class=f style="justify-content:center"><div style="font:82px/1.05 chalk;color:#22283a;transform:rotate(-3deg)">{t}</div></div>', w=420, h=420, bg=f"background:linear-gradient({b},{b} 72%,#e8d9b4)")
+    for n, (t, band) in enumerate((("backup<br>12 of 40", RUST), ("recipes<br>(the good ones)", "#2f5a6a"), ("do not<br>format!", RUST), ("holiday<br>photos", "#3c5a46"))): P[f"floppy-{n}.png"] = page(f'<div style="position:absolute;left:0;right:0;top:0;height:70px;background:{band}"></div><div style="position:absolute;inset:70px 0 0 0;background:repeating-linear-gradient(transparent 0 92px,#8a9aa855 92px 96px)"></div><div class=f style="justify-content:center;padding-top:70px"><div style="font:128px/.86 chalk;color:#22283a;transform:rotate(-2.5deg)">{t}</div></div>', w=720, h=500, bg="background:#efe9da")
     return P
 
 
@@ -189,8 +190,43 @@ def deck():
     return out
 
 
+def runner(repeats=48):
+    """The carpet on the stairs, drawn stitch by stitch: 35 across, and a diamond every 14 rows."""
+    red, navy, gold, cream = (118, 32, 26), (31, 44, 61), (201, 161, 90), (222, 200, 160); a = np.zeros((14, 35, 3), np.uint8); a[:] = red
+    for c, q in ((0, navy), (1, navy), (2, gold), (3, navy), (4, navy), (6, gold)): a[:, c] = q; a[:, 34 - c] = q
+    for y in range(14): a[y, 3 + (y % 4 in (1, 2))] = gold; a[y, 31 - (y % 4 in (1, 2))] = gold
+    for y in range(14):
+        for x in range(9, 26):
+            d = abs(x - 17) * .82 + abs(y - 6.5)
+            if d < 6.6: a[y, x] = gold if d > 5.4 else navy if d > 3.0 else gold if d > 1.9 else cream
+            elif min(abs(x - 9), abs(x - 25)) + min(y, 13 - y) * 1. < 2.2: a[y, x] = gold
+    return Image.fromarray(np.tile(a, (repeats, 1, 1))).resize((280, 14 * repeats * 8), Image.NEAREST)
+
+
+def face(mood="glad", look=(0., 0.)):
+    """What Scrappy has on his mind, on a panel of 168 by 126 dots. look: where the two plain eyes look, from -1 to 1 (right and up, as one stands before him)."""
+    from PIL import ImageDraw
+    W, H = 168, 126; z = 10; m = Image.new("L", (W * z, H * z), 0); d = ImageDraw.Draw(m); X, Y = (lambda x: (.5 + x) * W * z), (lambda y: (.5 - y * W / H) * H * z); R_ = lambda r: r * W * z          # everything is measured in widths of the panel, from its middle
+    disc = lambda x, y, a, b=None, v=255: d.ellipse((X(x) - R_(a), Y(y) - R_(b or a), X(x) + R_(a), Y(y) + R_(b or a)), fill=v)
+    def stroke(P, w):
+        for x, y in P: disc(x, y, w / 2)
+    if mood == "glad":
+        for q in (-1, 1): disc(q * .215, -.030, .130, .125); disc(q * .215, -.056, .096, .074, 0); d.rectangle((X(q * .215 - .15), Y(-.030), X(q * .215 + .15), Y(-.20)), fill=0)
+    if mood == "looks":                                                      # no iris, ever: two plain lights that move to where he looks, and the far one gets narrower
+        for q in (-1, 1): w = .066 * (1 - .22 * max(0, q * look[0])); h = .098 * (1 - .10 * abs(look[1])); x, y = q * .190 + look[0] * .085, look[1] * .060; d.rounded_rectangle((X(x - w), Y(y + h), X(x + w), Y(y - h)), R_(w * .98), fill=255)
+    if mood == "asks": stroke([(.092 * c(a), .100 + .092 * s(a)) for a in np.linspace(pi * .96, -pi * .22, 260)] + [(.092 * c(-pi * .22) * (1 - t) ** 1.5, (.100 + .092 * s(-pi * .22)) * (1 - t) - .075 * t) for t in np.linspace(0, 1, 160)], .062); disc(0, -.190, .038)
+    if mood == "loves": t = np.linspace(0, 2 * pi, 400); d.polygon([(X(.0100 * 16 * s(a) ** 3), Y(.0100 * (13 * c(a) - 5 * c(2 * a) - 2 * c(3 * a) - c(4 * a)) + .01)) for a in t], fill=255)
+    if mood == "thinks": d.rounded_rectangle((X(-.35), Y(.085), X(.35), Y(-.085)), R_(.030), outline=255, width=int(R_(.014))); d.rounded_rectangle((X(-.320), Y(.056), X(.10), Y(-.056)), R_(.012), fill=255)
+    if mood == "blinks":
+        for q in (-1, 1): stroke([(q * .215 + u, -.010) for u in np.linspace(-.095, .095, 90)], .034)
+    lit = np.asarray(m.resize((W, H), Image.BOX), float)[..., None] / 255; halo = np.asarray(m.resize((W, H), Image.BOX).filter(ImageFilter.GaussianBlur(5)), float)[..., None] / 255; near = np.asarray(m.resize((W, H), Image.BOX).filter(ImageFilter.GaussianBlur(1.6)), float)[..., None] / 255; ground = np.array((9., 12., 14.)); o = ground + halo * np.array((6., 62., 104.)) + near * np.array((8., 46., 70.)); return Image.fromarray(np.clip(o * (1 - lit) + lit * np.array((104., 168., 255.)), 0, 255).astype(np.uint8))
+
+
+MOODS = ("glad", "looks", "asks", "loves", "thinks", "blinks")
+
+
 if __name__ == "__main__":
-    prints = deck(); [im.convert("RGB").save(os.path.join(OUT, n)) for n, im in prints.items() if not sys.argv[1:] or n in sys.argv[1:]]
+    prints = {**deck(), "runner.png": runner(), **{f"face-{q}.png": face(q, (-.55, -.45) if q == "looks" else (0, 0)) for q in MOODS}}; [im.convert("RGB").save(os.path.join(OUT, n)) for n, im in prints.items() if not sys.argv[1:] or n in sys.argv[1:]]
     P = everything(); want = [n for n in sys.argv[1:] if n not in prints] or ([] if sys.argv[1:] else list(P)); pg = shot.Page() if want else None
     for n in want:
         n = n if n.endswith(".png") else n + ".png"; w, h, html = P[n]; pg.size(w, h); f = os.path.join(OUT, "_page.html"); open(f, "w", encoding="utf-8").write(html); pg("Page.navigate", url=__import__("pathlib").Path(f).absolute().as_uri()); import time; time.sleep(.35); pg.js("document.fonts.ready.then(()=>1)"); d = pg("Page.captureScreenshot", format="png")["data"]; Image.open(io.BytesIO(base64.b64decode(d))).convert("RGB").save(os.path.join(OUT, n)); print(n, w, h, *pg.logs); pg.logs.clear()

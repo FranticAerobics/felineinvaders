@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 """The pub for the browser. The same house as in the pictures: this takes the file that build.py made with "light", keeps what a visitor can see, and bakes the light of the film version into pictures.
 
-    Blender -b light.blend --python walk.py -- see|again <out folder> 0/8      what a visitor can see, one eighth of the work. With known.npz of the last house in the folder only what changed is looked at
-    Blender -b light.blend --python walk.py -- ready <out folder>              which faces belong to which room, where one can walk: walk.blend, ways.json
+    Blender -b light.blend --python walk.py -- ways <out folder>               where one can walk, and the eyes for eyes.py, which finds out what can be seen: ways.json, eyes.npz
+    Blender -b light.blend --python walk.py -- ready <out folder>              which faces belong to which room: walk.blend
     Blender -b walk.blend  --python walk.py -- bake <out folder> [room,room] [samples, 96] [4: a draft, a quarter of the size]   the light, one or two pictures for each room
     Blender -b --factory-startup --python walk.py -- develop <out folder> [room,room]   the pictures again with other exposures
+    Blender -b simple.blend --python walk.py -- simple <out folder>            the house in shapes and colours, for any machine
+    Blender -b --factory-startup --python walk.py -- puppet <out folder> [simple]   Scrappy and his burgers in pieces, and what he does (act.py)
+    Blender -b walk.blend  --python walk.py -- lamps <out folder>              how much light there is along his way
     Blender -b --factory-startup --python walk.py -- pack <out folder>    the rooms as plain numbers for the page (web.py does the rest)
 """
 import json, math, os, random, sys, time
@@ -12,12 +15,12 @@ import bpy, numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import light
+import light, surfaces
 from plan import *
 
-a = sys.argv[sys.argv.index("--") + 1:]; DO, OUT_ = a[0], os.path.abspath(a[1]); os.makedirs(OUT_, exist_ok=True); C, F, A = Z["cellar"], Z["rooms"], Z["attic"]; scene = bpy.context.scene; light.pictures(); K_, N_ = (int(q) for q in a[2].split("/")) if DO in ("see", "again") else (0, 1)
+a = sys.argv[sys.argv.index("--") + 1:]; DO, OUT_ = a[0], os.path.abspath(a[1]); os.makedirs(OUT_, exist_ok=True); C, F, A = Z["cellar"], Z["rooms"], Z["attic"]; scene = bpy.context.scene; light.pictures()
 # room: time of day, exposure, how many pictures for its walls and for its things, texels
-ZONES = {"bar": ("evening", .25, 1, 1), "back": ("evening", .3, 1, 0), "hall": ("evening", 1.9, 1, 0), "toilets": ("evening", .5, 1, 0), "kitchen": ("evening", .15, 1, 1), "workshop": ("evening", .35, 1, 1), "beer": ("evening", .8, 1, 0), "miko": ("day", .15, 1, 0), "theirs": ("day", .15, 1, 0), "corridor": ("day", .8, 1, 0), "attic": ("day", 1.9, 1, 0), "street": ("evening", .65, 1, 0)}
+ZONES = {"bar": ("evening", .25, 1, 1), "back": ("evening", .3, 1, 0), "hall": ("evening", 1.9, 1, 0), "toilets": ("evening", .5, 1, 0), "kitchen": ("evening", .15, 1, 1), "workshop": ("evening", .35, 1, 1), "beer": ("evening", .8, 1, 0), "miko": ("day", .15, 1, 0), "theirs": ("day", .15, 1, 0), "corridor": ("day", .8, 1, 0), "bath": ("day", .5, 1, 0), "attic": ("day", 1.9, 1, 0), "street": ("evening", .65, 1, 0)}
 NAMES = list(ZONES); DROP = ("earth", "cut edges", "street, city")            # nobody sees the earth; the towers are drawn by the page
 
 
@@ -25,7 +28,7 @@ def zone(p):
     """Which room a point is in (as an array of numbers)."""
     x, y, z = p.T; r = np.full(len(p), NAMES.index("street")); inside = (x > -.9) & (x < W + .06) & (y > -.06) & (y < D + .06); put = lambda m, n: r.__setitem__(m, NAMES.index(n))
     c = inside & (z < -.30); put(c & (y < SALOON + .3), "workshop"); put(c & (y >= SALOON + .3), "beer"); g = inside & (z >= -.30) & (z < F - .16); put(g & (y < SALOON + .075), "bar"); q = g & (y >= SALOON + .075); put(q & (x >= 5.62), "kitchen"); put(q & (x < 5.62), "hall"); put(q & (x < 3.375) & (y < 11.575), "back"); put(q & (x < 3.375) & (y >= 11.575), "toilets")
-    u = inside & (z >= F - .16) & (z < A - .13) & (y < WING); put(u, "corridor"); put(u & (y < 5.675) & (x < 5.475), "miko"); put(u & (y < 5.675) & (x >= 5.475), "theirs"); put(inside & (z >= A - .13) & (y < HOUSE) & (z < A + 3.4), "attic"); return r
+    inside &= x > -.30; u = inside & (z >= F - .16) & (z < A - .13) & (y < WING); put(u, "corridor"); put(u & (y < 5.675) & (x < 5.475), "miko"); put(u & (y < 5.675) & (x >= 5.475), "theirs"); put(u & (y >= HOUSE - .075) & (x < 3.375), "bath"); put(inside & (z >= A - .13) & (y < HOUSE) & (z < A + 3.4), "attic"); return r
 
 
 # ---- where one can walk ----
@@ -36,16 +39,20 @@ ROAD = -7.4                                                                  # a
 
 def ways(dg, solid_leaf):
     """From the front door outwards, a small step at a time: is there a floor, is there room for the head, is nothing in the way?"""
-    cast = lambda p, d, far: scene.ray_cast(dg, p, d, distance=far); down = Vector((0, 0, -1)); round_ = [Vector((math.cos(i * math.pi / 4), math.sin(i * math.pi / 4), 0)) for i in range(8)]; seen = {}; todo = []
+    from mathutils.bvhtree import BVHTree; me = bpy.data.objects["solid"].data; me.calc_loop_triangles(); tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("vertices", tri); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); tree = BVHTree.FromPolygons(co.reshape(-1, 3).tolist(), tri.reshape(-1, 3).tolist(), all_triangles=True); cast = tree.ray_cast; down = Vector((0, 0, -1)); round_ = [Vector((math.cos(i * math.pi / 4), math.sin(i * math.pi / 4), 0)) for i in range(8)]; seen = {}; todo = []; known = {}
     def stand(x, y, z):
-        h, p, n, _, o, _ = cast(Vector((x, y, z + .42)), down, .80)
-        if not h or n.z < .5: return None
+        key = (round(x / STEP), round(y / STEP), round(z / .08))
+        if key not in known: known[key] = stand_(x, y, z)
+        return known[key]
+    def stand_(x, y, z):
+        p, n, _, _ = cast(Vector((x, y, z + .42)), down, .80)
+        if p is None or n.z < .5: return None
         f = p.z
-        if cast(Vector((x, y, f + .40)), Vector((0, 0, 1)), 1.30)[0]: return None
+        if cast(Vector((x, y, f + .40)), Vector((0, 0, 1)), 1.30)[0] is not None: return None
         for up in (.34, .80, 1.35):
-            if any(cast(Vector((x, y, f + up)), d, .19)[0] for d in round_): return None
+            if any(cast(Vector((x, y, f + up)), d, .19)[0] is not None for d in round_): return None
         return f
-    for x, y, z in ((5.0, 2.2, 0), (3.3, 6.4, F), (8.0, 2.0, F), (5.5, 1.5, C), (2.1, 11, C), (2.6, 3.0, F), (6.6, 5.4, A), (4.4, 3.4, A), (7.6, 3.4, A)):
+    for x, y, z in ((5.0, 2.2, 0), (3.3, 6.4, F), (1.65, 9.6, F), (8.0, 2.0, F), (5.5, 1.5, C), (2.1, 11, C), (2.6, 3.0, F), (6.6, 5.4, A), (4.4, 3.4, A), (7.6, 3.4, A)):
         x, y = round(x / STEP) * STEP, round(y / STEP) * STEP; f = stand(x, y, z)
         if f is not None: i = (round(x / STEP), round(y / STEP), round(f / .25)); seen[i] = f; todo.append((i[0], i[1], f))
         print("WAYS start", x, y, z, f, flush=True)
@@ -60,7 +67,30 @@ def ways(dg, solid_leaf):
                 if g is None or abs(g - f) > (.27 if far == 1 else .22): continue
                 for m in range(1, far + 1): h = f + (g - f) * m / far; seen.setdefault((i + q * m, j + w * m, round(h / .25)), h)
                 todo.append((i + q * far, j + w * far, g)); break
-    return [(i, j, g) for (i, j, _), g in seen.items() if not (4.3 < i * STEP < 4.8 and -1.08 < j * STEP < -.6 and abs(g) < .5)]      # not the gap behind the open front door: everybody would walk into it
+    for _ in range(3):                                                       # a hole one or two steps wide in the middle of a floor is a board or a door sill, not an obstacle
+        have = {}; [have.setdefault((i, j), []).append(g) for (i, j, _), g in seen.items()]; at = lambda i, j, g: next((h for h in have.get((i, j), ()) if abs(h - g) < .2), None); more = {}
+        for (i, j), hs in have.items():
+            for g in hs:
+                for q, w in ((1, 0), (0, 1)):
+                    if at(i + q, j + w, g) is None:
+                        h = next((h for far in (2, 3) if (h := at(i + q * far, j + w * far, g)) is not None), None)
+                        if h is not None: more[i + q, j + w, round((g + h) / 2 / .25)] = (g + h) / 2
+        [seen.setdefault(*q) for q in more.items()]
+    flat = {}; [flat.setdefault((i, j), []).append(g) for (i, j, _), g in seen.items()]; top = lambda i, j, g: max([q for a_ in (-1, 0, 1) for b_ in (-1, 0, 1) for q in flat.get((i + a_, j + b_), ()) if g < q < g + .06] or [g])      # a foot does not sink into the gap between two boards
+    return [(i, j, top(i, j, g)) for (i, j, _), g in seen.items() if not (4.3 < i * STEP < 4.8 and -1.08 < j * STEP < -.6 and abs(g) < .5)]      # not the gap behind the open front door: everybody would walk into it
+
+
+def reached(cells):
+    """Can a visitor with a hand's breadth to spare on every side get into every room? A radiator beside a door once shut one. Two starts: the bar, and the attic at the top of its ladder."""
+    have = {}; [have.setdefault((i, j), []).append(g) for i, j, g in cells]; near = lambda i, j, g: next((h for h in have.get((i, j), ()) if abs(h - g) < .34), None); wide = lambda i, j, g: all(near(i + p, j + q, g) is not None for p in (-1, 0, 1) for q in (-1, 0, 1)); seen, todo, found = set(), [], set()
+    for x, y, z in ((5.0, 2.2, 0), (6.6, 5.4, A)): i, j = min(((p * p + q * q, round(x / STEP) + p, round(y / STEP) + q) for p in range(-9, 10) for q in range(-9, 10) if (h := near(round(x / STEP) + p, round(y / STEP) + q, z)) is not None and wide(round(x / STEP) + p, round(y / STEP) + q, h)))[1:]; todo.append((i, j, near(i, j, z)))
+    while todo:
+        i, j, g = todo.pop(); found.add((i, j, g))
+        for p, q in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            h = near(i + p, j + q, g)
+            if h is not None and not any((i + p, j + q, round(h / .25) + e) in seen for e in (-1, 0, 1)) and wide(i + p, j + q, h): seen.add((i + p, j + q, round(h / .25))); todo.append((i + p, j + q, h))
+    P = np.array(sorted(found)) * (STEP, STEP, 1) + (0, 0, .5); n = np.bincount(zone(P), minlength=len(NAMES)); shut = [NAMES[i] for i in range(len(NAMES)) if n[i] < 60]; print("WAYS", "every room can be reached" if not shut else f"SHUT: nobody gets into {', '.join(shut)}", dict(zip(NAMES, n.tolist())), flush=True)
+    if shut: sys.exit(1)
 
 
 # ---- the faces ----
@@ -74,7 +104,7 @@ def gather(dg):
         o = inst.object
         if o.type != "MESH": continue
         host = home.get(inst.parent.original.name if inst.is_instance else o.original.name, "")
-        if host.startswith(DROP): continue
+        if host.startswith(DROP) or host == "Scrappy": continue                # he moves: the page gets him in pieces, from puppet()
         me = o.data; key = o.original.name
         if not len(me.polygons): continue
         if key not in cache:
@@ -115,85 +145,33 @@ def one_side(at, start, S, side, seen, size):
     return best, int(((best != side) & (weight > 0)).sum()), torn
 
 
-def words(ce, tn):
-    """Every face as one number: where its middle is, to the millimetre, and which way it looks."""
-    p = np.round(ce.astype(np.float64) * 1000).astype(np.int64) + 32768; far = ((p < 0) | (p > 65535)).any(1); q = np.round(tn * 4).astype(np.int64) + 4; w = np.zeros(len(p), np.int64)
-    for v, bits in ((p[:, 0], 16), (p[:, 1], 16), (p[:, 2], 16), (q[:, 0], 4), (q[:, 1], 4), (q[:, 2], 4)): w = (w << bits) + np.clip(v, 0, 2 ** bits - 1)
-    return w, far
-
-
-def remember(ce, tn, seen, again):
-    """What was seen this time, for the next house: known.npz."""
-    w, _ = words(ce, tn); o = np.argsort(w, kind="stable"); w = w[o]; first = np.flatnonzero(np.r_[True, w[1:] != w[:-1]]); np.savez_compressed(os.path.join(OUT_, "known.npz"), step=np.diff(w[first], prepend=0).view(np.uint8).reshape(-1, 8).T, seen=np.maximum.reduceat(seen[o], first), again=np.maximum.reduceat(again[o], first))
-
-
-def known(ce, tn):
-    """What the last house already told us. A face that is where it was keeps its answer. New are the others, and those hidden near a place where something went away: they may have come to light."""
-    f = os.path.join(OUT_, "known.npz"); n = len(ce)
-    if not os.path.exists(f): return np.ones(n, bool), np.zeros(n, np.uint8), np.zeros(n, np.uint8)
-    d = np.load(f); old = np.cumsum(np.ascontiguousarray(d["step"].T).view(np.int64).ravel()); w, far = words(ce, tn); i = np.minimum(np.searchsorted(old, w), len(old) - 1); hit = (old[i] == w) & ~far; seen, again = (np.where(hit, d[q][i], 0).astype(np.uint8) for q in ("seen", "again"))
-    gone = old[~np.isin(old, w)]; cell = lambda p: (np.floor(p / .5).astype(np.int64) + 200) @ np.array((1000000, 1000, 1)); at = np.unique(np.stack([(gone >> b & 65535) - 32768 for b in (44, 28, 12)], 1) // 250, axis=0) * .25 + .125; near = np.unique(np.concatenate([cell(at + np.array((x, y, z)) * .5) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)])) if len(at) else np.zeros(0, np.int64)
-    return ~hit | (seen + again == 0) & np.isin(cell(ce), near), seen, again
+def crowd(dg, solid, P, zz, which, count, say):
+    """The eyes for eyes.py: people on their feet, and the free camera: anywhere in the air of a room, more of them near the floor, as long as somebody standing there could see it."""
+    rr = np.random.default_rng(1); eyes, free = [], []; cast = lambda p, q: scene.ray_cast(dg, Vector(p), (Vector(q) - Vector(p)).normalized(), distance=(Vector(q) - Vector(p)).length)[0]
+    AIR = {"bar": (0, W, 0, SALOON, 0, 2.95, 1900), "back": (0, 3.3, 7.75, 11.5, 0, 2.95, 420), "hall": (3.45, 5.6, 7.75, D, 0, 2.95, 420), "toilets": (0, 3.3, WING, D, 0, 2.95, 380), "kitchen": (5.7, W, 7.75, D, 0, 3.6, 1150), "workshop": (0, W, 0, SALOON, C, CEIL["cellar"], 1150), "beer": (0, 4.5, 7.75, 13.9, C, CEIL["cellar"], 420), "miko": (0, 5.4, 0, 5.6, F, CEIL["rooms"], 620), "theirs": (5.55, W, 0, 5.6, F, CEIL["rooms"], 620), "corridor": (0, W, 5.75, 7.05, F, CEIL["rooms"], 380), "bath": (0, 3.3, 7.2, WING, F, CEIL["rooms"], 480), "attic": (0, W, 0, HOUSE, A, A + 3.2, 560), "street": (-2.5, 13.2, -7.4, -.5, 0, 6.5, 420)}
+    for i, n in enumerate(NAMES):
+        q = P[zz == i]; m = min(len(q), {"street": 420, "bar": 420, "workshop": 260, "kitchen": 260}.get(n, 150)); stand = q[rr.choice(len(q), m, replace=False)] + np.stack([np.zeros(m), np.zeros(m), rr.uniform(.95, 1.75, m)], 1); eyes.append(stand); free += [0] * m
+        x0, x1, y0, y1, z0, z1, want = AIR[n]; got = []; tries = 0
+        while len(got) < want and tries < want * 12:
+            tries += 1; u = rr.random(); p = (rr.uniform(x0 + .03, x1 - .03), rr.uniform(y0 + .03, y1 - .03), z0 + rr.uniform(.03, .35) if u < .30 else z1 - rr.uniform(.05, .5) if u < .42 else rr.uniform(z0 + .05, z1 - .05)); near = stand[np.argsort(((stand - p) ** 2).sum(1))[:: max(1, m // 40)][:18]]
+            if any(not cast(p, e) for e in near): got.append(p)
+        say(n, "standing", m, "floating", len(got)); got and eyes.append(np.array(got)); free += [1] * len(got)
+    me = solid.data; me.calc_loop_triangles(); k = len(me.loop_triangles); tri, poly = np.empty(k * 3, np.int32), np.empty(k, np.int32); me.loop_triangles.foreach_get("vertices", tri); me.loop_triangles.foreach_get("polygon_index", poly); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co)
+    np.savez(os.path.join(OUT_, "eyes.npz"), P=co.reshape(-1, 3)[tri].reshape(-1, 3, 3), face=which[poly], eyes=np.concatenate(eyes), free=np.array(free, bool), count=count); say("triangles", k, "eyes", len(free))
 
 
 def ready():
     t0 = time.time(); say = lambda *q: print("WALK", f"{time.time() - t0:.0f} s", *q, flush=True); dg = bpy.context.evaluated_depsgraph_get(); D_, mats, leaves = gather(dg); V, L, S, U, NN, RN, MI, LEAF, KIND = D_; say("faces", len(S), "materials", len(mats), "doors", leaves)
-    see = np.array([m.startswith(("pane ", "net ", "lens ", "bell jar ", "water glass ", "water ", "hologram", "thin glass")) for m in mats])[MI]; fire = np.array([m.startswith("flame") for m in mats])[MI]
+    see = np.array([m.startswith(("pane ", "net ", "lens ", "bell jar ", "water glass ", "water ", "hologram", "thin glass", "blown glass")) for m in mats])[MI]; fire = np.array([m.startswith("flame") for m in mats])[MI]
     [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type in ("MESH", "FONT", "CURVE")]; solid = mesh_of("solid", D_, ~see & ~fire & (LEAF < 0), mats); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); say("one solid house")
     way = os.path.join(OUT_, "ways.json"); W_ = ways(dg, None) if DO == "ways" else [tuple(q) for q in json.load(open(way))["cells"]]; say("steps one can take", len(W_)); G = np.array(W_); P = np.stack([G[:, 0] * STEP, G[:, 1] * STEP, G[:, 2]], 1); DO == "ways" and json.dump(dict(step=STEP, cells=[[int(i), int(j), round(float(g), 3)] for i, j, g in W_], leaves=leaves), open(way, "w"), separators=(",", ":")); zz = zone(P + (0, 0, 1.)); say({n: int((zz == i).sum()) for i, n in enumerate(NAMES)})
-    if DO == "ways": return
-    # what can be seen from there
-    start = np.r_[0, np.cumsum(S)[:-1]]; ce = np.add.reduceat(V[L], start) / S[:, None]; fn = np.add.reduceat(NN, start); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9; a3, b3, c3, d3 = (V[L[start + np.minimum(i, S - 1)]] for i in range(4)); tn = np.where((S == 4)[:, None], np.cross(c3 - a3, d3 - b3), np.cross(b3 - a3, c3 - a3)); size = np.linalg.norm(tn, axis=1) * .5; tn /= np.linalg.norm(tn, axis=1, keepdims=True) + 1e-12
-    Z_ = zone(ce + tn * .05); rr = np.random.default_rng(1); eyes = []
-    for i, n in enumerate(NAMES):
-        q = P[zz == i]; m = min(len(q), {"street": 900, "bar": 500, "workshop": 420, "kitchen": 420}.get(n, 240)); eyes.append(q[rr.choice(len(q), m, replace=False)] + np.stack([np.zeros(m), np.zeros(m), rr.uniform(.95, 1.75, m)], 1))
-    eyes = np.concatenate(eyes); outside = np.flatnonzero(zone(eyes) == NAMES.index("street")); say("eyes", len(eyes), "of them outside", len(outside)); from mathutils.kdtree import KDTree; kd = KDTree(len(eyes)); [kd.insert(e, i) for i, e in enumerate(eyes)]; kd.balance(); level = np.digitize(eyes[:, 2], (-.3, F - .1, A - .1)); near = {}; lev = {l: np.flatnonzero(level == l) for l in range(4)}
-    cand = {}; key = np.floor(ce / .5).astype(int); order = np.lexsort(key.T); ok = np.zeros(len(S), np.uint8); cast = scene.ray_cast; last = None; r2 = np.random.default_rng(2)
-    big = size > .006; everywhere = np.arange(len(eyes))
-    order_ = order; ask, had, had2 = known(ce, tn) if DO in ("see", "again") else (None,) * 3; order = order[ask[order]] if DO == "see" else order[:0]; order = order[(np.arange(len(order)) // 2000) % N_ == K_]
-    if DO == "see": say("to look at", int(ask.sum()), "of", len(ask))
-    free = lambda p, n, e: (lambda v: v @ n > .004 and not cast(dg, p + n * .003, v / float(np.sqrt(v @ v)), distance=float(np.sqrt(v @ v)) - .01)[0])(e - p)
-    def spots(i):                                                            # a wall is seen past a cupboard as well: many places on a big face, one on a small one
-        q = V[L[start[i]:start[i] + S[i]]]
-        for _ in range(min(90, 4 + int(size[i] * 60))): j = int(r2.integers(1, len(q) - 1)); u, v = r2.random(2); u, v = (1 - u, 1 - v) if u + v > 1 else (u, v); yield q[0] + (q[j] - q[0]) * (.02 + .96 * u) + (q[j + 1] - q[0]) * (.02 + .96 * v) * .98
-    for c, i in enumerate(order):
-        kk = tuple(key[i])
-        if kk != last:
-            last = kk; m = (np.array(kk) + .5) * .5; ids = [q[1] for q in kd.find_n(m, 26)]; out_ = not (-.1 < m[0] < W + .1 and -.1 < m[1] < D + .1); far = outside if out_ else np.concatenate([lev[l] for l in sorted({int(np.digitize(m[2] + q, (-.3, F - .1, A - .1))) for q in (-.45, .45)})]); ids += list(r2.choice(far, min(len(far), 60), replace=False)) if len(far) else []; E = eyes[ids]
-        p = ce[i]; d = E - p; h = d @ tn[i]
-        for side in (1, -1):                                                 # 1: seen from the front. 2: only from behind, so it was made inside out and gets turned
-            n = tn[i] * side
-            for j in np.flatnonzero(h * side > .004):
-                v = d[j]; L_ = float(np.sqrt(v @ v))
-                if not cast(dg, p + n * .003, v / L_, distance=L_ - .01)[0]: ok[i] = 1 if side > 0 else 2; break
-            if big[i] and not ok[i] and any(free(q, n, eyes[e]) for q in spots(i) for e in (*[q_[1] for q_ in kd.find_n(q, 5)], *r2.choice(everywhere, 9))): ok[i] = 1 if side > 0 else 2
-            if ok[i]: break
-        if c % 50000 == 0: say("looked at", c, "seen", int((ok > 0).sum()), "inside out", int((ok == 2).sum()))
-    if DO == "see": ok = np.where(ask, ok, had); np.save(os.path.join(OUT_, f"seen-{K_}.npy"), ok); say("slice", K_, int((ok > 0).sum()), "of", len(order)); return
-    import glob; ok = was = np.max([np.load(q) for q in glob.glob(os.path.join(OUT_, "seen-*.npy"))], axis=0); wrong = ok == 2; ok = ok > 0; say("seen", int(ok.sum()), "of", len(ok), "turned", int(wrong.sum()))
+    if DO == "ways": reached(W_); return crowd(dg, solid, P, zz, np.flatnonzero(~see & ~fire & (LEAF < 0)), len(S), say)
+    start = np.r_[0, np.cumsum(S)[:-1]]; ce = np.add.reduceat(V[L], start) / S[:, None]; a3, b3, c3, d3 = (V[L[start + np.minimum(i, S - 1)]] for i in range(4)); tn = np.where((S == 4)[:, None], np.cross(c3 - a3, d3 - b3), np.cross(b3 - a3, c3 - a3)); size = np.linalg.norm(tn, axis=1) * .5; tn /= np.linalg.norm(tn, axis=1, keepdims=True) + 1e-12; big = size > .006
+    ok = np.load(os.path.join(OUT_, "seen.npy")); wrong = ok == 2; ok = ok > 0; say("seen", int(ok.sum()), "of", len(ok), "turned", int(wrong.sum()))
     lp = np.repeat(ok, S); touched = np.zeros(len(V), bool); touched[L[lp]] = True; way_ = np.zeros(len(V), np.int32); np.add.at(way_, L[lp], np.where(np.repeat(wrong, S)[lp], 1, -1)); hole = ~ok & np.logical_and.reduceat(touched[L], start); wrong |= hole & (np.add.reduceat(way_[L], start) > 0); ok |= hole; say("holes closed", int(hole.sum()))      # a face between faces that are seen was only missed
     # a face that looks the other way than all its neighbours was seen through a crack from behind: it goes with the neighbours
     vault = np.array([m.startswith("brick, cellar") for m in mats])[MI] & (ce[:, 2] > Z["cellar"] + 1.4) & (ce[:, 2] < -.2) & (ce[:, 0] > 0) & (ce[:, 0] < W) & (ce[:, 1] > 0) & (ce[:, 1] < 13.9) & (np.abs(tn[:, 2]) > .05); ok |= vault
-    same = np.unique(np.round(V / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); every, whose = same[L], np.repeat(np.arange(len(S)), S); more, fold = np.zeros(len(S), bool), np.zeros(len(S), bool); back = wrong.copy()
-    for _ in range(3):                                                       # the corner of a note, the hem of a shirt: small faces that go on from one that is seen are looked at again, from many more places
-        have = ok | more; w_ = np.repeat(have, S); n_ = np.repeat(tn * np.where(back, -1., 1.)[:, None], S, axis=0); at_ = np.stack([np.bincount(every[w_], n_[w_, q], same.max() + 1) for q in range(3)], 1); at_ /= np.linalg.norm(at_, axis=1, keepdims=True) + 1e-9; hit = np.abs(at_).sum(1) > .1; h_ = np.stack([np.bincount(whose, at_[every, q], len(S)) for q in range(3)], 1); num = np.bincount(whose, hit[every], len(S)); d_ = (h_ * tn).sum(1) / np.maximum(num, 1)
-        new = ~have & (size < .02) & (num > 0); back |= new & (d_ < 0); fold |= new & (np.abs(d_) < .5); more |= new
-    if DO == "again":
-        crowd = P[r2.choice(len(P), min(len(P), 16000), replace=False)]; crowd = crowd + np.stack([np.zeros(len(crowd)), np.zeros(len(crowd)), r2.uniform(.95, 1.75, len(crowd))], 1); kd = KDTree(len(crowd)); [kd.insert(e, i) for i, e in enumerate(crowd)]; kd.balance(); last = None; found = np.zeros(len(S), np.uint8); mine = order_[(more & ask)[order_]]
-        for i in mine[(np.arange(len(mine)) // 500) % N_ == K_]:
-            if tuple(key[i]) != last: last = tuple(key[i]); E = crowd[[q[1] for q in kd.find_n((key[i] + .5) * .5, 150)][::-1]]
-            rim = V[L[start[i]:start[i] + S[i]]]
-            for side in ((-1, 1) if back[i] else (1, -1))[:2 if fold[i] else 1]:      # in a crease the neighbours do not say which side is the front
-                n = tn[i] * side
-                for q, each in ((ce[i], 1), *((ce[i] + (c - ce[i]) * .85, 3) for c in rim)):
-                    p = q + n * .003; d = E[::each] - p
-                    for v in d[d @ n > .004]:
-                        L_ = float(np.sqrt(v @ v))
-                        if not cast(dg, p, v / L_, distance=L_ - .01)[0]: found[i] = 1 if side > 0 else 2; break
-                    if found[i]: break
-                if found[i]: break
-        found = np.where(ask, found, had2); np.save(os.path.join(OUT_, f"again-{K_}.npy"), found); say("slice", K_, int((found > 0).sum()), "seen after all"); return
-    found = np.max([np.load(q) for q in glob.glob(os.path.join(OUT_, "again-*.npy"))], axis=0); remember(ce, tn, was, found); ok |= found > 0; wrong |= found == 2; say("looked at again", int(more.sum()), "seen after all", int((found > 0).sum()))
+    same = np.unique(np.round(V / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
     way_ = (same[L].astype(np.int64) << 12) + (np.repeat(np.round(tn * 7).astype(np.int64) + 7, S, axis=0) @ np.array((256, 16, 1))); have = np.unique(way_[np.repeat(ok & ~wrong, S)]); ring = ~ok & big & (KIND % 2 == 0) & (np.add.reduceat(np.isin(way_, have), start) > 1); ok |= ring; say("walls that go on round a corner", int(ring.sum()))      # a strip a hand wide between a door and a corner is easily missed
     on = np.flatnonzero(ok); li = np.flatnonzero(np.repeat(ok, S)); fi = np.repeat(np.arange(len(S)), S)[li]; vi = same[L[li]]; side_ = np.where(wrong, -1., 1.); flips = 0
     for _ in range(4):
@@ -220,25 +198,44 @@ def ready():
     say(out); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_, "walk.blend"), compress=False); say("saved")
 
 
-if DO in ("ready", "ways", "see", "again"): ready()
+if DO in ("ready", "ways"): ready()
 
 
 # ---- the light, baked ----
 
-SIZE = {**{n: 4096 for n in ("bar, walls", "bar, things", "bar, pictures", "kitchen, walls", "kitchen, things", "workshop, walls", "workshop, things", "miko, all", "theirs, all", "attic, all", "street, front", "street, rest")}, **{n + ", pictures": 1024 for n in ("hall", "toilets", "beer", "miko", "attic", "corridor", "street")}, **{n + ", all": 3072 for n in ("hall", "toilets", "back", "corridor", "beer")}}      # the others: 2048
-THIN = ("pane ", "net ", "lens ", "bell jar ", "water glass ", "water ", "hologram", "thin glass")
+SIZE = {**{n: 4096 for n in ("bar, walls", "bar, things", "bar, pictures", "kitchen, walls", "kitchen, things", "workshop, walls", "workshop, things", "miko, all", "theirs, all", "bath, all", "attic, all", "street, front", "street, rest")}, **{n + ", pictures": 1024 for n in ("hall", "toilets", "beer", "miko", "bath", "attic", "corridor", "street")}, **{n + ", all": 3072 for n in ("hall", "toilets", "back", "corridor", "beer")}}      # the others: 2048
+THIN = ("pane ", "net ", "lens ", "bell jar ", "water glass ", "water ", "hologram", "thin glass", "blown glass")
 
 
-def spread(o):
-    """A flat place in the picture for every face: bigger for what is read (posters, screens, labels), smaller for what is far away."""
+def joined_up(me):
+    """The same faces in the same order, but what touches is one piece. A turned leg or a lamp is made of loose rings; laid flat as they are, every ring would be a strip thinner than a dot and take the colour of its neighbour."""
+    n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); _, one, back = np.unique(np.round(co * 2e4).astype(np.int64), axis=0, return_index=True, return_inverse=True); back = one[back.ravel()]
+    vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi); start, tot, mi = (np.empty(len(me.polygons), np.int32) for _ in range(3)); me.polygons.foreach_get("loop_start", start); me.polygons.foreach_get("loop_total", tot); me.polygons.foreach_get("material_index", mi); which = np.repeat(np.arange(len(tot)), tot); new = back[vi]
+    o = np.lexsort((new, which)); bad = np.zeros(len(tot), bool); same_ = (new[o][1:] == new[o][:-1]) & (which[o][1:] == which[o][:-1]); bad[which[o][1:][same_]] = True; new = np.where(bad[which], vi, new); m = bpy.data.meshes.new("flat")      # a face that would fold up stays as it was
+    m.vertices.add(n); m.vertices.foreach_set("co", co.ravel()); m.loops.add(len(vi)); m.loops.foreach_set("vertex_index", new.astype(np.int32)); m.polygons.add(len(tot)); m.polygons.foreach_set("loop_start", start); m.update(calc_edges=True); m.uv_layers.new(name="bake"); return m
+
+
+def spread(o, black=None):
+    """A flat place in the picture for every face: bigger for what is read (posters, screens, labels), smaller for what is far away, next to nothing for what never gets any light (black, from unlit())."""
     me = o.data; bpy.context.view_layer.objects.active = o; [q.select_set(q == o) for q in scene.objects]; uv = me.uv_layers.get("bake") or me.uv_layers.new(name="bake"); me.uv_layers.active = uv
+    flat = joined_up(me); t = bpy.data.objects.new("flat", flat); scene.collection.objects.link(t); t.matrix_world = o.matrix_world; bpy.context.view_layer.objects.active = t; [q.select_set(q == t) for q in scene.objects]
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0., area_weight=.2, correct_aspect=False, scale_to_bounds=False); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode="OBJECT")
     names = [m.name for m in me.materials]; mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("material_index", mi); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", tot); w = np.array([.45 if "rug" in n else .8 if "tv" in n else 1. for n in names])[mi]; ce = np.empty(len(mi) * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3)
     if o.name.startswith("street"): d = np.hypot(np.maximum(0, np.maximum(-3 - ce[:, 0], ce[:, 0] - 13.4)), np.maximum(0, np.maximum(-2.9 - ce[:, 1], ce[:, 1] - 8))); w *= np.clip(1.25 - d * .05 - np.maximum(0, ce[:, 2] - 3.2) * .10, .22, 1.25) * np.array([2.4 if "gild" in n or "gold" in n else 1. for n in names])[mi]
     if o.name.startswith("attic"): w *= np.where(ce[:, 2] > A + 2.2, .7, 1.)
-    q = np.empty(len(me.loops) * 2, np.float32); uv = me.uv_layers["bake"]; uv.uv.foreach_get("vector", q); q = q.reshape(-1, 2) * np.repeat(w, tot)[:, None]; uv.uv.foreach_set("vector", q.ravel().astype(np.float32)); size = SIZE.get(o.name, 2048)
+    if black is not None: w = w * np.where(black, .10, 1.)
+    q = np.empty(len(me.loops) * 2, np.float32); uv = flat.uv_layers["bake"]; uv.uv.foreach_get("vector", q); q = q.reshape(-1, 2) * np.repeat(w, tot)[:, None]; uv.uv.foreach_set("vector", q.ravel().astype(np.float32)); size = SIZE.get(o.name, 2048)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=1.5 / size, shape_method="AABB"); bpy.ops.object.mode_set(mode="OBJECT")
-    q = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", q); q = q.reshape(-1, 2); return float(q.min()), float(q.max())
+    q = np.empty(len(me.loops) * 2, np.float32); flat.uv_layers["bake"].uv.foreach_get("vector", q); me.uv_layers["bake"].uv.foreach_set("vector", q); bpy.data.objects.remove(t); bpy.data.meshes.remove(flat); bpy.context.view_layer.objects.active = o; q = q.reshape(-1, 2); return float(q.min()), float(q.max())
+
+
+def unlit(o, tag, gain):
+    """Which faces stay black: undersides, backs, the mortar below the tiles. A quick, small picture tells; they used to take up to half of the big one."""
+    me = o.data; im = bpy.data.images.new("quick", 1024, 1024, float_buffer=True, alpha=False); n = len(me.polygons)
+    for m in {m for m in me.materials if m}: N = m.node_tree.nodes; q = N.get("BAKE") or N.new("ShaderNodeTexImage"); q.name = "BAKE"; q.image = im; N.active = q
+    light.at(tag); scene.cycles.samples = 12; b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_color = True; bpy.ops.object.bake(type="COMBINED", uv_layer="bake", margin=2, margin_type="EXTEND", use_clear=True); px = np.empty(1024 * 1024 * im.channels, np.float32); im.pixels.foreach_get(px); px = px.reshape(1024, 1024, -1)[..., :3].max(2) * 2. ** (light.EXPOSURE[tag] + gain); bpy.data.images.remove(im)
+    uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", uv); me.calc_loop_triangles(); tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("loops", tri); of_ = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get("polygon_index", of_)
+    P = np.einsum("sk,tkc->tsc", np.random.default_rng(0).dirichlet((1, 1, 1), 24), uv.reshape(-1, 2)[tri.reshape(-1, 3)]); i = np.clip((P * 1024).astype(int), 0, 1023); v = np.quantile(px[i[..., 1], i[..., 0]], .9, axis=1); best = np.zeros(n); np.maximum.at(best, of_, v); return best < .0035
 
 
 def gpu():
@@ -268,6 +265,10 @@ def bake():
     for o in s.objects:
         if o.type == "MESH" and o.name.endswith((", glass", ", flames")): o.hide_render = o.name.endswith("glass")
     s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
+    for m in bpy.data.materials:                                             # what shines does so in the page, for whoever looks. Baked in, the lamps stood as gold blots on every chair and rope
+        b = m.node_tree and m.node_tree.nodes.get("Principled BSDF")
+        if b and surfaces.of(m.name)["metal"] < .3:
+            for q in ("Specular IOR Level", "Coat Weight"): [m.node_tree.links.remove(l) for l in list(b.inputs[q].links)]; b.inputs[q].default_value = 0.
     for q in list(s.objects):                                                # Gravy brings his own picture; here he only throws his shadow into the basket
         rest = q.light_linking.receiver_collection if q.type == "LIGHT" else None
         if rest and rest.name == "everything but Gravy": q.light_linking.receiver_collection = None
@@ -276,7 +277,7 @@ def bake():
         with bpy.data.libraries.load(os.path.join(OUT_, "Gravy.blend")) as (p, q): q.objects = p.objects
         g = q.objects[0]; s.collection.objects.link(g); g.name = "Gravy's shadow"; m = bpy.data.materials.new("Gravy's shadow"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.10, .05, .028, 1); g.data.materials.clear(); g.data.materials.append(m); say("Gravy lies in his basket")
     for o in [q for q in s.objects if q.type == "MESH" and (q.name.split(",")[0] in want or (q.name.startswith("leaf") and "leaf" in want)) and not q.name.endswith((", glass", ", flames"))]:
-        room = o.name.split(",")[0]; when, up = ZONES.get(room, ("evening", .5))[:2]; size = SIZE.get(o.name, 1024 if room not in ZONES else 2048) // less; lo, hi = spread(o); say(o.name, len(o.data.polygons), "faces laid out", round(lo, 3), round(hi, 3)); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o
+        room = o.name.split(",")[0]; when, up = ZONES.get(room, ("evening", .5))[:2]; size = SIZE.get(o.name, 1024 if room not in ZONES else 2048) // less; spread(o); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o; black = unlit(o, "day" if room == "street" else when, 0 if room == "street" else up); lo, hi = spread(o, black); say(o.name, len(o.data.polygons), f"faces laid out, {black.mean():.0%} of them black", round(lo, 3), round(hi, 3)); [q.select_set(q == o) for q in s.objects]; bpy.context.view_layer.objects.active = o
         for tag in ((when, "day") if room == "street" else (when,)):
             pics = {k_: bpy.data.images.new(f"{o.name} {k_}", size, size, float_buffer=True, alpha=False) for k_ in ("light", "paint")}
             for k_, kind, n in (("paint", "DIFFUSE", 2), ("light", "COMBINED", samples)):
@@ -317,27 +318,44 @@ if DO == "gravy": gravy()
 if DO == "develop":                                                         # after a change of the exposures: the pictures again, without the hour of baking. develop <out folder> [name,name]
     for f in sorted(os.listdir(OUT_)):
         n = f[:-4]; room = n.split(",")[0]
-        if f.endswith(".exr") and (len(a) < 3 or room in a[2].split(",")): when = n.split(" ")[-1] if room == "street" else ZONES.get(room, ("evening",))[0]; develop(os.path.join(OUT_, f), when, *(GRAVY if n == "Gravy" else (ZONES.get(room, ("evening", .5))[1] if when == ZONES.get(room, ("evening",))[0] else 0,))); print("DEVELOP", n, flush=True)
+        if f.endswith(".exr") and n != "Scrappy" and (len(a) < 3 or room in a[2].split(",")): when = n.split(" ")[-1] if room == "street" else ZONES.get(room, ("evening",))[0]; develop(os.path.join(OUT_, f), when, *(GRAVY if n == "Gravy" else (ZONES.get(room, ("evening", .5))[1] if when == ZONES.get(room, ("evening",))[0] else 0,))); print("DEVELOP", n, flush=True)
 
 
 # ---- for the browser ----
 
+def same(a):
+    """np.unique for rows of sixteen bytes, as two whole numbers each: the same answer, many times faster."""
+    w = np.zeros((len(a), 8), np.uint16); w[:, :a.shape[1]] = a; q = w.view(np.uint64); o = np.lexsort((q[:, 1], q[:, 0])); s_ = q[o]; new = np.r_[True, (s_[1:] != s_[:-1]).any(1)]; inv = np.empty(len(a), np.int64); inv[o] = np.cumsum(new) - 1; return a[o[new]], inv
+
+
 def pack():
-    """Every room as plain numbers: twelve bytes a corner (where it is, where its colour is), then the triangles. Glass and flames get a colour a corner instead of a picture."""
+    """Every room as plain numbers: sixteen bytes a corner (where it is, how it shines, where its colour is, which way it looks), then the triangles. Glass and flames get a colour a corner instead of a picture."""
     import glob, re; rooms = []; out = os.path.join(OUT_, "web"); os.makedirs(out, exist_ok=True); total = 0
     def numbers(o):
         me = o.data; me.calc_loop_triangles(); n = len(me.loop_triangles); tri = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get("loops", tri); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); M = np.array(o.matrix_world); return me, tri, vi, co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    def shine(me):
+        """In one number for every corner: rough (0-255), metal (0-3), the fine surface (0-3), fire."""
+        mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("material_index", mi); lt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", lt); Q = [surfaces.of(m.name) if m else dict(rough=.8, metal=0, touch=0, fire=0) for m in me.materials] or [dict(rough=.34, metal=0, touch=0, fire=0)]
+        return np.repeat(np.array([round(q["rough"] * 255) << 8 | round(q["metal"] * 3) << 6 | q["touch"] << 4 | q["fire"] for q in Q], np.uint16)[np.minimum(mi, len(Q) - 1)], lt)
+    def looks(me, M):
+        """Which way it looks, folded flat (an eight-sided ball opened onto a square), in steps of half a degree so that it packs well."""
+        n = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get("vector", n); n = n.reshape(-1, 3) @ np.linalg.inv(M[:3, :3]); n /= np.abs(n).sum(1, keepdims=True) + 1e-9; q = n[:, :2].copy(); u = n[:, 2] < 0; q[u] = ((1 - np.abs(n[:, 1::-1])) * np.where(n[:, :2] >= 0, 1, -1))[u]; return (np.round((q * .5 + .5) * 255) * 257).astype(np.uint16)
     def box_(P): lo = P.min(0); size = np.maximum(P.max(0) - lo, 1e-4); return lo, size, np.round((P - lo) / size * 65535).astype(np.uint16)
     def save(name, meta, *parts):
         nonlocal total; f = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + ".bin"; raw = b"".join(p.tobytes() for p in parts); open(os.path.join(out, f), "wb").write(raw); total += len(raw); rooms.append({**meta, "file": f, "bytes": len(raw)}); print("PACK", name, meta["corners"], "corners", meta["triangles"], "triangles", f"{len(raw) / 1e6:.1f} MB", flush=True)
     for f in sorted(glob.glob(os.path.join(OUT_, "*.blend"))):
         n = os.path.basename(f)[:-6]
-        if n in ("walk", "light"): continue
+        if "," not in n and not n.startswith(("leaf ", "Gravy")): continue
         with bpy.data.libraries.load(f, link=False) as (p, q): q.objects = p.objects
         o = q.objects[0]; me, tri, vi, P = numbers(o); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", uv); uv = np.clip(np.round(uv.reshape(-1, 2) * 65535), 0, 65535).astype(np.uint16); lo, size, Q = box_(P)
         if o.get("leaf"): h = np.array((*o["leaf"][:3],)); lo = lo - h
-        a_ = np.zeros((len(vi), 6), np.uint16); a_[:, :3] = Q[vi]; a_[:, 4:] = uv; a_, inv = np.unique(a_, axis=0, return_inverse=True); room = n.split(",")[0]; i = inv.ravel()[tri].astype(np.uint32)
+        a_ = np.zeros((len(vi), 8), np.uint16); a_[:, :3] = Q[vi]; a_[:, 3] = shine(me); a_[:, 4:6] = uv; a_[:, 6:] = looks(me, np.array(o.matrix_world)); a_, inv = same(a_); room = n.split(",")[0]; i = inv.ravel()[tri].astype(np.uint32)
         save(n, dict(name=n, room=room, kind="room", corners=len(a_), triangles=len(i) // 3, low=[round(float(q), 5) for q in lo], size=[round(float(q), 5) for q in size], picture=re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-"), **({"leaf": [float(q) for q in o["leaf"]]} if o.get("leaf") else {})), a_, i)
+    if os.path.exists(os.path.join(OUT_, "Scrappy.blend")):                    # every piece in a box of its own
+        with bpy.data.libraries.load(os.path.join(OUT_, "Scrappy.blend"), link=False) as (p, q): q.objects = p.objects
+        o = q.objects[0]; names, gap = json.loads(o["pieces"]), o["gap"]; me, tri, vi, P = numbers(o); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", uv); tri = tri.reshape(-1, 3); g = np.round(P[vi[tri]].mean(1)[:, 1] / gap).astype(int); tri, g = tri[np.argsort(g, kind="stable")], np.sort(g, kind="stable"); a_ = np.zeros((len(vi), 8), np.uint16); a_[:, 3] = shine(me); a_[:, 4:6] = np.clip(np.round(uv.reshape(-1, 2) * 65535), 0, 65535); a_[:, 6:] = looks(me, np.array(o.matrix_world)); part = {}; chunks, idx, base = [], [], 0
+        for w in np.unique(g): f = np.flatnonzero(g == w); l = tri[f].ravel(); lo, size, Q = box_(P[vi[l]] - (0, gap * w, 0)); b = a_[l].copy(); b[:, :3] = Q; b, inv = same(b); part[names[w]] = dict(start=int(f[0]) * 3, count=len(l), low=[round(float(q), 5) for q in lo], size=[round(float(q), 5) for q in size]); chunks.append(b); idx.append(inv.ravel() + base); base += len(b)
+        i = np.concatenate(idx).astype(np.uint32); save("Scrappy", dict(name="Scrappy", kind="puppet", who="Scrappy", corners=base, triangles=len(i) // 3, picture="scrappy", parts=part), np.concatenate(chunks), i)
     with bpy.data.libraries.load(os.path.join(OUT_, "walk.blend"), link=False) as (p, q): q.objects = [n for n in p.objects if n.endswith((", glass", ", flames"))]
     for o in q.objects:
         me, tri, vi, P = numbers(o); nn = np.empty(len(vi) * 3, np.float32); me.corner_normals.foreach_get("vector", nn); mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("material_index", mi); lt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", lt); col = []
@@ -348,4 +366,85 @@ def pack():
     json.dump(rooms, open(os.path.join(out, "rooms.json"), "w"), separators=(",", ":")); w = json.load(open(os.path.join(OUT_, "ways.json"))); cells = np.array([(i, j, round(g * 1000)) for i, j, g in w["cells"]], np.int16); open(os.path.join(out, "ways.bin"), "wb").write(cells.tobytes()); print("PACK all", f"{total / 1e6:.1f} MB", sum(q["triangles"] for q in rooms), "triangles")
 
 
+def few_gravy(faces=5000):
+    """Gravy for the simple house: the light copy of him with far fewer faces, each in one colour taken off his picture, with the mark (3) that tells the page to let him breathe. Triangles, colours."""
+    with bpy.data.libraries.load(os.path.join(OUT_, "Gravy.blend")) as (p, q): q.objects = p.objects
+    o = q.objects[0]; scene.collection.objects.link(o); m = o.modifiers.new("fewer", "DECIMATE"); m.ratio = faces / (len(o.data.polygons) * 2); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.calc_loop_triangles(); M = np.array(o.matrix_world); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; n = len(me.loop_triangles); v, l = np.empty(n * 3, np.int32), np.empty(n * 3, np.int32); me.loop_triangles.foreach_get("vertices", v); me.loop_triangles.foreach_get("loops", l); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers["bake"].uv.foreach_get("vector", uv)
+    im = bpy.data.images.load(os.path.join(OUT_, "Gravy.png")); w, h = im.size; px = np.empty(w * h * im.channels, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, -1)[..., :3]; t = uv.reshape(-1, 2)[l].reshape(-1, 3, 2); k = np.random.default_rng(1).dirichlet((1, 1, 1), 24); at = np.einsum("sc,fcd->fsd", k, t); c = px[np.clip((at[..., 1] * h).astype(int), 0, h - 1), np.clip((at[..., 0] * w).astype(int), 0, w - 1)].mean(1); c = np.clip(c * 1.25, 0, 1)      # a little lighter: the page shades him once more
+    bpy.data.objects.remove(o); return co[v].reshape(-1, 3, 3), np.c_[np.round(c * 255 / 6) * 6, np.full(n, 3)].clip(0, 255).astype(np.uint8)
+
+
+def simple():
+    """The simple house (build.py with "simple") as one small file: where, which colour, and that is all. Sorted by room, so the page draws only the rooms one can see into."""
+    import re; D_, mats, leaves = gather(bpy.context.evaluated_depsgraph_get()); V, L, S, U, NN, RN, MI, LEAF, KIND = D_; start = np.r_[0, np.cumsum(S)[:-1]]; Q = [surfaces.of(m) for m in mats]; lost = [m for m, q in zip(mats, Q) if not q["known"]]; lost and print("SIMPLE no colour for", lost)
+    see = np.array([m.startswith(THIN) for m in mats])[MI]; ce = np.add.reduceat(V[L], start) / S[:, None]; n = np.add.reduceat(NN, start); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; at_ = ce + n * .05; q = (n[:, 1] > .5) & (ce[:, 1] > -OUT) & (ce[:, 1] < 0); at_[q, 1] = .05; q = (n[:, 0] < -.5) & (ce[:, 0] > W) & (ce[:, 0] < W + OUT); at_[q, 0] = W - .05
+    group = np.where(LEAF >= 0, len(NAMES) + LEAF, zone(at_)); f = np.flatnonzero(~see); f = f[np.argsort(group[f], kind="stable")]; tris, whose = [], []
+    for s in np.unique(S[f]): g = f[S[f] == s]; k = np.array([(0, i, i + 1) for i in range(1, s - 1)]); tris.append((start[g][:, None, None] + k[None]).reshape(-1, 3)); whose.append(np.repeat(g, s - 2))
+    tris, whose = np.concatenate(tris), np.concatenate(whose); o = np.argsort(group[whose], kind="stable"); tris, whose = tris[o], whose[o]; P = V[L[tris]]; flat = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-8; tris, whose, P = tris[flat], whose[flat], P[flat]
+    rgb = np.array([(*q["colour"], 255 if q["lit"] else 254 if q["fire"] else 0) for q in Q], np.uint8)[MI[whose]]; G = group[whose]
+    if os.path.exists(os.path.join(OUT_, "Gravy.blend")): T_, c_ = few_gravy(); P = np.concatenate([P, T_]); rgb = np.concatenate([rgb, c_]); G = np.r_[G, np.full(len(T_), NAMES.index("bar"))]; o = np.argsort(G, kind="stable"); P, rgb, G = P[o], rgb[o], G[o]
+    a_ = np.zeros((len(P) * 3, 6), np.uint16); part = {}
+    for g in np.unique(G):                                                   # every part is measured in a box of its own, otherwise a teaspoon would get the accuracy of the whole street
+        k = np.flatnonzero(G == g); q = P[k].reshape(-1, 3); lo = q.min(0); size = np.maximum(q.max(0) - lo, 1e-4); r = np.repeat(k * 3, 3) + np.tile([0, 1, 2], len(k)); a_[r, :3] = np.round((q - lo) / size * 65535); a_[r, 3] = g; leaf = g - len(NAMES); hinge = np.array(leaves[leaf][:3]) if leaf >= 0 else 0; part[NAMES[g] if leaf < 0 else f"leaf {leaf}"] = dict(start=int(k[0]) * 3, count=len(k) * 3, low=[round(float(w), 5) for w in lo - hinge], size=[round(float(w), 5) for w in size], **({"leaf": list(leaves[leaf])} if leaf >= 0 else {}))
+    a_[:, 4:6] = np.ascontiguousarray(np.repeat(rgb, 3, 0)).view(np.uint16); a_, inv = same(a_); i = inv.ravel().astype(np.uint32); out = os.path.join(OUT_, "web"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "simple.bin"), "wb").write(a_.tobytes() + i.tobytes())
+    json.dump(dict(name="simple", kind="simple", file="simple.bin", corners=len(a_), triangles=len(i) // 3, parts=part), open(os.path.join(out, "simple.json"), "w")); print("SIMPLE", len(a_), "corners", len(i) // 3, "triangles", {n: q["count"] // 3 for n, q in part.items()}, flush=True)
+
+
+# ---- Scrappy, who moves ----
+
+def puppet():
+    """Every piece of Scrappy, and every state of a burger, laid out far from the others and painted in the light of an overcast sky: its colours, and a shade in every corner. The page adds the light of the place where he is. With "simple": the same pieces in one colour a face."""
+    import kit as k, stuff as s, scrappy, act; plain = len(a) > 2 and a[2] == "simple"; k.LIGHT, k.SIMPLE = True, plain; s.FINE[0] = not plain; s.RELIEF[0] = False; say = lambda *q: print("PUPPET", *q, flush=True); [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; k.room("shop window")
+    scrappy.parts(); scrappy.face_part("looks"); used = {n for i in range(0, act.made()["n"], 3) for n, _ in act.frame(i)["parts"] if not n.startswith("scrappy head")}; names = [*sorted(used), "scrappy head, looks", *act.KINDS]; GAP = 2.4; [k.place(n, Matrix.Translation((0, GAP * i, 0))) for i, n in enumerate(names)]; bpy.context.view_layer.update()
+    D_, mats, _ = gather(bpy.context.evaluated_depsgraph_get()); V, L, S, U, NN, RN, MI = D_[:7]; start = np.r_[0, np.cumsum(S)[:-1]]; which = np.round(V[L[start], 1] / GAP).astype(int); face = np.array([m.startswith("lcd panel") or m.startswith("dark screen") for m in mats])[MI]; pane = np.array([m.startswith("pane of the screen") for m in mats])[MI]; smile = np.array([m.startswith("smile light") for m in mats])[MI]; keep = ~face & ~pane & ~smile; say(len(names), "pieces", int(S[keep].sum() - 2 * keep.sum()), "triangles")
+    web_ = os.path.join(OUT_, "web"); os.makedirs(web_, exist_ok=True); part_of = lambda o: np.round(np.array([q.center.y for q in o.data.polygons]) / GAP).astype(int)
+    if plain:
+        Q = [surfaces.of(m) for m in mats]; lost = [m for m, q in zip(mats, Q) if not q["known"]]; lost and say("no colour for", lost); o = mesh_of("Scrappy, simple", D_, keep, mats); me = o.data; me.calc_loop_triangles(); tri = np.array([q.vertices for q in me.loop_triangles], int); poly = np.array([q.polygon_index for q in me.loop_triangles], int); w = part_of(o)[poly]; mi = np.array([q.material_index for q in me.polygons], int)[poly]; co = np.array([q.co for q in me.vertices], float); rgb = np.array([(*surfaces.of(m.name)["colour"], 255 if surfaces.of(m.name)["lit"] else 0) for m in me.materials], np.uint8)[mi]; od = np.argsort(w, kind="stable"); tri, w, rgb = tri[od], w[od], rgb[od]; a_ = np.zeros((len(tri) * 3, 6), np.uint16); part = {}
+        for g in np.unique(w): i = np.flatnonzero(w == g); P = co[tri[i]].reshape(-1, 3) - (0, GAP * g, 0); lo = P.min(0); size = np.maximum(P.max(0) - lo, 1e-4); r_ = np.repeat(i * 3, 3) + np.tile([0, 1, 2], len(i)); a_[r_, :3] = np.round((P - lo) / size * 65535); a_[r_, 3] = g; part[names[g]] = dict(start=int(i[0]) * 3, count=len(i) * 3, low=[round(float(q), 5) for q in lo], size=[round(float(q), 5) for q in size])
+        a_[:, 4:6] = np.ascontiguousarray(np.repeat(rgb, 3, 0)).view(np.uint16); a_, inv = same(a_); i = inv.ravel().astype(np.uint32); open(os.path.join(web_, "scrappy-simple.bin"), "wb").write(a_.tobytes() + i.tobytes()); json.dump(dict(name="Scrappy, simple", kind="simple", who="Scrappy", file="scrappy-simple.bin", corners=len(a_), triangles=len(i) // 3, parts=part), open(os.path.join(web_, "scrappy-simple.json"), "w")); return say("simple", len(i) // 3, "triangles")
+    o = mesh_of("Scrappy, all", D_, keep, mats); SIZE[o.name] = 2048; gpu(); c = scene.cycles; scene.render.engine = "CYCLES"; c.use_denoising = False; c.max_bounces = 4; c.samples = 128; w = bpy.data.worlds.new("overcast"); scene.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 1.; say("laid out", spread(o)); [q.select_set(q == o) for q in scene.objects]; bpy.context.view_layer.objects.active = o; pics = {}
+    for q in list(scene.objects):
+        if q != o: bpy.data.objects.remove(q)
+    for k_, kind, n in (("paint", "DIFFUSE", 4), ("light", "COMBINED", 192)):
+        pics[k_] = bpy.data.images.new(k_, 2048, 2048, float_buffer=True, alpha=False)
+        for m in {m for m in o.data.materials if m}: N = m.node_tree.nodes; q = N.get("BAKE") or N.new("ShaderNodeTexImage"); q.name = "BAKE"; q.image = pics[k_]; N.active = q
+        c.samples = n; b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = k_ == "light"; b.use_pass_color = True; b.view_from = "ABOVE_SURFACE"; bpy.ops.object.bake(type=kind, uv_layer="bake", margin=16, margin_type="EXTEND", use_clear=True); say(k_)
+    e = os.path.join(OUT_, "Scrappy.exr"); clean(pics["light"], pics["paint"], e); done = bpy.data.images.load(e); done.colorspace_settings.name = "Linear Rec.709"; scene.view_settings.view_transform = "Standard"; scene.view_settings.look = "None"; scene.view_settings.exposure = 0; scene.render.image_settings.file_format = "PNG"; scene.render.image_settings.color_mode = "RGB"; scene.render.image_settings.color_depth = "8"; done.save_render(e[:-4] + ".png", scene=scene)
+    o["pieces"] = json.dumps(names); o["gap"] = GAP; bpy.data.libraries.write(os.path.join(OUT_, "Scrappy.blend"), {o}, compress=True)
+    out = []                                                                   # the screen and the pane over it, a few triangles each
+    for m in (face, pane): f = mesh_of("screen", D_, m, mats); me = f.data; me.calc_loop_triangles(); uv = me.uv_layers["m"].uv if "m" in me.uv_layers else me.uv_layers[0].uv; g = names.index("scrappy head, looks"); l = [i for q in me.loop_triangles for i in q.loops]; nn = [me.corner_normals[i].vector for i in l]; co = [me.vertices[me.loops[i].vertex_index].co - Vector((0, GAP * g, 0)) for i in l]; out.append(dict(at=[round(float(v), 5) for q in co for v in q], uv=[round(float(v), 4) for i in l for v in uv[i].vector], up=[round(float(v), 3) for q in nn for v in q]))
+    rows, what = act.track(); open(os.path.join(web_, "round.bin"), "wb").write(np.diff(rows, axis=0, prepend=np.zeros((1, rows.shape[1]), np.int16)).astype(np.int16).T.tobytes()); json.dump(dict(what, face=out[0], pane=out[1]), open(os.path.join(web_, "round.json"), "w"), separators=(",", ":")); say("saved", rows.shape)
+
+
+def lamps():
+    """The light along his way: small grey cubes at the height of his drum and of his head, baked like the rooms and gone again. Every cube tells how bright it is from six sides."""
+    import act; gpu(); m = act.made(); spots = []
+    for i in range(m["n"]):
+        x, y = float(m["x"][i * 8]), float(m["y"][i * 8])
+        if all(math.hypot(x - p, y - q) > .26 for p, q in spots): spots.append((x, y))
+    n = len(spots) * 2; side = math.ceil(math.sqrt(n * 6)); px = 8; V, F, uv = [], [], []; h = .05; FACES = [((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, -1, 0), (0, 0, 1)), ((0, 1, 0), (-1, 0, 0), (0, 0, 1)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0))]
+    for c, (x, y, z) in enumerate((x, y, z) for x, y in spots for z in (.55, 1.38)):
+        for f, (d, u, v) in enumerate(FACES):
+            j = c * 6 + f; d, u, v = (Vector(q) * h for q in (d, u, v)); o = Vector((x, y, z)) + d; b = len(V); V += [o - u - v, o + u - v, o + u + v, o - u + v]; F.append((b, b + 1, b + 2, b + 3)); s_, t_ = j % side, j // side; uv += [((s_ + p) / side, (t_ + q) / side) for p, q in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    me = bpy.data.meshes.new("cubes"); me.from_pydata(V, [], F); q = me.uv_layers.new(name="bake"); q.data.foreach_set("uv", np.array(uv, np.float32).ravel()); g = bpy.data.materials.new("grey"); g.use_nodes = True; g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.5, .5, .5, 1); g.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.; g.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.; me.materials.append(g); o = bpy.data.objects.new("cubes", me); scene.collection.objects.link(o)
+    for q in scene.objects:
+        if q.type == "MESH" and q.name.endswith((", glass", ", flames")): q.hide_render = q.name.endswith("glass")
+        q.select_set(q == o)
+    bpy.context.view_layer.objects.active = o; im = bpy.data.images.new("cubes", side * px, side * px, float_buffer=True, alpha=False); N = g.node_tree.nodes; q = N.new("ShaderNodeTexImage"); q.image = im; N.active = q; scene.render.engine = "CYCLES"; c = scene.cycles; c.samples = 512; c.max_bounces = 8; c.diffuse_bounces = 5; c.use_denoising = False; c.sample_clamp_indirect = 5; light.at("evening"); b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_color = True; bpy.ops.object.bake(type="COMBINED", uv_layer="bake", margin=0, use_clear=True); e = os.path.join(OUT_, "web", "lamps.exr"); im.filepath_raw = e; im.file_format = "OPEN_EXR"; im.save(); got = {}
+    q = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(q); E = q.reshape(side, px, side, px, -1)[:, 1:-1, :, 1:-1, :3].mean((1, 3)).reshape(-1, 3) * 2      # how much light falls there; the cubes give back half of it
+    rows = [[round(x, 3), round(y, 3), *[round(float(v) * 2 ** (light.EXPOSURE["evening"] + ZONES["bar" if y < SALOON + .075 else "kitchen"][1]), 4) for v in E[i * 12:i * 12 + 12].ravel()]] for i, (x, y) in enumerate(spots)]
+    json.dump(dict(places=rows, film=film_stock()), open(os.path.join(OUT_, "web", "lamps.json"), "w"), separators=(",", ":")); print("LAMPS", len(rows), "places, brightest", max(max(q[2:]) for q in rows), flush=True)
+
+
+def film_stock(n=24, lo=-10., hi=6.):
+    """What the camera film makes of every colour of light, as a small cube of colours, so that what moves in the browser is exposed like the baked rooms. Steps in stops, from lo to hi."""
+    import base64
+    v = 2. ** np.linspace(lo, hi, n); B, G, R = np.meshgrid(v, v, v, indexing="ij"); q = np.stack([R, G, B, np.ones_like(R)], -1).reshape(n, n * n, 4).astype(np.float32); im = bpy.data.images.new("film", n * n, n, float_buffer=True, alpha=False); im.colorspace_settings.name = "Linear Rec.709"; im.pixels.foreach_set(q.ravel()); im.update(); s = scene; e = os.path.join(OUT_, "web", "film.png")
+    s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = 0; s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGB"; s.render.image_settings.color_depth = "8"; im.save_render(e, scene=s); d = bpy.data.images.load(e); p = np.empty(len(d.pixels), np.float32); d.pixels.foreach_get(p); p = np.round(p.reshape(-1, d.channels)[:, :3] * 255).astype(np.uint8); os.remove(e)
+    return dict(cells=n, lo=lo, hi=hi, data=base64.b64encode(p.tobytes()).decode())
+
+
+if DO == "puppet": puppet()
+if DO == "lamps": lamps()
 if DO == "pack": pack()
+if DO == "simple": simple()

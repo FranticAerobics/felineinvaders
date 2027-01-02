@@ -69,10 +69,49 @@ def lamp_post(x, y):
     ir = s.black(); lathe("lamp post", [(0, 0), (.16, 0), (.16, .10), (.11, .16), (.10, .55), (.13, .60), (.07, .72), (.055, 2.9), (.075, 2.95), (.05, 3.02), (.035, 3.35), (0, 3.35)], ir, T(x, y, 0), .006); pipe("ladder bar", [(x - .32, y, 3.05), (x + .32, y, 3.05)], .018, ir, curve=False); k.place("street lantern", T(x, y, 3.36), 1.25)
 
 
+TOWERS = ((-16, 118, 20, 20, 118, .45), (22, 150, 22, 18, 74, .9), (-52, 150, 28, 20, 66, 1.), (52, 140, 18, 22, 92, .8), (4, 190, 16, 16, 96, .95))
+
+
+def cards():
+    """The new city, cut out of painted card with a knife: every window a hole, tracing paper behind some of them, and a torch inside."""
+    r = np.random.default_rng(5); inks = [(66, 84, 102), (88, 98, 108), (58, 74, 84), (92, 88, 92), (70, 92, 96)]; warm, gone = Bag(), Bag()
+    for (x, y, w, d, h, tw), ink in zip(TOWERS, inks):
+        g = Bag(); tip = r.uniform(-.012, .012, 2); q = [np.array((x + a * w / 2 * t + tip[0] * z, y + b * d / 2 * t + tip[1] * z, z)) for z, t in ((0, 1), (h, tw)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; nz = round(h / 5.0)
+        for i in range(4):
+            j = (i + 1) % 4; L = w if i % 2 == 0 else d; nx = round(L / 3.6); n = np.cross(q[j] - q[i], q[4 + i] - q[i]); n /= np.linalg.norm(n); at = lambda s_, t_, o=0.: (q[i] * (1 - s_) + q[j] * s_) * (1 - t_) + (q[4 + i] * (1 - s_) + q[4 + j] * s_) * t_ - n * o
+            for a in range(nx):
+                for b in range(nz):
+                    c = [at((a + u) / nx, (b + v) / nz) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; e = r.normal(0, .022, 8); o_ = [((a + u + e[m_]) / nx, (b + v + e[m_ + 4]) / nz) for m_, (u, v) in enumerate(((.20, .24), (.80, .24), (.80, .80), (.20, .80)))]; f = [at(*p) for p in o_]; f_ = [at(*p, .55) for p in o_]
+                    for m_ in range(4): m2 = (m_ + 1) % 4; g.quad([c[m_], c[m2], f[m2], f[m_]], None, .5, 0); g.quad([f[m_], f[m2], f_[m2], f_[m_]], None, .5, 1)
+                    (warm if r.random() < .30 else gone).quad(f_, None, float(r.random()))
+        g.quad([q[4], q[5], q[6], q[7]]); g.done("tower of card", [s.plain(ink, .9, "paper"), s.plain((196, 186, 168), .9, "paper")])
+    warm.done("tracing paper, a torch behind it", s.glow((255, 196, 120), .16, "somebody is home, far")); gone.done("dark card", s.plain((18, 22, 30), .9, "paper"))
+
+
+def cotton():
+    """Clouds: cotton wool, pulled apart with two hands and hung on fishing line."""
+    import fire
+    wool = s.cotton(); q = random.Random(12); line = Bag()
+    for i, (x, y, z, L) in enumerate(((-13, 84, 62, 15), (17, 96, 84, 20), (38, 92, 58, 13), (-34, 100, 92, 18))):
+        g = Bag(); n = 9
+        for j in range(n): t = j / (n - 1) * 2 - 1; fire.lump(g, T(x + t * L * .5, y + q.uniform(-1, 1), z + q.uniform(-.06, .10) * L + .10 * L * (1 - t * t)), L * (.085 + .10 * (1 - t * t)) * q.uniform(.85, 1.2), i * 20 + j, (1.25, .8, .82), 0, .42)
+        o = g.done("cotton wool", wool); k.smooth_by(o) if hasattr(k, "smooth_by") else None
+        for t in (-.28, .30): pipe("", [(x + t * L, y, z), (x + t * L * .96, y, z + 90)], .035, None, curve=False, sides=5, bag=line)
+    for x, e, c_ in ((-26, 13500, (1, .70, .52)), (34, 7500, (.64, .72, 1))): q_ = lamp("torch on the clouds", "AREA", k.aim((x, 52, 40), (x * .2, 96, 74)), e, c_, 9, 9, tag="evening night"); q_.visible_camera = q_.visible_glossy = q_.visible_transmission = False
+    line.done("fishing line", s.plain((150, 150, 158), .4, "paper"))
+
+
+def moon():
+    """The moon is a mother-of-pearl button, on a thread."""
+    import bench
+    M = T(8.5, 130, 128) @ rot(90, "X") @ rot(20); o = bench.button(5.2, 0, s.pearl()); o.matrix_world = M; dk = s.plain((26, 30, 44), .9, "paper"); [lathe("hole in the moon", [(0, 0), (.62, 0)], dk, M @ T(1.35 * math.cos(a), 1.35 * math.sin(a), .03), 0, 32) for a in (math.pi / 4 + i * math.pi / 2 for i in range(4))]; [pipe("thread in the moon", [(1.35 * math.cos(a), 1.35 * math.sin(a), .05), (0, 0, .42), (-1.35 * math.cos(a), -1.35 * math.sin(a), .05)], .16, s.plain((168, 70, 44), .8, "paper"), M) for a in (math.pi / 4, 3 * math.pi / 4)]; pipe("thread of the moon", [(8.5, 130, 128), (8.5, 130, 210)], .05, s.plain((190, 184, 170), .6, "paper"), curve=False, sides=5)
+
+
 def city():
     """Far away: glass, and a crane, because there is always a crane."""
     room("street, city"); m = city_glass(); g = Bag(); r = random.Random(9)
-    for x, y, w, d, h, tw in ((-16, 118, 20, 20, 118, .45), (22, 150, 22, 18, 74, .9), (-52, 150, 28, 20, 66, 1.), (52, 140, 18, 22, 92, .8), (4, 190, 16, 16, 96, .95)):
+    if not k.LIGHT: cards(); cotton(); moon()
+    for x, y, w, d, h, tw in () if not k.LIGHT else TOWERS:
         q = [np.array(((x + a * w / 2 * t, y + b * d / 2 * t, z))) for z, t in ((0, 1), (h, tw)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         for i in range(4): j = (i + 1) % 4; L = w if i % 2 == 0 else d; g.quad([q[i], q[j], q[4 + j], q[4 + i]], [(0, 0), (L, 0), (L * (1 + tw) / 2, h), (L * (1 - tw) / 2, h)], r.random())
         g.quad([q[4], q[5], q[6], q[7]])

@@ -18,7 +18,7 @@ VIEWS = {
     # the bar
     "bar-from-the-door": ((5.35, .35, 1.62), (6.2, 6.4, 1.42), 20, "evening", [], 1.6),
     "bar-to-the-fire": ((8.3, 4.75, 1.6), (.2, 4.0, 1.15), 24, "evening", [], 1.6),
-    "bar-counter": ((2.6, 2.1, 1.62), (8.0, 6.6, 1.35), 24, "evening", [], 1.6),
+    "bar-counter": ((3.35, .95, 1.62), (6.96, 5.10, 1.72), 46, "evening", [], 1.6),
     "bar-to-the-street": ((3.2, 7.2, 1.7), (6.6, .4, 1.2), 22, "evening", [], 1.6),
     "gravys-bed": ((2.75, 6.75, 1.0), (.62, 5.75, .38), 30, "evening", [], 1.4),
     "piano": ((3.3, 2.75, 1.4), (.3, 1.6, 1.12), 28, "evening", [], 1.4),
@@ -44,10 +44,23 @@ VIEWS = {
     "mark-and-aleksandra": ((6.75, .60, F + 1.6), (9.3, 5.3, F + .8), 20, "day", [], 1.5),
     "mark-and-aleksandra-windows": ((7.35, 4.7, F + 1.6), (9.2, 0, F + .95), 20, "day", [], 1.5),
     "corridor": ((10.7, 6.42, F + 1.6), (3.0, 6.38, F + 1.35), 22, "day", [], 1.0),
+    "trapdoor": ((9.6, 6.1, F + 1.4), (6.6, 6.8, F + 2.0), 22, "day", [], 1.0),
+    "bathroom": ((2.95, 7.48, F + 1.62), (1.25, 10.9, F + .72), 20, "day", [], 1.5),
+    "bathroom-basins": ((2.75, 9.95, F + 1.5), (.2, 8.85, F + 1.0), 24, "day", [], 1.3),
+    "kitchen-door": ((3.9, 5.6, 1.62), (6.6, 7.5, 1.15), 22, "evening", [], 1.5),
     "attic": ((9.9, 4.7, A + 1.55), (2.6, 2.0, A + .75), 20, "day", [], 1.6),
     "attic-small-pub": ((3.9, 2.9, A + 1.45), (2.5, 1.5, A + .95), 32, "evening", [], 1.3),
 }
-EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": .9, "bar-from-the-door": .25, "bar-to-the-fire": .25, "bar-counter": .25, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .2, "back-room": .1, "front-evening": .45, "beer-cellar": .3, "workshop-bench": 1.2, "corridor": .7, "attic": 1.3, "attic-small-pub": 1.6, "miko": .15, "miko-bed": .15, "mark-and-aleksandra": .15, "mark-and-aleksandra-windows": .15}      # where the eye would get used to the dark
+EXPOSE = {"whole-house": .75, "workshop-prototypes": 1.1, "front-day": -.25, "women": .5, "hall": 1.45, "bar-from-the-door": .25, "bar-to-the-fire": .25, "bar-counter": .25, "bar-to-the-street": .5, "piano": .2, "television": .2, "gravys-bed": .2, "back-room": .1, "front-evening": .80, "beer-cellar": .3, "kitchen-furnace": .35, "kitchen": .15, "workshop-bench": 1.2, "corridor": .7, "trapdoor": .7, "attic": 1.5, "attic-small-pub": 1.6, "miko": .15, "miko-bed": .15, "mark-and-aleksandra": .15, "mark-and-aleksandra-windows": .15}      # where the eye would get used to the dark
+
+SHARP = {"gravys-bed": (None, 11), "piano": (None, 11), "television": (.72, 11), "bar-counter": (5.0, 6), "bar-to-the-fire": (5.2, 11)}      # metres to what is sharp (or a share of the way to what the camera looks at, or all the way), and the iris
+
+
+def sharp(n):
+    """Outside and in the cutaway everything is sharp; inside, the room in front of a model maker's lens."""
+    q, to = VIEWS[n][:2]; way = (Vector(to) - Vector(q)).length
+    if n == "whole-house" or n.startswith("front"): return None, 11
+    far, stop = SHARP.get(n, (.66, 13)); return way * (far or 1) if far is None or far < 1 else far, stop
 
 
 # the same house from straight above, with everything over head height taken off: name, eye height, time, light, what is left out

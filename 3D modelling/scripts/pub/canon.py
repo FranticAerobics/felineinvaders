@@ -44,6 +44,7 @@ def wave(p, seed=0, size=.10):
 
 def hewn(bag, size, M=None, r=.010, amp=.003, step=.035, seed=None, long=None, rnd=None):
     """A block cut with a knife: round edges, no straight line."""
+    if k.SIMPLE: return bag.box(size, M, 0, 1, rnd, long=long)
     size = np.array(size, float); r = min(r, .45 * size.min()); core = size / 2 - r; sg_ = 2 if k.LIGHT else 4; th = np.tan(np.radians(np.linspace(0, 45, sg_))); seed = k.R.randrange(10 ** 6) if seed is None else seed; L = int(np.argmax(size)) if long is None else long; step = step * (3 if k.LIGHT else 1); rnd = k.R.random() if rnd is None else rnd; off = np.array((k.R.random() * 7, k.R.random() * 7))
     def line(c): n = max(2, int(2 * c / step) + 1); return np.r_[-c * np.ones(sg_), np.linspace(-c, c, n)[1:-1], c * np.ones(sg_)], np.r_[-th[::-1], np.zeros(n - 2), th]
     for ax in range(3):
@@ -76,7 +77,7 @@ def lantern():
         cl = clay(); lathe("foot", [(0, 0), (.064, 0), (.069, .008), (.068, .024), (.060, .034), (.064, .044), (.063, .060), (.050, .074), (.044, .080), (.044, .088), (0, .088)], cl, None, .006)
         lathe("frosted glass", [(.036, .086), (.046, .100), (.053, .124), (.052, .150), (.044, .176), (.036, .192), (0, .192)], frosted(), None, .006).visible_shadow = False; lathe("collar", [(.040, .186), (.049, .188), (.050, .200), (.046, .206), (.046, .222), (.040, .230), (.030, .232), (.030, .240), (0, .240)], cl, None, .005); lathe("lid", [(.028, .240), (.050, .246), (.049, .254), (.032, .268), (.014, .274), (.012, .278), (.017, .286), (.012, .297), (0, .300)], cl, None, .005)
         [pipe("arm", [(q * .045, 0, .214), (q * .066, 0, .212), (q * .074, 0, .196), (q * .077, 0, .150), (q * .078, 0, .100), (q * .074, 0, .070), (q * .058, 0, .056)], .0085, cl, None, flat=1.3) for q in (1, -1)]; pipe("ring", [(.013 * cos(a), 0, .309 + .013 * sin(a)) for a in np.linspace(0, 2 * pi, 20)], .0032, cl, curve=False, sides=8)
-        lathe("smart ring", [(.0695, .013), (.0705, .013), (.0705, .017), (.0695, .017)], s.glow((120, 220, 255), 6., "smart ring"), None, 0); k.lamp("lantern light", "POINT", T(0, 0, .14), 5.5, (1, .66, .36), .04, tag="evening house night")
+        lathe("smart ring", [(.0695, .013), (.0705, .013), (.0705, .017), (.0695, .017)], s.glow((70, 168, 172), .5, "smart ring"), None, 0); k.lamp("lantern light", "POINT", T(0, 0, .14), 5.5, (1, .66, .36), .04, tag="evening house night")
 
 
 def stick(bag, a, b, line):
@@ -174,13 +175,40 @@ def build(): crates(); lantern(); wheel(); barrel("barrel", .25, .86); barrel("c
 
 # ---- the one who is finished ----
 
+PRESSED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gravy-underside.npz")
+
+
+def underside(c, size=.80, up=.115, fine=.008, half=.80):
+    """How high the lowest point of him is over every spot of his bed, in the bed's own metres. His cushion is pressed by this (bar.gravy). Written down, because the light house is built without him."""
+    n = int(2 * half / fine); low = np.full(n * n, 9., np.float32)
+    for o in c.all_objects:
+        if o.type != "MESH": continue
+        P = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", P); m = np.array(o.matrix_basis); P = (P.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]) * size; P = P[P[:, 2] < .25]; i = np.floor((P[:, :2] + half) / fine).astype(int); ok = ((i >= 0) & (i < n)).all(1); np.minimum.at(low, i[ok, 0] * n + i[ok, 1], P[ok, 2] + up)
+    low = np.round(low.reshape(n, n), 4)
+    if not os.path.exists(PRESSED) or not np.array_equal(np.load(PRESSED)["low"], low): np.savez_compressed(PRESSED, low=low, half=half)
+
+
+def cushion(rest, touch=.185):
+    """A pillow that somebody lies on: rest(x, y) is how it lies without him. Under him it meets him, as far up as it can reach; round him it stays plump. Gives a function of the height."""
+    if not os.path.exists(PRESSED): return rest
+    d = np.load(PRESSED); low, half = d["low"].astype(float), float(d["half"]); n = len(low); fine = 2 * half / n; a = (np.arange(n) + .5) * fine - half
+    def least(F, by):
+        for _ in range(by): Q = np.pad(F, 1, mode="edge"); F = np.min([Q[1 + i:n + 1 + i, 1 + j:n + 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)], axis=0)
+        return F
+    def soft(F, by): w = np.exp(-.5 * (np.arange(-12, 13) * fine / by) ** 2); w /= w.sum(); F = np.pad(F, 12, mode="edge"); F = np.apply_along_axis(np.convolve, 0, F, w, "valid"); return np.apply_along_axis(np.convolve, 1, F, w, "valid")
+    low = least(low, 1); R_ = np.array([[rest(x, y) for y in a] for x in a]); him = low < 8; F = np.minimum(soft(np.where(him, np.minimum(low, touch), R_), .016), least(np.where(him, low, 9.), 1) + .004)
+    def high(x, y):
+        u, v = min(n - 1.001, max(0, (x + half) / fine - .5)), min(n - 1.001, max(0, (y + half) / fine - .5)); i, j = int(u), int(v); u, v = u - i, v - j; return float(F[i, j] * (1 - u) * (1 - v) + F[i + 1, j] * u * (1 - v) + F[i, j + 1] * (1 - u) * v + F[i + 1, j + 1] * u * v)
+    return high
+
+
 def guest(bed=(.82, 6.42), turn=-8, size=.80):
     """Gravy as he is: the clay model with all its strands, taken from his own file, untouched, asleep in his basket. A collection of his own, so that a frame can do without him."""
     if not os.path.exists(GRAVY): print("PUB: no models/gravy/gravy-lying.blend here, his bed stays empty (scripts/gravy/make.sh actor lying)"); return
     with bpy.data.libraries.load(GRAVY, link=False) as (a, b): b.collections = [c for c in a.collections if c == "Gravy"]; b.objects = [] if b.collections else a.objects
     c = b.collections[0] if b.collections else bpy.data.collections.new("Gravy")
     if not b.collections: [c.objects.link(o) for o in b.objects]
-    k.room("Gravy, asleep"); o = bpy.data.objects.new("Gravy, asleep", None); o.instance_type = "COLLECTION"; o.instance_collection = c; k.link(o); o.matrix_world = T(bed[0], bed[1], .115) @ rot(turn) @ Matrix.Scale(size, 4)
+    underside(c, size); k.room("Gravy, asleep"); o = bpy.data.objects.new("Gravy, asleep", None); o.instance_type = "COLLECTION"; o.instance_collection = c; k.link(o); o.matrix_world = T(bed[0], bed[1], .115) @ rot(turn) @ Matrix.Scale(size, 4)
 
 
 def his_light(bed=(.82, 6.42), power=20):

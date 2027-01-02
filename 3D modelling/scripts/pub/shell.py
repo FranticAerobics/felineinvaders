@@ -53,6 +53,18 @@ def door(M, w, h, mat, panes=False, turn=0, lock=1, rows=((.12, .62), (.78, .95)
     if swing: leaf(set(k._here[0].objects) - here, M.translation, swing)
 
 
+def galley(M, w, h, mat, swing):
+    """The swing door of a kitchen: a round window, a brass plate to push and one for the boots, nothing to turn."""
+    g, here, br, r, cz, t = Bag(), set(k._here[0].objects), s.brass(.35), .15, 1.50, .045; c = r + .03; part = lambda x0, x1, z0, z1: g.box((x1 - x0, t, z1 - z0), M @ T((x0 + x1) / 2, 0, (z0 + z1) / 2), .004, 1, long=2); part(0, w, 0, cz - c); part(0, w, cz + c, h); part(0, w / 2 - c, cz - c, cz + c); part(w / 2 + c, w, cz - c, cz + c); n = 24
+    for i in range(n):
+        q = [(math.cos(a), math.sin(a)) for a in (2 * math.pi * i / n, 2 * math.pi * (i + 1) / n)]; out = [(x * c / max(abs(x), abs(z)), z * c / max(abs(x), abs(z))) for x, z in q]
+        for sg in (1, -1): p = [(q[0][0] * r, q[0][1] * r), out[0], out[1], (q[1][0] * r, q[1][1] * r)]; g.quad([M @ Vector((w / 2 + x, -sg * t / 2, cz + z)) for x, z in p[::sg]], [(cz + z, x) for x, z in p[::sg]], .5)
+    g.done("door", mat); P = M @ T(w / 2, 0, cz) @ rot(90, "X"); lathe("door glass", [(0, 0), (r, 0)], s.pane(dull=.1), P, 0, 32); lathe("porthole", [(r - .004, -t / 2 - .008), (r + .012, -t / 2 - .016), (r + .032, -t / 2 - .010), (r + .036, -t / 2 + .002), (r, -t / 2 + .004), (r, t / 2 - .004), (r + .036, t / 2 - .002), (r + .032, t / 2 + .010), (r + .012, t / 2 + .016), (r - .004, t / 2 + .008), (r - .004, -t / 2 - .008)], br, P, .003, 40)
+    for sg in (1, -1): box("kick plate", (w - .05, .003, .24), br, M @ T(w / 2, sg * (t / 2 + .001), .16), .001); box("push plate", (.09, .003, .30), br, M @ T(w - .09, sg * (t / 2 + .001), 1.06), .001); [lathe("bolt", [(0, 0), (.007, 0), (.005, .004), (0, .005)], br, P @ rot(a) @ T(r + .022, 0, sg * (t / 2 + .010)) @ (rot(180, "X") if sg < 0 else T()), 0, 8) for a in range(0, 360, 60)]
+    for z in (.2, h - .25): box("hinge", (.012, .05, .10), s.iron(.2), M @ T(0, 0, z), .003)
+    leaf(set(k._here[0].objects) - here, M.translation, swing)
+
+
 def lining(M, w, h, mat, deep=.16, wide=.09, head=True):
     """The frame round a doorway, front to -y, the opening from x = 0 to w."""
     g = Bag()
@@ -66,21 +78,21 @@ def lining(M, w, h, mat, deep=.16, wide=.09, head=True):
 # ---- the walls ----
 
 def walls():
-    br, cr = s.brick("london"), s.plaster(CREAM, .7); wc, day = s.plaster((214, 206, 188), .3), s.plaster((206, 200, 186), .25); mk, us = s.plaster((158, 168, 170), .2, "Miko's wall"), s.plaster((214, 176, 132), .2, "their wall"); old = s.brick("cellar"); wt = s.glazed((226, 220, 204), (.15, .075), "kitchen tile"); top = Z["attic"] - .02
+    br, cr = s.brick("london"), s.plaster(CREAM, .7); wc, day = s.plaster((214, 206, 188), .3), s.plaster((206, 200, 186), .25); mk, us = s.emulsion((238, 236, 230), "Miko's white wall", 1.7), s.emulsion((156, 154, 149), "their grey wall", 1.3); mid = 5.475; old = s.brick("cellar"); wt = s.glazed((226, 220, 204), (.15, .075), "kitchen tile"); top = Z["attic"] - .02
     # outside: front
     room("outside, front"); f = FRONT
     wall("front, bar", (W, 0), (0, 0), 0, 3.0, OUT, [(W - b, W - a, c, d) for a, b, c, d in f["windows"]] + [(W - f["door"][1], W - f["door"][0], 0, f["door"][3])], cr, br, corner=(OUT, OUT)); F = Z["rooms"]
-    wall("front, rooms", (W, 0), (0, 0), 3.0, top + .75, OUT, [(W - b, W - a, F + .28, F + 2.38) for a, b in f["sash"]], day, br, corner=(OUT, OUT))
+    wall("front, rooms", (W, 0), (0, 0), 3.0, top + .75, OUT, [(W - b, W - a, F + .28, F + 2.38) for a, b in f["sash"]], [(W - mid, us), (W, mk)], br, corner=(OUT, OUT))
     room("outside, side"); d = SIDE; KZ = 3.25
     wall("side, bar", (W, D), (W, 0), 0, 3.0, OUT, [(D - b, D - a, c, e) for a, b, c, e in d["bar"] + d["kitchen"]] + [(D - d["yard"][1], D - d["yard"][0], 0, d["yard"][3])], cr, br)
-    wall("side, rooms", (W, HOUSE), (W, 0), 3.0, top + .75, OUT, [(HOUSE - b, HOUSE - a, F + .28, F + 2.38) for a, b in d["sash"]] + [(HOUSE - d["corridor"][1], HOUSE - d["corridor"][0], F + .7, F + 2.2)], us, br); wall("side, kitchen parapet", (W, D), (W, HOUSE), 3.0, 3.75, OUT, [], br, br)
-    room("outside, neighbour"); fy0, fy1 = FIRE; wall("party wall, bar", (0, 0), (0, D), 0, 3.0, OUT, [(fy0, fy1, 0, 1.95)], cr, br); wall("party wall, rooms", (0, 0), (0, WING), 3.0, top + .75, OUT, [], mk, br)
-    room("outside, back"); wall("back wall", (0, D), (W, D), 0, 3.75, OUT, [(4.1, 4.98, 0, 2.1)], wc, br, corner=(OUT, OUT)); wall("house, back", (5.73, HOUSE), (W, HOUSE), 3.0, top + .5, .3, [(1.97, 2.97, F + .9, F + 2.2)], day, br, foot=False, corner=(0, OUT - .004)); wall("wing, back", (0, WING), (5.7, WING), 3.0, top - .1, .3, [(3.55, 4.4, F + .8, F + 2.2)], day, br, foot=False, corner=(OUT, .2)); wall("wing, side", (5.7, WING), (5.7, HOUSE), 3.0, top - .1, .2, [], day, br, foot=False)
+    wall("side, rooms", (W, HOUSE), (W, 0), 3.0, top + .75, OUT, [(HOUSE - b, HOUSE - a, F + .28, F + 2.38) for a, b in d["sash"]] + [(HOUSE - d["corridor"][1], HOUSE - d["corridor"][0], F + .7, F + 2.2)], [(HOUSE - 5.675, day), (HOUSE, us)], br); wall("side, kitchen parapet", (W, D), (W, HOUSE), 3.0, 3.75, OUT, [], br, br)
+    room("outside, neighbour"); fy0, fy1 = FIRE; wall("party wall, bar", (0, 0), (0, D), 0, 3.0, OUT, [(fy0, fy1, 0, 1.95)], cr, br); wall("party wall, rooms", (0, 0), (0, WING), 3.0, top + .75, OUT, [], [(5.675, mk), (WING, day)], br)
+    room("outside, back"); wall("back wall", (0, D), (W, D), 0, 3.75, OUT, [(4.1, 4.98, 0, 2.1)], wc, br, corner=(OUT, OUT)); wall("house, back", (5.73, HOUSE), (W, HOUSE), 3.0, top + .5, .3, [(1.97, 2.97, F + .9, F + 2.2)], day, br, foot=False, corner=(0, OUT - .004)); wall("wing, back", (0, WING), (5.7, WING), 3.0, top - .1, .3, [(BATH[0], BATH[1], F + BATH[2], F + BATH[3]), (3.55, 4.4, F + .8, F + 2.2)], day, br, foot=False, corner=(OUT, .2)); wall("wing, side", (5.7, WING), (5.7, HOUSE), 3.0, top - .1, .2, [], day, br, foot=False)
     # inside, ground floor
-    room("walls, bar"); wall("bar, back wall", (0, SALOON), (W, SALOON), 0, 3.0, IN, [(.45, 2.95, 0, 2.3), (3.52, 4.42, 0, 2.08), (PASS[0], PASS[1], PASS[2], PASS[3]), (10.22, 10.95, 0, 2.08)], cr, cr); wall("back room | women", (0, 11.5), (3.3, 11.5), 0, 3.0, IN, [], cr, wc); wall("women | men", (0, 13.05), (3.3, 13.05), 0, 3.0, .12, [], wc, wc)
+    room("walls, bar"); wall("bar, back wall", (0, SALOON), (W, SALOON), 0, 3.0, IN, [(.45, 2.95, 0, 2.3), (3.52, 4.42, 0, 2.08), (PASS[0], PASS[1], PASS[2], PASS[3]), (*GALLEY, 0, 2.08)], cr, cr); wall("back room | women", (0, 11.5), (3.3, 11.5), 0, 3.0, IN, [], cr, wc); wall("women | men", (0, 13.05), (3.3, 13.05), 0, 3.0, .12, [], wc, wc)
     wall("hall, left", (3.3, D), (3.3, 7.75), 0, 3.0, IN, [(D - 12.85, D - 12.1, 0, 2.05), (D - 14.3, D - 13.55, 0, 2.05)], wc, cr); wall("hall | kitchen", (5.55, D), (5.55, 7.75), 0, 3.0, IN, [(D - 13.95, D - 13.1, 0, 2.08)], cr, wt)
     # first floor
-    room("walls, rooms"); wall("rooms | corridor", (0, 5.6), (W, 5.6), F, CEIL["rooms"], IN, [(3.95, 4.8, F, F + 2.12), (6.2, 7.05, F, F + 2.12)], day, day); wall("Miko | them", (5.4, 5.6), (5.4, 0), F, CEIL["rooms"], IN, [], mk, us); wall("corridor, back", (0, 7.05), (5.7, 7.05), F, CEIL["rooms"], IN, [(1.2, 2.0, F, F + 2.12), (3.45, 5.6, F, CEIL["rooms"] - .25)], day, day); wall("bathroom wall", (3.3, WING), (3.3, HOUSE), F, CEIL["rooms"], IN, [], day, day)
+    room("walls, rooms"); wall("rooms | corridor", (0, 5.6), (W, 5.6), F, CEIL["rooms"], IN, [(3.95, 4.8, F, F + 2.12), (6.2, 7.05, F, F + 2.12)], [(mid, mk), (W, us)], day); wall("Miko | them", (5.4, 5.6), (5.4, 0), F, CEIL["rooms"], IN, [], mk, us); wall("corridor, back", (0, 7.05), (5.7, 7.05), F, CEIL["rooms"], IN, [(1.2, 2.0, F, F + 2.12), (3.45, 5.6, F, CEIL["rooms"] - .25)], day, day); wall("bathroom wall", (3.3, WING), (3.3, HOUSE), F, CEIL["rooms"], IN, [], day, day)
     # cellar
     room("cellar, front"); c = Z["cellar"]; wall("cellar, front", (W, 0), (0, 0), c, -.3, .5, [(W - 3.0, W - .9, c + 1.55, -.55), (W - 10.1, W - 8.0, c + 1.55, -.55)], old, old); wall("cellar, left", (0, 0), (0, D), c, -.3, .5, [], old, old); room("cellar, right"); wall("cellar, right", (W, D), (W, 0), c, -.3, .5, [], old, old); room("walls, cellar")
     wall("cellar | workshop", (0, SALOON), (W, SALOON), c, -.3, IN, [(TUN[0] - .95, TUN[0] + .95, c, c + 2.04)], old, old); wall("cellar, end", (0, 13.9), (5.7, 13.9), c, -.3, .4, [], old, old); wall("cellar | stairs", (4.5, 13.0), (4.5, 7.75), c, -.02, .1, [], old, old); wall("stairs, right", (5.55, 13.9), (5.55, 7.75), c, -.02, .15, [], old, old); wall("stairs, front", (5.55, 7.75), (4.6, 7.75), c, -.3, .1, [], old, old)
@@ -88,37 +100,42 @@ def walls():
 
 def floors():
     F, A, c = Z["rooms"], Z["attic"], Z["cellar"]; dark, lime = s.elm(), s.plaster((216, 198, 160), .9, "ceiling"); st = STAIR
-    room("floor, bar"); k.seed(1); hall = (st["x0"] - .02, st["top"], st["x1"], st["bottom"]); k.boards("bar floor", 0, 1.35, W, 5.1, 0, dark, "x", .21, 3.0); k.flags("flagstones by the door", 0, 0, W, 1.35, 0, s.stone(wet=.6), .52); k.flags("flagstones by the bar", 0, 5.1, W, SALOON + .02, 0, s.stone(wet=.6), .56, seed_=5); k.boards("back room floor", 0, SALOON, 3.35, 11.55, 0, dark, "y", .2)
+    room("floor, bar"); k.seed(1); hall = (st["x0"] - .02, st["top"], st["x1"], st["bottom"]); k.boards("bar floor", 0, 1.35, W, 5.1, 0, dark, "x", .22, 2.4, gap=.003, uneven=.0035); k.flags("flagstones by the door", 0, 0, W, 1.35, 0, s.stone(wet=.6), .52); k.flags("flagstones by the bar", 0, 5.1, W, SALOON + .02, 0, s.stone(wet=.6), .56, seed_=5); k.boards("back room floor", 0, SALOON, 3.35, 11.55, 0, dark, "y", .2)
     chk = lambda i, j: (i + j) % 2; k.tiles("kitchen floor", 5.62, SALOON, W, D, 0, [s.quarry(), s.quarry((44, 36, 34))], .20, .004, pick=chk); k.flags("hall floor", 3.35, SALOON, 5.62, st["top"], 0, s.stone(wet=.4), .5, holes=[], seed_=8); k.flags("hall floor, side", 3.35, st["top"], hall[0], D, 0, s.stone(wet=.4), .5, seed_=9); k.flags("hall floor, back", hall[0], st["bottom"], 5.62, D, 0, s.stone(wet=.4), .5, seed_=10)
     k.tiles("women's floor", 0, 11.6, 3.35, 13.1, 0, [s.quarry((206, 198, 180)), s.quarry((36, 44, 48))], .10, .003, pick=lambda i, j: int(i % 3 == 1 and j % 3 == 1)); k.tiles("men's floor", 0, 13.1, 3.35, D, 0, [s.quarry((206, 198, 180)), s.quarry((36, 44, 48))], .10, .003, pick=lambda i, j: int(i % 3 == 1 and j % 3 == 1))
-    mo = s.plain((92, 82, 70), .95, "mortar"); floor("under the floor", 0, 0, W, D, -.010, mo, [(st["x0"] - .02, st["top"], st["x1"] + .02, st["bottom"])]); room("floor, cellar"); floor("under the flags", 0, 0, W, 13.95, c - .009, mo)
+    mo = s.plain((92, 82, 70) if k.LIGHT else (96, 78, 58), .95, "mortar"); floor("under the floor", 0, 0, W, D, -.045 if k.SIMPLE else -.010 if k.LIGHT else -.011, mo, [(st["x0"] - .02, st["top"], st["x1"] + .02, st["bottom"])]); room("floor, cellar"); floor("under the flags", 0, 0, W, 13.95, c - (.045 if k.SIMPLE else .009 if k.LIGHT else .019), mo)
     room("cut edges"); jo = s.beam(); [(slab("edge", (0, -.03, z0), (W, -.001, z1), m), slab("edge", (W + .001, 0, z0), (W + .03, y, z1), m)) for z0, z1, y, m in ((-.32, -.025, D, s.brick("cellar")), (3.0, F - .025, HOUSE, jo), (CEIL["rooms"], A - .025, HOUSE, jo))]      # what the saw shows in the picture of the open house
     room("ceiling, bar"); lan = LANTERN; floor("ceiling, bar", 0, 0, W, SALOON + .1, 3.0, lime, up=False); floor("ceiling, back room", 0, SALOON, 3.35, 11.55, 3.0, lime, up=False); floor("ceiling, hall", 3.35, SALOON, 5.62, D, 3.0, lime, [(*hall[:3], WING)], up=False); floor("ceiling, wc", 0, 11.55, 3.35, D, 3.0, s.plaster((224, 220, 208), .3), up=False); floor("ceiling, kitchen", 5.62, SALOON, W, D, 3.0, s.plaster((224, 220, 208), .5), [lan], up=False)
     g = Bag(); sb = s.beam(); k.seed(12)
-    for x in np.arange(.25, W, .46): g.box((.10, SALOON, .12), T(x, SALOON / 2, 2.94) @ rot(k.R.uniform(-.25, .25)), .012, 1, long=1)
-    for x in np.arange(.35, 3.3, .46): g.box((.10, 3.8, .12), T(x, 9.62, 2.94), .012, 1, long=1)
-    g.done("joists", sb); wavy("great beam", (0, 3.7, 2.76), (W, 3.7, 2.76), .30, .30, sb); wavy("beam over the bar", (0, SALOON - .18, 2.76), (W, SALOON - .18, 2.76), .26, .26, sb); wavy("beam, front", (0, .16, 2.80), (W, .16, 2.80), .24, .24, sb)
-    room("floor, rooms"); k.seed(3); pb = s.painted(); k.boards("Miko's floor", 0, 0, 5.45, 5.65, F, s.wood((150, 108, 70), (92, 60, 36), .3, .5, "bedroom boards", .8, .5), "x", .18); k.boards("their floor", 5.45, 0, W, 5.65, F, s.wood((150, 108, 70), (92, 60, 36), .3, .5, "bedroom boards", .8, .5), "x", .18); k.boards("corridor floor", 0, 5.65, W, HOUSE, F, dark, "x", .18); k.boards("landing floor", 3.3, HOUSE, 4.6, WING, F, dark, "y", .18); k.boards("landing", 4.6, HOUSE, 5.7, st["top"], F, dark, "y", .18); floor("bathroom floor", 0, HOUSE, 3.3, WING, F, s.quarry((206, 198, 180)))
+    for i, x in enumerate(np.arange(.25, W, .46)): wavy("joist", (x, 0, 2.935), (x + k.R.uniform(-.02, .02), SALOON, 2.935), .105, .13, sb, i, 26)
+    for i, x in enumerate(np.arange(.35, 3.3, .46)): wavy("joist", (x, 7.72, 2.935), (x, 11.52, 2.935), .105, .13, sb, 40 + i, 16)
+    wavy("great beam", (0, 3.7, 2.76), (W, 3.7, 2.76), .30, .30, sb); wavy("beam over the bar", (0, SALOON - .18, 2.76), (W, SALOON - .18, 2.76), .26, .26, sb); wavy("beam, front", (0, .16, 2.80), (W, .16, 2.80), .24, .24, sb)
+    room("floor, rooms"); k.seed(3); pb = s.painted(); k.boards("Miko's floor", 0, 0, 5.45, 5.65, F, s.wood((150, 108, 70), (92, 60, 36), .3, .5, "bedroom boards", .8, .5, carved=True), "x", .18); k.boards("their floor", 5.45, 0, W, 5.65, F, s.wood((150, 108, 70), (92, 60, 36), .3, .5, "bedroom boards", .8, .5, carved=True), "x", .18); k.boards("corridor floor", 0, 5.65, W, HOUSE, F, dark, "x", .18); k.boards("landing floor", 3.3, HOUSE, 4.6, WING, F, dark, "y", .18); k.boards("landing", 4.6, HOUSE, 5.7, st["top"], F, dark, "y", .18); floor("under the bathroom tiles", 0, HOUSE, 3.3, WING, F - (.045 if k.SIMPLE else .010), s.plain((92, 82, 70), .95, "mortar")); k.tiles("bathroom floor", 0, HOUSE - .15, 3.3, WING, F, [s.quarry((214, 206, 188)), s.quarry((40, 48, 50))], .165, .003, pick=lambda i, j: (i + j) % 2)
+    if k.SIMPLE: floor("under the boards", 0, 0, W, HOUSE, F - .045, mo); floor("under the landing", 3.3, HOUSE, 5.7, st["top"], F - .045, mo); floor("under the landing, side", 3.3, st["top"], 4.6, WING, F - .045, mo); room("floor, attic"); floor("under the attic boards", 0, 0, W, HOUSE - .02, A - .045, mo, [HATCH])
     room("ceiling, rooms"); wh = s.plaster((228, 222, 208), .25, "white ceiling"); floor("ceiling, rooms", 0, 0, W, HOUSE, CEIL["rooms"], wh, [HATCH], up=False); floor("ceiling, wing", 0, HOUSE, 5.7, WING, CEIL["rooms"], wh, up=False)
-    room("floor, attic"); k.seed(4); k.boards("attic floor", 0, 0, W, HOUSE - .02, A, s.wood((132, 104, 76), (74, 54, 38), 0., .4, "attic boards", .7, .6), "x", .24, 3.4, gap=.007, holes=[HATCH], uneven=.004)
+    room("floor, attic"); k.seed(4); k.boards("attic floor", 0, 0, W, HOUSE - .02, A, s.wood((132, 104, 76), (74, 54, 38), 0., .4, "attic boards", .7, .6, carved=True), "x", .24, 3.4, gap=.007, holes=[HATCH], uneven=.004)
     room("floor, cellar"); k.seed(5); k.flags("workshop floor", 0, 0, W, SALOON + .15, c, s.stone((112, 104, 94), .9), .52, seed_=21); k.flags("beer cellar floor", 0, SALOON + .15, 5.6, 13.95, c, s.stone((104, 94, 82), .9), .6, seed_=22)
 
 
-def wavy(name, a, b, wide, high, mat, seed=0, n=40):
-    """A beam squared with an adze: no side is straight."""
-    a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); up = np.array((0, 0, 1.)) if abs(d[2]) < .9 else np.array((1., 0, 0)); side = np.cross(up, d); side /= np.linalg.norm(side); up = np.cross(d, side); r = np.random.default_rng(seed + int(abs(a.sum() + b.sum()) * 100)); g = Bag(); c = .10
-    ring = [(-1, -1 + c), (-1, 1 - c), (-1 + c, 1), (1 - c, 1), (1, 1 - c), (1, -1 + c), (1 - c, -1), (-1 + c, -1), (-1, -1 + c)]; t = np.linspace(0, 1, n); f = lambda: np.interp(t, np.linspace(0, 1, 9), r.normal(0, .012, 9)) + r.normal(0, .0016, n); L = np.linalg.norm(b - a); w1, w2, h1, h2 = f(), f(), f(), f(); P = np.zeros((n, 9, 3)); UV = np.zeros((n, 9, 2)); u = np.r_[0, np.cumsum([math.dist((p[0] * wide / 2, p[1] * high / 2), (q[0] * wide / 2, q[1] * high / 2)) for p, q in zip(ring, ring[1:])])]
+def wavy(name, a, b, wide, high, mat, seed=0, n=40, **how):
+    """A tree squared with an adze: no side is straight, no edge is sharp. In the film version every cut of it is real."""
+    a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); up = np.array((0, 0, 1.)) if abs(d[2]) < .9 else np.array((1., 0, 0)); side = np.cross(up, d); side /= np.linalg.norm(side); up = np.cross(d, side); seed = seed + int(abs(a.sum() + b.sum()) * 100); r = np.random.default_rng(seed); g = Bag(); c = .17; L = np.linalg.norm(b - a); film = not k.LIGHT and min(wide, high) > .05; n = int(L / .013) + 2 if film else n
+    ring = [(-1, -1 + c), (-1, 1 - c), (-1 + c, 1), (1 - c, 1), (1, 1 - c), (1, -1 + c), (1 - c, -1), (-1 + c, -1), (-1, -1 + c)]; t = np.linspace(0, 1, n); f = lambda: np.interp(t, np.linspace(0, 1, 11), r.normal(0, .055 * min(wide, high), 11)) + (0 if film else np.repeat(r.normal(0, .016 * min(wide, high), n // 3 + 1), 3)[:n]); w1, w2, h1, h2 = f(), f(), f(), f(); P = np.zeros((n, 9, 3)); UV = np.zeros((n, 9, 2)); u = np.r_[0, np.cumsum([math.dist((p[0] * wide / 2, p[1] * high / 2), (q[0] * wide / 2, q[1] * high / 2)) for p, q in zip(ring, ring[1:])])]
     for j, (x, z) in enumerate(ring): P[:, j] = a + np.outer(t * L, d) + np.outer(x * wide / 2 + np.where(x < 0, w1, w2), side) + np.outer(z * high / 2 + np.where(z < 0, h1, h2), up); UV[:, j] = np.stack([t * L, np.full(n, u[j])], -1)
-    for j in range(8): g.grid(P[:, j:j + 2], UV[:, j:j + 2], .37)
+    if film:
+        import carve
+        m = int(u[-1] / .0042) + 1; at_ = np.linspace(0, u[-1], m); j = np.clip(np.searchsorted(u, at_, "right") - 1, 0, 7); q = ((at_ - u[j]) / (u[j + 1] - u[j]))[None, :, None]; D, C = carve.grain(L, u[-1], n, m, seed, **{"cracks": max(1, int(L * .7)), "knots": max(1, int(L * .6)), "lines": .55, "bites": 2.1, "bite": (.165, .072) if min(wide, high) > .2 else (.125, .052), **how}); g.grid(carve.onto(P[:, j] * (1 - q) + P[:, j + 1] * q, D), np.stack(np.broadcast_arrays((t * L)[:, None], at_[None]), -1), .37, close=True)
+    else:
+        for j in range(8): g.grid(P[:, j:j + 2], UV[:, j:j + 2], .37)
     for e, sg in ((0, 1), (-1, -1)): q = P[e]; [g.quad([q[0], q[i], q[i + 1], q[7]][::sg]) for i in (1, 3, 5)]
-    return g.done(name, mat)
+    o = g.done(name, mat); return carve.told(o, [C]) if film else o
 
 
 # ---- vaults ----
 
 def vaults():
     """The cellar: six groin vaults on two pillars, older than the house on top of them."""
-    room("ceiling, cellar"); c = Z["cellar"]; bx, by = W / 3, SALOON / 2; spring, rise = c + 1.50, CEIL["cellar"] - c - 1.50; n = 24 if k.LIGHT else 56; B = s.brick("cellar"); g = Bag(); rib = Bag()
+    room("ceiling, cellar"); c = Z["cellar"]; bx, by = W / 3, SALOON / 2; spring, rise = c + 1.50, CEIL["cellar"] - c - 1.50; n = 24 if k.LIGHT else 56; B = s.brick("cellar"); V_ = B if k.LIGHT else s.claybrick("cellar", sheet=True); g = Bag(); rib = Bag()
     prof = lambda t: rise * math.sqrt(max(0, 1 - (2 * t - 1) ** 2))                    # half an ellipse over one bay
     arc = np.r_[0, np.cumsum([math.hypot(1 / n, 0) for _ in range(n)])]; ts = [.5 - .5 * math.cos(math.pi * i / n) for i in range(n + 1)]; al = [0]
     pw = .26
@@ -135,23 +152,30 @@ def vaults():
                         if tri in (0, 2): x, y = x0 + t * (x1 - x0), (y0 + m * (y1 - y0)) if tri == 0 else (y1 - m * (y1 - y0)); UV[a, q] = (y, al[a])
                         else: y, x = y0 + t * (y1 - y0), (x0 + m * (x1 - x0)) if tri == 1 else (x1 - m * (x1 - x0)); UV[a, q] = (x, al[a])
                         P[a, q] = (x, y, spring + prof(t))
-                g.grid(P, UV, .5, flip=tri in (0, 3))
+                masonry_(g, P, UV, tri in (0, 3))
     m = s.steel(1.)
     # the arches between the bays, on the pillars and against the walls
     for i in range(1, 3):
         for j in range(2): arch(g, (i * bx, j * by + (pw if j else 0)), (i * bx, (j + 1) * by - (pw if j < 1 else 0)), spring, prof, 2 * pw, n, ts)
     for i in range(3): arch(g, (i * bx + (pw if i else 0), by), ((i + 1) * bx - (pw if i < 2 else 0), by), spring, prof, 2 * pw, n, ts)
-    g.done("vaults", B); p = Bag(); st = s.stone((122, 112, 98), .3)
+    g.done("vaults", V_); p = Bag(); st = s.stone((122, 112, 98), .3)
     for i in (1, 2):
         x, y = i * bx, by
-        for b, a in (((x + pw, y - pw), (x - pw, y - pw)), ((x + pw, y + pw), (x + pw, y - pw)), ((x - pw, y + pw), (x + pw, y + pw)), ((x - pw, y - pw), (x - pw, y + pw))): wall("pillar", a, b, c, spring + .3, .002, [], B, B)
+        if not k.LIGHT: __import__("masonry").pillar("pillar", x, y, pw, c + .14, spring - .07)
+        for b, a in () if not k.LIGHT else (((x + pw, y - pw), (x - pw, y - pw)), ((x + pw, y + pw), (x + pw, y - pw)), ((x - pw, y + pw), (x + pw, y + pw)), ((x - pw, y - pw), (x - pw, y + pw))): wall("pillar", a, b, c, spring + .3, .002 if k.LIGHT else .04, [], B, B)
         p.box((.66, .66, .14), T(x, y, c + .07), .02, 2); p.box((.62, .62, .09), T(x, y, spring - .03), .02, 2)
     for i in (1, 2):
         for y, sg in ((0, 1), (SALOON, -1)): p.box((.56, .16, .09), T(i * bx, y + sg * .08, spring - .03), .02, 2); wall("pier", *(((i * bx + pw, y + .14), (i * bx - pw, y + .14)) if sg > 0 else ((i * bx - pw, y - .14), (i * bx + pw, y - .14))), c, spring + .02, .14, [], B, B)
     p.done("caps and feet", st); room("ceiling, beer cellar"); g = Bag(); half = 4.5; nn = 30; P = np.zeros((2, nn + 1, 3)); UV = np.zeros((2, nn + 1, 2)); u = 0
     for a in range(nn + 1):
         t = a / nn; x = t * half; z = c + 1.7 + 1.1 * math.sin(math.pi * t) ** .7; u += 0 if a == 0 else math.hypot(half / nn, z - P[0, a - 1, 2]); P[0, a], P[1, a] = (x, 7.75, z), (x, 13.9, z); UV[0, a], UV[1, a] = (0, u), (6.15, u)
-    g.grid(P, UV[..., ::1], .5, flip=True); g.done("cellar vault", B); floor("stairs, under the hall", 4.6, 12.6, 5.55, 13.9, -.3, s.plaster((150, 136, 112), 1.), up=False)
+    masonry_(g, np.swapaxes(P, 0, 1), np.swapaxes(UV, 0, 1), False); g.done("cellar vault", V_); floor("stairs, under the hall", 4.6, 12.6, 5.55, 13.9, -.3, s.plaster((150, 136, 112), 1.), up=False)
+
+
+def masonry_(g, P, UV, flip):
+    """The film version is really laid, brick by brick; the others show a picture of it."""
+    if k.LIGHT: g.grid(P, UV, .5, flip=flip); return
+    import masonry; masonry.sheet(g, P, UV, flip, **masonry.CELLAR)
 
 
 def arch(g, a, b, spring, prof, wide, n, ts):
@@ -160,10 +184,29 @@ def arch(g, a, b, spring, prof, wide, n, ts):
     for i, t in enumerate(ts):
         q = a + d * L * t; z = spring + prof(t); u += 0 if i == 0 else math.dist((*q, z), P[i - 1, 1])
         for j, sg in enumerate((-1, 0, 1)): P[i, j] = (*(q + sg * m), z); UV[i, j] = (sg * wide / 2, u)
-    g.grid(P, UV, .5, flip=False)
+    masonry_(g, P, UV, False)
 
 
 # ---- stairs ----
+
+def runner(st, n, go, up, wide=.62):
+    """A carpet up the stairs, as every house like this one has: wool, over every nose, and a brass rod in every corner to hold it. It ends under the nose of the landing."""
+    room("stairs, carpet"); x = (st["x0"] + st["x1"]) / 2 + .015; q = .003; L = []
+    for i in range(n): y, z0, z1 = st["bottom"] - i * go, i * up, (i + 1) * up; L += [(y + q, z0 + q), (y + q, z1 - .032 - q), (y + .027 + q, z1 - .032 - q), (y + .027 + q, z1 + q)]
+    L = np.array(L[:-2]); far = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; d = far[-1]; br = s.brass(.35)
+    if k.LIGHT:
+        g = Bag(); m = s.shown("runner.png", rough=.95); H = .006
+        for (ya, za), (yb, zb), a, b in zip(L, L[1:], far / d, far[1:] / d): o = np.array((zb - za, -(yb - ya))); o = o / np.linalg.norm(o) * H; g.quad([(x + wide / 2, ya + o[0], za + o[1]), (x - wide / 2, ya + o[0], za + o[1]), (x - wide / 2, yb + o[0], zb + o[1]), (x + wide / 2, yb + o[0], zb + o[1])], [(1, a), (0, a), (0, b), (1, b)], .5)
+        g.done("stair carpet", m)
+    else:
+        import cellar
+        t = np.linspace(0, d, int(d / .002)); P = np.stack([np.interp(t, far, L[:, i]) for i in (0, 1)], 1); K = np.hanning(13); K /= K.sum(); E = np.pad(P, ((6, 6), (0, 0)), "edge"); P = np.stack([np.convolve(E[:, i], K, "valid") for i in (0, 1)], 1); D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); N = np.stack([D[:, 1], -D[:, 0]], 1)
+        on = lambda V: np.stack([x + V[:, 0], *(np.interp(V[:, 1], t, P[:, i]) + V[:, 2] * np.interp(V[:, 1], t, N[:, i]) for i in (0, 1))], -1); cellar.needlework("runner.png", wide, d, T(), on, 672)
+    for i in range(n):
+        y, z = st["bottom"] - i * go + .018, i * up + .017; pipe("stair rod", [(x - wide / 2 - .035, y, z), (x + wide / 2 + .035, y, z)], .0065, br, curve=False, sides=6 if k.LIGHT else 16)
+        for sg in (1, -1): k.ball("rod end", .0115, br, T(x + sg * (wide / 2 + .042), y, z), seg=6 if k.LIGHT else 12); box("rod eye", (.012, .024, .020), br, T(x + sg * (wide / 2 + .020), y - .008, z), .003)
+
+
 
 def stairs():
     st = STAIR; n, x0, x1 = st["steps"], st["x0"], st["x1"]; go = (st["bottom"] - st["top"]) / n; ok, wh = s.oak(), s.paint((206, 198, 180), .4); tread = s.wood((128, 82, 48), (60, 34, 19), .35, .8, "stair treads", 1., 1.2)
@@ -199,6 +242,7 @@ def stairs():
             g.box((.06, w, .16), (D if jib else T()) @ T(X + .02, (a + b) / 2, .08), .006, 1, long=1)
         if jib: leaf([g.done("the hidden door", ok)], (X + .02, JIB[0], 0), -80); g = whole
     g.done("panelling under the stairs", ok)
+    runner(st, n, go, up)
     room("stairs, down"); dn = -Z["cellar"] / n; g = Bag(); so = s.stone((120, 108, 92), .8); g.box((x1 - x0, st["top"] - 7.75, .05), T((x0 + x1) / 2, (st["top"] + 7.75) / 2, -.025), .004, 1)
     for i in range(n): y = st["top"] + i * go; z = -(i + 1) * dn; g.box((x1 - x0, go + .04, dn + .03), T((x0 + x1) / 2, y + go / 2, z - dn / 2 + .01), .016, 2)
     g.done("stone steps", so); pipe("rope rail", [(x1 - .05, st["top"] + (st["bottom"] - st["top"]) * t, .85 + Z["cellar"] * t - (.05 * math.sin(math.pi * ((t * 5) % 1)))) for t in np.linspace(0, 1, 31)], .016, s.cloth((150, 118, 76), 300, .2, "rope"), sides=10); [pipe("rope ring", [(x1 + .02, st["top"] + (st["bottom"] - st["top"]) * t, .85 + Z["cellar"] * t), (x1 - .05, st["top"] + (st["bottom"] - st["top"]) * t, .85 + Z["cellar"] * t)], .009, s.brass(.6), curve=False) for t in np.linspace(0, 1, 6)]
@@ -210,7 +254,7 @@ def stairs():
 # ---- the ladder to the attic ----
 
 def ladder():
-    """The trapdoor in the middle of the corridor, and the folding ladder that hangs from it."""
+    """The trapdoor by the back wall of the corridor, and the folding ladder that hangs from it."""
     room("ladder"); x0, y0, x1, y1 = HATCH; F, C, A = Z["rooms"], CEIL["rooms"], Z["attic"]; P, wd = s.paint(WHITE, .4, "window paint", .4), s.pine(); g = Bag(); ym = (y0 + y1) / 2
     for y in (y0, y1): g.box((x1 - x0 + .1, .03, A - C + .03), T((x0 + x1) / 2, y, (A + C) / 2), .003, 1)
     for x in (x0, x1): g.box((.03, y1 - y0, A - C + .03), T(x, ym, (A + C) / 2), .003, 1)
@@ -234,12 +278,12 @@ def openings():
     for a, b in sd["sash"]: sash(T(W + OUT - .06, (a + b) / 2, F + .28) @ rot(90), b - a, 2.10, 3, 4)
     a, b = sd["corridor"]; sash(T(W + OUT - .06, (a + b) / 2, F + .7) @ rot(90), b - a, 1.5, 2, 4)
     a, b, z0, z1 = sd["kitchen"][0]; sash(T(W + OUT - .06, (a + b) / 2, z0) @ rot(90), b - a, z1 - z0, 4, 2)
-    room("outside, back"); sash(T(8.2, HOUSE + .24, F + .9) @ rot(180), 1.0, 1.3, 2, 4); sash(T(3.975, WING + .24, F + .8) @ rot(180), .85, 1.4, 2, 4)
-    room("doors, bar"); lining(T(3.52, SALOON + IN / 2, 0), .9, 2.08, ok, IN); door(T(3.55, SALOON + IN / 2, 0), .84, 2.05, ok, True, 78, glass=etched); lining(T(10.22, SALOON + IN / 2, 0), .73, 2.08, ok, IN); door(T(10.92, SALOON + IN / 2, 0) @ rot(180), .67, 2.05, ok, True, 62, glass=etched)
+    room("outside, back"); sash(T(8.2, HOUSE + .24, F + .9) @ rot(180), 1.0, 1.3, 2, 4); sash(T(3.975, WING + .24, F + .8) @ rot(180), .85, 1.4, 2, 4); sash(T(sum(BATH[:2]) / 2, WING + .24, F + BATH[2]) @ rot(180), BATH[1] - BATH[0], BATH[3] - BATH[2], 2, 4)
+    room("doors, bar"); lining(T(3.52, SALOON + IN / 2, 0), .9, 2.08, ok, IN); door(T(3.55, SALOON + IN / 2, 0), .84, 2.05, ok, True, 78, glass=etched); a, b = GALLEY; lining(T(a, SALOON + IN / 2, 0), b - a, 2.08, ok, IN); galley(T(a + .03, SALOON + IN / 2, 0), b - a - .06, 2.05, s.paint(GREEN, .5), 90)
     lining(T(5.55 + IN / 2, 13.1, 0) @ rot(90), .85, 2.08, s.paint(GREEN, .5), IN); door(T(5.55 + IN / 2, 13.13, 0) @ rot(90), .79, 2.05, s.paint(GREEN, .5), False, 0, swing=-86)
-    for y, n in ((12.1, "women"), (13.55, "men")): lining(T(3.3 - IN / 2 + .075, y, 0) @ rot(90), .75, 2.05, ok, IN); door(T(3.3 - IN / 2 + .075, y + .02, 0) @ rot(90), .71, 2.02, ok, False, 38 if n == "women" else 0, swing=40 if n == "women" else 76)
+    for y, n in ((12.1, "women"), (13.55, "men")): lining(T(3.3 + IN / 2, y, 0) @ rot(90), .75, 2.05, ok, IN); door(T(3.3 + IN / 2, y + .02, 0) @ rot(90), .71, 2.02, ok, False, 38 if n == "women" else 0, swing=40 if n == "women" else 76)
     lining(T(4.1, D + .1, 0), .88, 2.1, s.paint(GREEN, .5), .2); door(T(4.13, D + .1, 0), .82, 2.07, s.paint(GREEN, .5), True)
-    room("doors, rooms"); w = s.paint((214, 208, 194), .5, "bedroom doors", .4); lining(T(3.95, 5.675, F), .85, 2.12, w, IN); door(T(3.98, 5.675, F), .79, 2.09, w, False, -100); lining(T(6.2, 5.675, F), .85, 2.12, w, IN); door(T(7.02, 5.675, F) @ rot(180), .79, 2.09, w, False, 100); lining(T(1.2, 7.125, F), .8, 2.12, w, IN); door(T(1.23, 7.125, F), .74, 2.09, w, False)
+    room("doors, rooms"); w = s.paint((214, 208, 194), .5, "bedroom doors", .4); lining(T(3.95, 5.675, F), .85, 2.12, w, IN); door(T(3.98, 5.675, F), .79, 2.09, w, False, -100); lining(T(6.2, 5.675, F), .85, 2.12, w, IN); door(T(7.02, 5.675, F) @ rot(180), .79, 2.09, w, False, 100); lining(T(1.2, 7.125, F), .8, 2.12, w, IN); door(T(1.23, 7.125, F), .74, 2.09, w, False, swing=84)
     room("outside, side"); a, b, z0, z1 = sd["yard"]; lining(T(W + .17, a, 0) @ rot(90), b - a, z1, pub, OUT); door(T(W + .17, a + .03, 0) @ rot(90), b - a - .06, z1 - .03, pub)
 
 
@@ -283,10 +327,10 @@ def front():
     room("outside, front"); F = Z["rooms"]; ir = s.black(); st = s.stone((198, 190, 172), 0., "portland stone")
     for a, b in f["sash"]:
         for x in np.arange(a - .02, b + .03, .075): pipe("bar", [(x, -OUT - .16, F + .24), (x, -OUT - .16, F + .56)], .006, ir, curve=False, sides=6)
-        for z in (F + .24, F + .56): pipe("rail", [(a - .05, -OUT, z), (a - .05, -OUT - .16, z), (b + .05, -OUT - .16, z), (b + .05, -OUT, z)], .010, ir, curve=False)
+        for z in (F + .30, F + .56): pipe("rail", [(a - .05, -OUT, z), (a - .05, -OUT - .16, z), (b + .05, -OUT - .16, z), (b + .05, -OUT, z)], .010, ir, curve=False)
         box("sill", (b - a + .24, .20, .07), st, T((a + b) / 2, -OUT - .04, F + .235), .008); lintel((a + b) / 2, -OUT - .004, F + 2.38, b - a)
     top = Z["attic"] + .73; box("coping", (W + .8, .46, .08), st, T(W / 2, -OUT / 2, top + .04), .012); box("cornice", (W + .74, .12, .16), st, T(W / 2, -OUT - .05, Z["attic"] + .05), .03)
-    room("outside, side"); box("coping, side", (.46, HOUSE + .1, .08), st, T(W + OUT / 2, HOUSE / 2, top + .04), .012); box("cornice, side", (.12, HOUSE + .1, .16), st, T(W + OUT + .05, HOUSE / 2, Z["attic"] + .05), .03)
+    room("outside, side"); box("coping, side", (.30, HOUSE + .1, .08), st, T(W + OUT / 2 + .08, HOUSE / 2, top + .04), .012); box("cornice, side", (.12, HOUSE + .1, .16), st, T(W + OUT + .05, HOUSE / 2, Z["attic"] + .05), .03)
 
 
 def lintel(x, y, z, w):
@@ -303,13 +347,13 @@ def roof():
     A = Z["attic"]; pts = [(.10, A + .15), (1.05, A + 2.05), (HOUSE / 2, A + 3.0), (HOUSE - 1.05, A + 2.05), (HOUSE - .10, A + .15)]; sl = s.stone((64, 68, 76), .2, "roof slate", 2.); bm = s.beam()
     room("roof"); g = Bag(); k.seed(31); dorm = [(2.0, 3.2), (7.8, 9.0)]
     for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
-        L = math.hypot(y1 - y0, z1 - z0); up = z1 > z0; low, high = ((y0, z0), (y1, z1)) if up else ((y1, z1), (y0, z0)); n = int(L / .19); dy, dz = (high[0] - low[0]) / L, (high[1] - low[1]) / L; steep = abs(dz) > .7; front_ = low[0] < 1
+        L = math.hypot(y1 - y0, z1 - z0); up = z1 > z0; low, high = ((y0, z0), (y1, z1)) if up else ((y1, z1), (y0, z0)); gap = .57 if k.SIMPLE else .19; n = int(L / gap); dy, dz = (high[0] - low[0]) / L, (high[1] - low[1]) / L; steep = abs(dz) > .7; front_ = low[0] < 1
         for i in range(n):
             t = i * L / n; x = -.1 - (.15 if i % 2 else 0)
             while x < W + .1:
-                w = .30
+                w = .90 if k.SIMPLE else .30
                 if not (steep and front_ and any(a - .12 < x + w / 2 < b + .12 for a, b in dorm) and .3 < t < 1.75):
-                    c = (x + w / 2, low[0] + dy * (t + .16), low[1] + dz * (t + .16)); sg = 1 if up else -1; ang = math.degrees(math.atan2(dz, dy * sg)); N = Vector((0, -dz * sg, dy * sg)) * (1 if dy * sg > 0 else -1); g.box((w - .006, .36, .008), T(*c) @ T(*(N * (.055 + .01))) @ rot(math.degrees(math.atan2(dz, dy)), "X") @ rot(-2.2 if True else 0, "X") @ rot(k.R.uniform(-.5, .5)), .002, 1, long=0)
+                    c = (x + w / 2, low[0] + dy * (t + .16), low[1] + dz * (t + .16)); sg = 1 if up else -1; ang = math.degrees(math.atan2(dz, dy * sg)); N = Vector((0, -dz * sg, dy * sg)) * (1 if dy * sg > 0 else -1); g.box((w - .006, gap + .17, .008), T(*c) @ T(*(N * (.125 if k.SIMPLE else .065))) @ rot(math.degrees(math.atan2(dz, dy)), "X") @ rot(-2.2 if True else 0, "X") @ rot(k.R.uniform(-.5, .5)), .002, 1, long=0)
                 x += w
     g.done("slates", sl); under = Bag()
     for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
@@ -322,7 +366,9 @@ def roof():
         for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
             if y0 < 1 and z1 > z0 and y1 < 2 and any(a - .05 < x < b + .05 for a, b in dorm): continue
             L = math.hypot(y1 - y0, z1 - z0); rf.box((.065, L + .05, .10), T(x, (y0 + y1) / 2, (z0 + z1) / 2 - .02) @ rot(math.degrees(math.atan2(z1 - z0, y1 - y0)), "X"), .008, 1, long=1)
+    for x in [q for a, b in dorm for q in (a - .01, b + .01)]: rf.box((.085, 2.16, .13), T(x, .575, A + 1.10 - .01) @ rot(math.degrees(math.atan2(1.90, .95)), "X"), .008, 1, long=1)      # beside the dormers, where the others stop
     rf.done("rafters", bm)
+    for y in (.15, HOUSE - .15): slab("eaves board", (0, y - .014, A - .01), (W, y + .014, A + .33), s.elm(), .006, long=0)      # no daylight under the edge of the roof
     for x in (2.6 + 1.05, W / 2 + 1.85):                                     # two trusses
         wavy("post", (x, 1.15, A), (x, 1.15, A + 2.0), .17, .17, bm); wavy("post", (x, HOUSE - 1.15, A), (x, HOUSE - 1.15, A + 2.0), .17, .17, bm); wavy("tie beam", (x, .9, A + 2.02), (x, HOUSE - .9, A + 2.02), .17, .20, bm); wavy("king post", (x, HOUSE / 2, A + 2.1), (x, HOUSE / 2, A + 2.95), .15, .15, bm)
         for sg in (1, -1): wavy("brace", (x, HOUSE / 2 + sg * 2.38, A + 1.25), (x, HOUSE / 2 + sg * 1.65, A + 1.95), .09, .12, bm); wavy("strut", (x, HOUSE / 2 + sg * .1, A + 2.2), (x, HOUSE / 2 + sg * 1.2, A + 2.62), .08, .10, bm)
@@ -330,7 +376,7 @@ def roof():
     wavy("ridge beam", (0, HOUSE / 2, A + 2.90), (W, HOUSE / 2, A + 2.90), .07, .18, bm)
     room("roof"); ld = s.plain((120, 124, 128), .5, "lead", .6)
     for a, b in dorm:                                                       # dormers
-        m = (a + b) / 2; y = .32; sash(T(m, y - .02, A + .62), 1.0, 1.15, 2, 4); box("dormer cheek", (.08, 1.0, 1.3), s.painted(), T(a + .04, y + .52, A + 1.18), .01); box("dormer cheek", (.08, 1.0, 1.3), s.painted(), T(b - .04, y + .52, A + 1.18), .01); box("dormer roof", (b - a + .2, 1.15, .06), ld, T(m, y + .42, A + 1.86), .02); box("dormer foot", (b - a, .14, .3), s.painted(), T(m, y + .06, A + .44), .01)
+        m = (a + b) / 2; y = .32; sash(T(m, y - .02, A + .62), 1.0, 1.15, 2, 4); [box("dormer cheek", (.08, e, 1.3 / 6 - .004), s.oak(), T(x, y + .02 + e / 2, A + .53 + (i + .5) * 1.3 / 6), .006, long=1) for x in (a + .04, b - .04) for i in range(6) for e in (.05 + (i + .3) * 1.3 / 12,)]; box("dormer roof", (b - a + .2, .88, .06), ld, T(m, y + .285, A + 1.86), .02); box("dormer foot", (b - a, .14, .3), s.painted(), T(m, y + .06, A + .44), .01)
     for x, o in ((-.17, "neighbour"), (W + .17, "side")):                      # the ends; the inner face stands .04 in front of the plaster that comes up from the bedrooms
         room("outside, " + ("neighbour" if x < 0 else "side")); g = Bag(); fr = [(0, A - .1), *pts, (HOUSE, A - .1)]; c = (HOUSE / 2, A)
         for sd in (-1, 1):
@@ -359,7 +405,8 @@ def ground():
     for yy in np.arange(y - 2.5, D + .6, .9): g.box((.16, .89, .22), T(W + OUT + 2.28, yy + .45, -.09), .02, 2)
     g.box((1.78, .36, .16), T(5.5, y + .165, -.07), .014, 2); [g.box(q, T(5.5 + a, y - b, -.095), .014, 2) for q, a, b in (((1.96, .54, .16), 0, .27), ((.24, 1.24, .16), .87, 1.15), ((.24, 1.24, .16), -.87, 1.15), ((1.96, .40, .16), 0, 1.97))]      # the doorstep, and the frame of the flap the barrels go down
     g.box((.42, .42, .20), T(W + OUT - .20, y + .20, .06), .012, 2); g.done("kerb", s.stone((150, 146, 140), .5, "granite")); g = Bag(); r = k.R
-    for i in range(int(30.2 / .13) + 1):
+    if k.SIMPLE: g.quad([(-16.6, y - 6.4, -.12), (13.7, y - 6.4, -.12), (13.7, y - 2.66, -.12), (-16.6, y - 2.66, -.12)])
+    for i in range(int(30.2 / .13) + 1) if not k.SIMPLE else ():
         for j in range(int(3.7 / .20)): g.box((.118, .188, .12), T(-16.6 + i * .13, y - 2.76 - j * .20 - (.10 if i % 2 else 0), -.18 + r.uniform(-.005, .005)) @ rot(r.uniform(-1.6, 1.6), "X") @ rot(r.uniform(-2, 2), "Y"), .012 if k.LIGHT else .028, 1)
     g.done("cobbles", s.stone((74, 72, 72), .95, "setts"))
     ir = s.black()                                                         # light for the workshop: two gratings, and the flap the barrels go down

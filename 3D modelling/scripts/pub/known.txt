@@ -1,116 +1,153 @@
-apron in overall
-arm in joists
-armchair in rug
+Miko | them in bedroom post
 arms in fluke
-back bar in beam over the bar
-bar in pine cones
-bar touches nothing
+back counter in back counter
+back room | women in joist
+balusters in handrail
 basket in blanket
-beam over the bar in back bar
-beam over the bar in joists
-beam, front in joists
-beam, front in window linings
+bath, inside in bath
+batten in tap
+beam over the bar in joist
+beam, front in joist
 bed in cask
-bedstead in blanket
-bedstead in quilt
-bedstead in sheet
-bedstead in turned down
-beer mat in long table
+bed in stone steps
+bedroom beam in bedroom brace
+bedroom brace in bedroom beam
+bedroom brace in bedroom post
+bedroom post in Miko | them
+bedroom post in bedroom brace
 bezel in head
 bits in bell jar
-block and tackle in ridge beam
-boots in door
+boards touches nothing
 brace in post
 brace in tie beam
-broom in bottle crate
 bulb in paper globe
+bulb in table tennis ball
+bulb in thimble
 bulb touches nothing
 bun, above in bell jar
 bun, below in bell jar
-burger plate, second in long table
 burnt in bell jar
-cable in barrel
 cable in plug
-capsule in tube
+caps and feet in pier
 cask in bed
 cask in chock
-chain in gas bottle
+cask in tunnel
 chair leg in chair post
 chalk words touches nothing
 chandelier in great beam
 cheese in bell jar
+chimney in chimney top
 chimney in gable
+chimney in ridge beam
 chimney top in chimney
-clock in the low beam
-coals in furnace, inside
-coals in log
-coals touches nothing
-collar in mouth
-collar in mouth plate
+chimney, inside in fire, side
+chock in cask
+chock in tunnel
+claw foot in claw
+clay embers in clay fire
+clay embers in clay log
+clay embers in furnace, inside
+clay embers touches nothing
+clay embers, round the small flames in clay fire
+clay fire in clay embers
+clay fire in clay fire
+clay fire in clay log
+clay fire in furnace, inside
+clay log in clay fire
+clay log in clay log
+clay log in furnace, inside
+clay log in log basket
+clips in caps and feet
+clips in pier
+clips in shelf
+cold wire in caps and feet
 conduit touches nothing
+coping, side in coping
+coping, side in gable
 cord touches nothing
-corner in dust sheet
 corner in trunk
-diving helmet in cellar, left
-door frame in cupboards
+counter in tin
+dock band in dock
+door edge in ring of bricks
 door frame in door
 door frame in hall, left
-door frame in side, bar
+door glass in door
 dormer cheek in dormer foot
-dressing gown in straw hat
-dust sheet in corner
+dormer cheek in rafters
+dormer cheek in sash window
+dormer foot in dormer cheek
+dormer foot in rafters
+dormer foot in sash window
+eaves board in gable
+eaves board in rafters
 edge in cellar, front
 edge in cellar, right
 edge in front, rooms
 edge in gable
 edge in side, rooms
-empty glass in long table
 face in bezel
 face in head
-fat drawer touches nothing
-finished plate in long table
+fire dogs in clay fire
+fire dogs in clay log
+fire hole in fire surround
 fire, pier in mantel beam
 fire, side in chimney, inside
+fire, side in fire, back
 fire, side in mantel beam
 firewood in wood store
-firkin in cellar, left
-flame in flame
-flame in furnace, inside
-flame in log
-flame touches nothing
+flex in joist
+flex in paper globe
+flue in wing, side
+fluke in arms
 forearm in joint
 forearm in upper arm
-frame in window linings
+four-poster in blanket
+four-poster in quilt
+four-poster in sheet
 fridge door in fridge
 fridge foot in fridge
 fridge in fridge door
 fridge in fridge foot
+front, bar in pub front
+front, rooms in sill
+furnace door in ring of bricks
 furnace in foot
 furnace in shelf
+furnace in sill
 gable in chimney
 gable in coping, side
-great beam in joists
-half hull in chimney breast
+gable in purlin
+gable in ridge beam
+gallery in milk glass globe
+great beam in joist
 hall | kitchen in range
+hall, left in wing, back
 handrail in newel post
-hanging basket touches nothing
 hatch frame in back bar
+hatch frame in pass
 head in bezel
 head in face
 heat lamp touches nothing
 hood band in copper hood
+hood edge in hood
 hook in great beam
 hoop in bed
 hoop in chock
 hoop in tunnel
-iron mouth in ring of bricks
-joists in back room | women
-joists in great beam
-joists in wing, side
-kitchen pendant touches nothing
+joint in forearm
+joint in upper arm
+joint in wrist
+joist in back room | women
+joist in beam over the bar
+joist in beam, front
+joist in great beam
+joist in wing, side
+king post in ridge beam
 knuckle in old screen
+ladder bar in lamp post
+ladle in cuff
+lamp foot in thimble
 leg in boiler
-leg in box
 lettuce in bell jar
 light, bun touches nothing
 light, bun, above touches nothing
@@ -118,55 +155,45 @@ light, cheese touches nothing
 light, lettuce touches nothing
 light, patty touches nothing
 light, tomato touches nothing
-log basket in fire, pier
-log in flame
-log in furnace, inside
-log in log
-logs in fire, pier
-low stool in globe
+lock bar in lock guide
 mantel beam in fire, pier
-mast in great beam
+mantel beam in fire, side
+mantel beam in mantel shelf
+mantel shelf in mantel beam
 mattress in blanket
+mattress in pillow
 mattress in quilt
 mattress in sheet
 mattress in turned down
 mixer head in mixer post
 mixer hook in mixer head
 mixer post in mixer head
-model table in dormer cheek
-mouth in mouth plate
-mug in sink
-newspaper in long table
-old clothes in old clothes
-old clothes in trunk
 old screen touches nothing
-old sign touches nothing
-on the screen in old screen
-order tube in tube
 over the low beam in the low beam
-overall in apron
-overall in raincoat
 panelling, back in beam post
-panelling, front in window linings
+panelling, right in settle seat
 panelling, right in window linings
-paper globe touches nothing
+panes in sash window
+pass in hatch frame
 patty in bell jar
 pavement opposite touches nothing
+pier in caps and feet
+pillar in caps and feet
 pillow in mattress
 pillow in sheet
 pillow in small cushion
-pine cones in chimney breast
-pine cones in fire surround
-pint in long table
+pillow in turned down
 pipe in hood band
 pipe on the front touches nothing
+platter in record
 plug in dock
 pointer touches nothing
 post foot in cellar | workshop
 post foot in post
+post in brace
 post in purlin
+post in shelf
 post in tie beam
-pot with a lid in hall | kitchen
 potatoes in sack
 pub front in front, bar
 pub front in front, rooms
@@ -180,98 +207,118 @@ quilt in small cushion
 quilt in turned down
 rack touches nothing
 rafters in chimney
+rafters in dormer cheek
 rafters in purlin
 rafters in tie beam
 rail bracket in collar
 rail bracket in foot rail
-rail in sill
+rail in print head
 rail under the hood touches nothing
-raincoat in overall
-raincoat in tweed coat
+ram in joint
 range in hall | kitchen
 ridge beam in chimney
 ridge beam in gable
 ridge beam in king post
 ridge in chimney
 ridge in gable
+road, under in shaft
 rope ring in hall | kitchen
 rope ring in stairs, right
+rubber mat in record
 sack in potatoes
 sash window in dormer cheek
+sash window in dormer foot
+sash window in front, rooms
 sash window in panes
 sash window in side, bar
 sash window in side, rooms
 sash window in sill
 sash window in wing, back
-sauce in tin
-scarf in raincoat
-scarf in tweed coat
+scrappy arm, lower in scrappy body
+scrappy body in scrappy arm, lower
+scrappy body in scrappy arm, upper
+scrappy body in scrappy head, glad
+scrappy hand, hold left in double on a plate
+scrappy head, glad in scrappy body
+screen arm in knuckle
 screen arm in old screen
 screen arm in post
-screen in old screen
 screen touches nothing
 sesame in bell jar
-shade touches nothing
+shade wire in thimble
+shank in arms
+shank in stock
 sheet in blanket
 sheet in mattress
 sheet in pillow
 sheet in quilt
 sheet in turned down
-shut crate in post
+shelf in post
 side front in front, rooms
+side front in side, bar
 side front in side, rooms
 side, rooms in gable
-sign scroll in sign board
+sign frame in sign board
 sill in front, rooms
 sill in sash window
 sink in sink
 slates in chimney
 slates in gable
+slates in ridge
 slates in side, rooms
-slates in tie beam
-sleeve in Miko | them
-sleeve in dressing gown
-small copper pan touches nothing
 small cushion in pillow
 small cushion in quilt
 small cushion in turned down
-sock touches nothing
-soldering iron touches nothing
+splash back in range
 spoke in axle
 spout in kettle
 square burger in bell jar
-stage rim in steps
 stairs, front in cellar | workshop
+stock in shank
 stone steps in bed
-straw hat in dressing gown
-strip on the rib in caps and feet
+strap in suitcase
+strut in rafters
 tap stem in tap
-tea towel in sink
 television light touches nothing
+the low beam in over the low beam
 thin ring touches nothing
+tie beam in brace
 tie beam in king post
 tie beam in post
 tie beam in purlin
+tiles in hatch frame
+tiles in hood band
+tiles in shelf
+tiles in wc
 tin in counter
 tomato in bell jar
-tote bag in tweed coat
-transformer in beam over the bar
 tread in cask
 tread in tunnel
-tube in mouth plate
+treads in newel post
+treads in stair carpet
+trunk in trunk ribs
+tunnel in cask
 turned down in small cushion
-tweed coat in raincoat
-umbrella stand in tweed coat
 upper arm in forearm
 upper arm in joint
 urinal bowl in urinal
+urinal in urinal bowl
+vice in vice jaw
+vice jaw in vice
 vice screw in vice
+vice screw in vice jaw
+whisk in cuff
+white bed in blanket
+white bed in mattress
+white bed in quilt
+white bed in sheet
 window lining in front, rooms
 window lining in side, rooms
+window lining in wing, back
 window linings in beam, front
 window linings in front, bar
 window linings in side, bar
-windsor in windsor
 wood store in foot
+woodwork in bedroom post
 woodwork in chimney breast
 wrist in joint
